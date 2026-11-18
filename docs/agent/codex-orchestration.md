@@ -1,0 +1,36 @@
+# Codex Coordination — Next.js Repository
+
+## Operating model
+
+The Coordinator owns task decomposition and coordination; Developer, Reviewer and Designer supply independent assessments. This is the same **team operating model** as the Nuxt project, not a copy of the Nuxt application architecture.
+
+### Before work
+
+1. Read `AGENTS.md`, this file and relevant local agent TOML.
+2. Inspect the actual checkout/worktree, branch, dirty files, latest remote/base, PR and existing changes. Disclose observed checkout and preflight results in the first status report; do not assume the current folder equals the repository.
+3. Identify the product parity evidence available and missing. Product requirements and design belong to the user/reference, not to agent guesses.
+4. Assign specific files and a bounded responsibility to each agent. Avoid concurrent edits to the same TSX file.
+5. Do not ask the initial-phase Developer to import the Nuxt CQ Architecture. The Architect/Coordinator may inspect Nuxt to check *product parity* and explain differences.
+
+### Typical task
+
+- Developer implements a focused increment, tests it and supplies a fixed commit/HEAD summary.
+- Designer independently checks visual parity, usability and accessibility when relevant, using a real browser when available.
+- Reviewer independently checks correctness, regressions, server/client boundary and security at a fixed target SHA. Reviewer tests in an isolated clone/worktree only when authorized.
+- Coordinator resolves overlap, escalates important architecture/product decisions and reports evidence/limitations. No automatic merge.
+
+Small tasks do not require every specialist agent. Do not make agreement artificial or use another agent's conclusion as the only validation.
+
+### Publication
+
+- Consultation-only: no GitHub mutation.
+- Developer code publication: `scripts/cdx-develop.sh`, `scripts/cdx-develop-pr.sh` and associated dedicated `cdx-develop.yml` workflow.
+- Designer code publication: `scripts/cdx-design.sh`, `scripts/cdx-design-pr.sh` and `cdx-design.yml`. Protected paths include agent configuration, workflow definitions, scripts and operation instructions.
+- Reviewer feedback: `scripts/cdx-review.sh` using `cdx-review.yml`, COMMENT review only. No independent code publication.
+- Publication authorization must be scoped to a task/PR. Explicit handoff for implementation does not automatically authorize other tasks or merges.
+- On a failed workflow, inspect the failure and report it. Do not bypass with a different identity or weaker validation.
+- Report the resulting PR/commit direct URLs, fixed target SHAs, actual verification and any remaining uncertainty.
+
+### Baseline → refactor experiment
+
+Keep a committed baseline and compare changes required by adding requirements: retries, form preservation, query invalidation and multiple operation lifecycles. Next use cases / TanStack Query / custom execution are later design experiments, not automatic imports. Preserve user-observable product behavior across stages.

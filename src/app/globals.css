@@ -1,0 +1,6 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #24332d; background: #f7f7f2; }
+.page { max-width: 56rem; margin: 5rem auto; padding: 1.5rem; }
+h1 { font-size: 2rem; }
+p { line-height: 1.7; }

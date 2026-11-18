@@ -1,0 +1,40 @@
+# Next.js Repository Agent Instructions
+
+## Purpose and experiment boundary
+
+This is the **Next.js/React implementation** of the same travel-planning product being implemented in the separate Nuxt repository. The product's user-observable requirements, validations, text, artwork and visual identity are fixed by the reference specification; the **application architecture is an experiment**.
+
+**Initial baseline phase:** implement small, working vertical slices with native Next.js App Router and React. Do not copy the Nuxt architecture specification, `createQueryExecution`, `createCommandExecution`, Context/Kernel/Capability scaffolding, or TanStack Query into this initial implementation. This is not a prohibition on later CQ/UseCase design.
+
+**Later refactoring phase:** preserve the baseline through Git commits, then extract responsibilities and evaluate Query/Command UseCases, TanStack Query and optionally an original Execution adapter. Record concrete before/after changes and trade-offs; do not manufacture problems or regress product behavior to justify abstraction.
+
+The source of truth for **product requirements and visual parity** is the supplied reference specification and reference snapshots, not architectural prescriptions copied from Nuxt. If specifications are missing, report that rather than inventing product rules. Do not silently approximate unfinished features or treat the previous simplified sample ZIP as the exact product baseline.
+
+## Agent responsibilities
+
+- Root **Coordinator**: scope and steps, worktree preflight, task-based delegation, coordination and evidence.
+- **Developer**: Next app behavior, React/TSX, server/client interactions, tests; independent technical judgment.
+- **Reviewer**: independent fixed-SHA review without modifying review target.
+- **Designer**: visual/interaction parity, TSX/CSS, accessibility, and browser checks; coordinate code edits.
+- Analyst is not an automatic subagent. Spawn only if the user explicitly requests it.
+
+Specific role configuration lives under `.codex/agents/`. Operational boundaries are in `docs/agent/codex-orchestration.md`. Visual goals and responsibilities are in `DESIGN.md`.
+
+## Coding and verification
+
+Use TypeScript, React, the Next.js App Router and explicit imports. Respect server-only vs client-safe modules, serialization boundaries and SSR/hydration semantics. Keep UI-form drafts distinct from server snapshots; do not duplicate existing display state without an independent meaning. Avoid premature generic architecture.
+
+For every work request: examine the current checkout, branch, dirty state, latest base, relevant PR and affected files before editing. Run relevant format/lint/typecheck/tests/build when available; report exact successful and skipped checks. Never claim browser validation unless actually performed. Do not modify unrelated user changes or override other agents' work.
+
+The original project's design and business specifications may be consulted by the Coordinator/Architect as **reference material only**, but do not make its implementation architecture mandatory for the baseline Developer.
+
+## GitHub and security
+
+- A consultation-only instruction is read-only: no GitHub review/comment/commit/PR changes.
+- Developer/Designer Bot publication requires explicit task/PR-scoped permission and the dedicated repo `scripts/cdx-*` → GitHub Actions workflow. Do not substitute a personal token or another Bot identity on failure. Main merges require explicit user direction.
+- Reviewer cannot publish code, merge or alter reviewed branches; can perform independent verification in an authorized isolated checkout.
+- Do not inspect or disclose `.env`, real Action Secrets, GitHub App private keys, installation tokens, or credentials. Public names are enough to configure workflows.
+- Do not include personal absolute local paths, raw session logs or secrets in GitHub commits, comments, PR bodies or artifacts.
+- Treat README wording and structure changes as user-approved only within a specifically requested scope; otherwise ask before modifying README.
+
+GitHub Bot roles and credential *names* are intentionally shared with the Nuxt repository; each repository has its own Actions configuration and operating scope.
