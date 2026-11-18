@@ -1,0 +1,1 @@
+# next-cq-usecase-to-ui-state-architecture
