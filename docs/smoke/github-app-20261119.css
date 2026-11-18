@@ -1,0 +1,5 @@
+/* Disposable CSS fixture for the Design GitHub App write smoke test. */
+.github-app-smoke-fixture {
+  color: #1c1d1c;
+  background-color: #ffffff;
+}
