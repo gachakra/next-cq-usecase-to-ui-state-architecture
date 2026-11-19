@@ -210,6 +210,9 @@ jobs:
           EXPECTED_REVIEW_BODY=$'updated line 1\nupdated line 2' \
             bash scripts/cdx-review.sh 44 --review-id 9001 $'updated line 1\nupdated line 2'
 
+      - name: Verify revision-bound review publication
+        run: python3 -m unittest discover -s tests/scripts -p 'test_cdx_review_revision.py'
+
   post-review:
     if: github.event_name == 'workflow_dispatch' && inputs.surface == 'review'
     runs-on: ubuntu-latest
