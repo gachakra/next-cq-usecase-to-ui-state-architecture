@@ -5,14 +5,15 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  bash scripts/cdx-review.sh <pull-request-number> "<review body>"
-  printf '%s\n' "<review body>" | bash scripts/cdx-review.sh <pull-request-number>
+  bash scripts/cdx-review.sh <pull-request-number> --reviewed-sha <reviewed-commit-sha> "<review body>"
+  printf '%s\n' "<review body>" | bash scripts/cdx-review.sh <pull-request-number> --reviewed-sha <reviewed-commit-sha>
 
   bash scripts/cdx-review.sh <pull-request-number> --review-id <review-id> "<review body>"
   printf '%s\n' "<review body>" | bash scripts/cdx-review.sh <pull-request-number> --review-id <review-id>
 
-Without --review-id, creates a COMMENT review.
+With --reviewed-sha, creates a COMMENT review anchored to the exact validated revision.
 With --review-id, updates an existing review owned by gachakra-cdx-review[bot].
+Newer PR commits do not block posting a review of the specified revision.
 
 Dispatches .github/workflows/cdx-review.yml on main.
 The workflow, not this script, owns the GitHub App credential boundary.
@@ -30,8 +31,21 @@ shift
 
 review_operation='create'
 review_id=''
+reviewed_sha=''
 
-if [[ "${1:-}" == '--review-id' ]]; then
+if [[ "${1:-}" == '--reviewed-sha' ]]; then
+  reviewed_sha="${2:-}"
+
+  if [[ ! "$reviewed_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    echo "Reviewed SHA must be a full 40-character hexadecimal commit SHA." >&2
+    exit 64
+  fi
+
+  # GitHub supplies lowercase commit IDs; normalize accepted uppercase input.
+  reviewed_sha="$(printf '%s' "$reviewed_sha" | tr 'A-F' 'a-f')"
+
+  shift 2
+elif [[ "${1:-}" == '--review-id' ]]; then
   review_operation='update'
   review_id="${2:-}"
 
@@ -41,6 +55,9 @@ if [[ "${1:-}" == '--review-id' ]]; then
   fi
 
   shift 2
+else
+  usage >&2
+  exit 64
 fi
 
 if (( $# > 0 )); then
@@ -77,6 +94,8 @@ workflow_args=(
 
 if [[ "${review_operation}" == 'update' ]]; then
   workflow_args+=(-f "review_id=${review_id}")
+else
+  workflow_args+=(-f "reviewed_sha=${reviewed_sha}")
 fi
 
 gh "${workflow_args[@]}"
@@ -84,5 +103,5 @@ gh "${workflow_args[@]}"
 if [[ "${review_operation}" == 'update' ]]; then
   echo "Dispatched CDX Review update for PR #${pull_request_number}, review #${review_id}."
 else
-  echo "Dispatched CDX Review create for PR #${pull_request_number}."
+  echo "Dispatched CDX Review create for PR #${pull_request_number}, reviewed commit ${reviewed_sha}."
 fi

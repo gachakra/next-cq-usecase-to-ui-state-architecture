@@ -37,4 +37,14 @@ The original project's design and business specifications may be consulted by th
 - Do not include personal absolute local paths, raw session logs or secrets in GitHub commits, comments, PR bodies or artifacts.
 - Treat README wording and structure changes as user-approved only within a specifically requested scope; otherwise ask before modifying README.
 
+## Pull request description and progress records
+
+A PR description documents **purpose, design rationale, scope, acceptance criteria and enduring decisions or limitations**. Do not rewrite the description merely because a commit was pushed, a workflow completed, a review was requested or received, a finding was fixed, or another round of verification finished. Temporary status such as "awaiting review", "latest HEAD SHA", "tests passing on current HEAD", "currently draft" or "not yet tested" must not become a continuously maintained PR-body checklist.
+
+- Edit the description only when the PR's purpose, intended behavior, scope, acceptance criteria or durable constraints materially change, or to correct an inaccurate enduring statement.
+- GitHub PR state and Checks are the canonical surfaces for Draft/Ready/Merged and CI status; reviews own reviewer findings and conclusions.
+- Record significant implementation or verification milestones **when useful**, with the relevant commit SHA, in a PR conversation comment or review. Routine progress updates do not require a GitHub comment.
+- Link to an existing review or conversation record from the PR description only when it materially helps readers; avoid duplicating temporary status in the description.
+- This rule applies both at PR creation and on subsequent PR-body updates. It does not prohibit editing the body to repair an outdated statement or document a lasting design decision.
+
 GitHub Bot roles and credential *names* are intentionally shared with the Nuxt repository; each repository has its own Actions configuration and operating scope.

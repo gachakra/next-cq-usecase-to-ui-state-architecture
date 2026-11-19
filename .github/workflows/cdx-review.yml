@@ -32,6 +32,10 @@ on:
         description: Existing review ID to update
         required: false
         type: string
+      reviewed_sha:
+        description: Full reviewed commit SHA for a create operation
+        required: false
+        type: string
       review_body:
         description: Review body to post
         required: false
@@ -124,6 +128,7 @@ jobs:
           found_operation=false
           found_pr=false
           found_review_id=false
+          found_reviewed_sha=false
           found_body=false
 
           while (( $# > 0 )); do
@@ -144,6 +149,9 @@ jobs:
                     ;;
                   "review_id=${EXPECTED_REVIEW_ID}")
                     found_review_id=true
+                    ;;
+                  "reviewed_sha=${EXPECTED_REVIEWED_SHA}")
+                    found_reviewed_sha=true
                     ;;
                   "review_body=${EXPECTED_REVIEW_BODY}")
                     found_body=true
@@ -170,8 +178,10 @@ jobs:
 
           if [[ "${EXPECTED_OPERATION}" == "update" ]]; then
             [[ "$found_review_id" == true ]]
+            [[ "$found_reviewed_sha" == false ]]
           else
             [[ "$found_review_id" == false ]]
+            [[ "$found_reviewed_sha" == true ]]
           fi
           EOF
 
@@ -181,24 +191,42 @@ jobs:
           EXPECTED_OPERATION=create \
           EXPECTED_PR_NUMBER=42 \
           EXPECTED_REVIEW_ID='' \
+          EXPECTED_REVIEWED_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
           EXPECTED_REVIEW_BODY=$'argument line 1\nargument line 2' \
-            bash scripts/cdx-review.sh 42 $'argument line 1\nargument line 2'
+            bash scripts/cdx-review.sh 42 --reviewed-sha aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa $'argument line 1\nargument line 2'
+
+          # Uppercase input is accepted but always dispatched in lowercase.
+          EXPECTED_OPERATION=create \
+          EXPECTED_PR_NUMBER=42 \
+          EXPECTED_REVIEW_ID='' \
+          EXPECTED_REVIEWED_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+          EXPECTED_REVIEW_BODY='uppercase SHA' \
+            bash scripts/cdx-review.sh 42 --reviewed-sha AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 'uppercase SHA'
 
           printf 'stdin line 1\nstdin line 2\n' |
             EXPECTED_OPERATION=create \
             EXPECTED_PR_NUMBER=43 \
             EXPECTED_REVIEW_ID='' \
+            EXPECTED_REVIEWED_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
             EXPECTED_REVIEW_BODY=$'stdin line 1\nstdin line 2' \
-              bash scripts/cdx-review.sh 43
+              bash scripts/cdx-review.sh 43 --reviewed-sha bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
           EXPECTED_OPERATION=update \
           EXPECTED_PR_NUMBER=44 \
           EXPECTED_REVIEW_ID=9001 \
+          EXPECTED_REVIEWED_SHA='' \
           EXPECTED_REVIEW_BODY=$'updated line 1\nupdated line 2' \
             bash scripts/cdx-review.sh 44 --review-id 9001 $'updated line 1\nupdated line 2'
 
+      - name: Verify revision-bound review publication
+        run: python3 -m unittest discover -s tests/scripts -p 'test_cdx_review_revision.py'
+
   post-review:
     if: github.event_name == 'workflow_dispatch' && inputs.surface == 'review'
+    # Compare API requires Contents:read. Only the GITHUB_TOKEN gets this
+    # read-only capability; the Reviewer App token remains PR-write-only.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -216,6 +244,7 @@ jobs:
           REVIEW_BODY: ${{ inputs.review_body }}
           REVIEW_OPERATION: ${{ inputs.review_operation }}
           REVIEW_ID: ${{ inputs.review_id }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
           if [[ -z "${REVIEW_BODY//[[:space:]]/}" ]]; then
             echo "review_body must not be empty for review operations." >&2
@@ -228,10 +257,18 @@ jobs:
                 echo "review_id must be empty for create." >&2
                 exit 64
               fi
+              if [[ ! "$REVIEWED_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+                echo "reviewed_sha must be a full 40-character hexadecimal SHA for create." >&2
+                exit 64
+              fi
               ;;
             update)
               if [[ ! "$REVIEW_ID" =~ ^[1-9][0-9]*$ ]]; then
                 echo "review_id must be a positive integer for update." >&2
+                exit 64
+              fi
+              if [[ -n "$REVIEWED_SHA" ]]; then
+                echo "reviewed_sha may not change when updating an existing review." >&2
                 exit 64
               fi
               ;;
@@ -245,15 +282,41 @@ jobs:
         if: inputs.review_operation == 'create'
         env:
           GH_TOKEN: ${{ steps.review-token.outputs.token }}
+          # Only used for Compare API's read-only commit ancestry check.
+          COMPARE_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEW_BODY: ${{ inputs.review_body }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
+          # Caller and direct workflow_dispatch inputs accept uppercase SHA.
+          REVIEWED_SHA="$(printf '%s' "$REVIEWED_SHA" | tr 'A-F' 'a-f')"
+          # The review belongs to the examined revision, not a moving HEAD.
+          current_head="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '.head.sha')"
+          scope_note="**Reviewed commit:** \`${REVIEWED_SHA}\`"
+          if [[ "$current_head" != "$REVIEWED_SHA" ]]; then
+            # PR commits API lists at most 250 commits, regardless of pagination.
+            # Compare's merge-base is authoritative for ancestry even beyond 250.
+            if ! merge_base="$(
+              GH_TOKEN="$COMPARE_TOKEN" gh api \
+                "repos/${GH_REPO}/compare/${REVIEWED_SHA}...${current_head}" \
+                --jq '.merge_base_commit.sha'
+            )"; then
+              echo "Unable to verify reviewed commit ancestry for PR #${PR_NUMBER}." >&2
+              exit 65
+            fi
+            if [[ "$merge_base" != "$REVIEWED_SHA" ]]; then
+              echo "Reviewed commit ${REVIEWED_SHA} is not an ancestor of current PR HEAD ${current_head}." >&2
+              exit 65
+            fi
+            scope_note+=$'\n'"**PR HEAD before posting:** \`${current_head}\` — subsequent changes are not covered by this review."
+          fi
           gh api \
             --method POST \
             "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews" \
             --raw-field event='COMMENT' \
-            --raw-field body="$REVIEW_BODY"
+            --raw-field "commit_id=${REVIEWED_SHA}" \
+            --raw-field body="${scope_note}"$'\n\n'"${REVIEW_BODY}"
 
       - name: Verify review ownership
         if: inputs.review_operation == 'update'
