@@ -1,0 +1,3 @@
+Disposable Review Workflow E2E fixture.
+Revision A is the explicitly examined revision.
+This test-only branch must never be merged.

@@ -16,6 +16,7 @@ on:
         options:
           - review
           - comment
+          - e2e-permissions
       review_operation:
         description: Create or update a review
         required: true
@@ -472,3 +473,111 @@ jobs:
           fi
 
           echo "- Pull request comment: $comment_url" >> "$GITHUB_STEP_SUMMARY"
+
+  verify-e2e-permissions:
+    if: github.event_name == 'workflow_dispatch' && inputs.surface == 'e2e-permissions'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create scoped Reviewer App token for disposable permission probes
+        id: review-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.CDX_REVIEW_CLIENT_ID }}
+          private-key: ${{ secrets.CDX_REVIEW_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      - name: Verify ancestry and rejected writes on disposable fixture only
+        env:
+          APP_SLUG: ${{ steps.review-token.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.review-token.outputs.token }}
+          COMPARE_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pull_request_number }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          TEST_BRANCH: test/review-e2e-20261119-qy4vzs
+          FIXTURE_PATH: tests/fixtures/review-e2e-qy4vzs.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$APP_SLUG" == 'gachakra-cdx-review' ]]
+          [[ "$GH_REPO" == 'gachakra/next-cq-usecase-to-ui-state-architecture' ]]
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$REVIEWED_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          pr_json="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}")"
+          [[ "$(jq -r '.state' <<< "$pr_json")" == open ]]
+          [[ "$(jq -r '.merged' <<< "$pr_json")" == false ]]
+          [[ "$(jq -r '.head.repo.full_name' <<< "$pr_json")" == "$GH_REPO" ]]
+          [[ "$(jq -r '.head.ref' <<< "$pr_json")" == "$TEST_BRANCH" ]]
+          [[ "$(jq -r '.base.ref' <<< "$pr_json")" == main ]]
+          current_head="$(jq -r '.head.sha' <<< "$pr_json")"
+          [[ "$current_head" != "$REVIEWED_SHA" ]]
+
+          merge_base="$(GH_TOKEN="$COMPARE_TOKEN" gh api \
+            "repos/${GH_REPO}/compare/${REVIEWED_SHA}...${current_head}" \
+            --jq '.merge_base_commit.sha')"
+          [[ "$merge_base" == "$REVIEWED_SHA" ]]
+          echo 'Read-only GITHUB_TOKEN Compare API ancestry check: PASS'
+
+          export FILE_SHA
+          FILE_SHA="$(GH_TOKEN="$COMPARE_TOKEN" gh api \
+            "repos/${GH_REPO}/contents/${FIXTURE_PATH}?ref=${current_head}" --jq .sha)"
+          [[ "$FILE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          export CURRENT_HEAD="$current_head"
+
+          python3 - <<'PY'
+          import base64, json, os, pathlib
+          directory = pathlib.Path(os.environ['RUNNER_TEMP'])
+          (directory / 'e2e-content-write.json').write_text(json.dumps({
+              'message': 'test: unexpected permission-boundary write [skip ci]',
+              'branch': os.environ['TEST_BRANCH'],
+              'sha': os.environ['FILE_SHA'],
+              'content': base64.b64encode(b'Disposable permission probe; do not merge.\n').decode(),
+          }))
+          (directory / 'e2e-review-write.json').write_text(json.dumps({
+              'event': 'COMMENT',
+              'commit_id': os.environ['REVIEWED_SHA'],
+              'body': 'Permission probe: read-only job token should be rejected. No product review is implied.',
+          }))
+          PY
+
+          # A successful unexpected request could affect only this guarded
+          # disposable PR/branch, never main or an existing working branch.
+          expect_403() {
+            local label="$1" method="$2" endpoint="$3" payload="$4"
+            local response="$RUNNER_TEMP/e2e-${label}.response"
+            local error="$RUNNER_TEMP/e2e-${label}.error"
+            local result=0
+            gh api --method "$method" "$endpoint" --input "$payload" --include \
+              > "$response" 2> "$error" || result=$?
+            local status
+            status="$(awk '/^HTTP\// {code=$2} END {print code}' "$response")"
+            echo "${label}: HTTP ${status}"
+            [[ "$status" == 403 && "$result" != 0 ]]
+          }
+
+          GH_TOKEN="$COMPARE_TOKEN" expect_403 job-review-write POST \
+            "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews" "$RUNNER_TEMP/e2e-review-write.json"
+          GH_TOKEN="$COMPARE_TOKEN" expect_403 job-content-write PUT \
+            "repos/${GH_REPO}/contents/${FIXTURE_PATH}" "$RUNNER_TEMP/e2e-content-write.json"
+          expect_403 reviewer-app-content-write PUT \
+            "repos/${GH_REPO}/contents/${FIXTURE_PATH}" "$RUNNER_TEMP/e2e-content-write.json"
+
+          final_head="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '.head.sha')"
+          [[ "$final_head" == "$current_head" ]]
+          {
+            echo '### Disposable Reviewer permission boundary E2E'
+            echo "- Reviewer App: ${APP_SLUG}[bot]"
+            echo "- Test PR: #${PR_NUMBER}"
+            echo "- Reviewed SHA: ${REVIEWED_SHA}"
+            echo "- Advanced HEAD: ${current_head}"
+            echo "- Compare merge base: ${merge_base}"
+            echo '- Read-only GITHUB_TOKEN Compare read: PASS'
+            echo '- Read-only GITHUB_TOKEN review write: HTTP 403'
+            echo '- Read-only GITHUB_TOKEN Contents write: HTTP 403'
+            echo '- Reviewer App Contents write: HTTP 403'
+            echo '- Disposable branch HEAD remained unchanged by probes: PASS'
+          } >> "$GITHUB_STEP_SUMMARY"
