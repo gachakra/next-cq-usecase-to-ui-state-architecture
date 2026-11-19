@@ -1,3 +1,5 @@
 Disposable Review Workflow E2E fixture.
 Revision A is the explicitly examined revision.
 This test-only branch must never be merged.
+Revision B advances the PR HEAD after revision A was examined.
+This later fixture change is outside the COMMENT review's evaluated revision.
