@@ -27,6 +27,7 @@ Small tasks do not require every specialist agent. Do not make agreement artific
 - Developer code publication: `scripts/cdx-develop.sh`, `scripts/cdx-develop-pr.sh` and associated dedicated `cdx-develop.yml` workflow.
 - Designer code publication: `scripts/cdx-design.sh`, `scripts/cdx-design-pr.sh` and `cdx-design.yml`. Protected paths include agent configuration, workflow definitions, scripts and operation instructions.
 - Reviewer feedback: `scripts/cdx-review.sh` using `cdx-review.yml`, COMMENT review only. No independent code publication.
+  For a new review, specify the exact evaluated full commit SHA: `bash scripts/cdx-review.sh <PR_NUMBER> --reviewed-sha <REVIEWED_SHA> "<REVIEW_BODY>"`. Concurrent docs, images, or code commits do not block publication of a COMMENT review against that older SHA while it remains in the PR history. The workflow records the observed newer HEAD and explicitly states that later changes have not been reviewed. A removed revision is rejected. Updates via `--review-id` only edit the existing review body and do not rebind its revision.
 - Publication authorization must be scoped to a task/PR. Explicit handoff for implementation does not automatically authorize other tasks or merges.
 - On a failed workflow, inspect the failure and report it. Do not bypass with a different identity or weaker validation.
 - Report the resulting PR/commit direct URLs, fixed target SHAs, actual verification and any remaining uncertainty.
