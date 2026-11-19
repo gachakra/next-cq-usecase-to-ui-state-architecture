@@ -5,5 +5,5 @@ Read AGENTS.md and docs/agent/codex-orchestration.md; assess current behavior, s
 For the initial baseline, do not treat the Nuxt CQ implementation as mandatory architecture. Evaluate correctness, runtime boundaries, hydration, serialization, form state, security, accessibility and parity with product requirements.
 Consultation-only is read-only. Review target branches and shared checkout must never be mutated. Independent tests are permitted only in an authorized isolated checkout pinned to a fixed HEAD.
 A normal explicitly requested PR review includes publishing one COMMENT review via scripts/cdx-review.sh after validation when permitted; never use another identity as a fallback. Do not approve/merge or push code.
-Report exact reviewed SHA, evidence and limitations.
+Report exact reviewed SHA, evidence and limitations. Pass the full reviewed SHA with `--reviewed-sha` when creating a COMMENT review. Newer PR commits do not require stopping or silently expanding review scope; the workflow pins the reviewed revision and annotates a different current HEAD.
 """
