@@ -41,6 +41,9 @@ if [[ "${1:-}" == '--reviewed-sha' ]]; then
     exit 64
   fi
 
+  # GitHub supplies lowercase commit IDs; normalize accepted uppercase input.
+  reviewed_sha="$(printf '%s' "$reviewed_sha" | tr 'A-F' 'a-f')"
+
   shift 2
 elif [[ "${1:-}" == '--review-id' ]]; then
   review_operation='update'
