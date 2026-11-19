@@ -1,0 +1,76 @@
+# 親ディレクトリの個人設定を引き継がず、この Repository の設定を使う。
+root = true
+
+# Nuxt版の共通規則をベースに、Next.js / React の初期実装へ適用。
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+# 通常Block、object literal、型リテラルともに基本indentは2スペース。
+[*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,html,css,scss,sass,less,json,jsonc,yml,yaml}]
+indent_style = space
+indent_size = 2
+tab_width = 2
+max_line_length = 120
+
+# Style の継続インデントは従来の2スペースを維持する。
+[*.{css,scss,sass,less}]
+ij_continuation_indent_size = 2
+
+# IntelliJ: JS / TS / JSX / HTML の引数・式等の継続インデントは追加4スペース。
+# Object memberの基本indent (2 spaces) とは異なる設定。
+[*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,html}]
+ij_continuation_indent_size = 4
+
+# JS / TS の Alignment / Spaces / Wrapping。
+[*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}]
+
+# 引数を先頭引数の桁へ揃えず、継続インデント幅を使う。
+ij_javascript_align_multiline_parameters_in_calls = false
+ij_typescript_align_multiline_parameters_in_calls = false
+ij_javascript_align_multiline_parameters = false
+ij_typescript_align_multiline_parameters = false
+
+# Object literal は { initial: 'server' } のように内側へ空白を入れる。
+ij_javascript_spaces_within_object_literal_braces = true
+ij_typescript_spaces_within_object_literal_braces = true
+
+# Named import も { name } とし、長い import を自動で複数行へ分割しない。
+ij_javascript_spaces_within_imports = true
+ij_typescript_spaces_within_imports = true
+ij_javascript_imports_wrap = off
+ij_typescript_imports_wrap = off
+ij_javascript_keep_line_breaks = true
+ij_typescript_keep_line_breaks = true
+
+# catch / else は前の閉じ波括弧から改行し、空の関数・メソッドは {} を保持する。
+ij_javascript_catch_on_new_line = true
+ij_typescript_catch_on_new_line = true
+ij_javascript_else_on_new_line = true
+ij_typescript_else_on_new_line = true
+ij_javascript_keep_simple_methods_in_one_line = true
+ij_typescript_keep_simple_methods_in_one_line = true
+ij_javascript_keep_simple_blocks_in_one_line = true
+ij_typescript_keep_simple_blocks_in_one_line = true
+
+# Objects: Align on value を試用する（IntelliJ実測で値1）。
+ij_javascript_align_object_properties = 1
+ij_typescript_align_object_properties = 1
+
+# JSX / HTMLの属性配置に関するIntelliJ設定（TSXへの適用はIDE側で要確認）。
+[*.{tsx,jsx,html}]
+ij_html_align_attributes = true
+ij_html_attribute_wrap = normal
+ij_html_new_line_before_first_attribute = never
+ij_html_new_line_after_last_attribute = when_multiline
+ij_html_keep_line_breaks = true
+
+# Inline Textへの不要な自動改行を防ぐ。
+# 複数行の開始タグの本文は手動で次行へ置き、その改行は keep_line_breaks で保持する。
+ij_html_do_not_break_if_inline_tags = title,h1,h2,h3,h4,h5,h6,p,li,option,button,div,Button,RouterLink,component
+
+# 短い CSS の1プロパティ block は一行のまま保持する。
+[*.{css,scss,sass,less}]
+ij_css_keep_single_line_blocks = true

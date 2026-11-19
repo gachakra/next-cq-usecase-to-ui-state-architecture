@@ -1,0 +1,23 @@
+# Keep the Nuxt repository's local/dev exclusions and add Next.js-specific outputs.
+.nuxt
+.output
+.data
+.cache
+.pnpm-store
+node_modules
+dist
+coverage
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea
+.codex-metrics/
+.backup/
+
+# Next.js / TypeScript
+.next/
+out/
+build/
+*.tsbuildinfo
