@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">冬の札幌・大通公園</title>
+  <desc id="desc">雪に包まれた大通公園の中央に札幌テレビ塔が立ち、左右に葉を落とした並木が続く冬景色。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#E5EBE8"/><stop offset="1" stop-color="#DEE5D8"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#B6CEC0"/><stop offset="1" stop-color="#74A59B"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#sky)"/>
+  <circle cx="788" cy="113" r="51" fill="#F8F5E9" opacity=".65"/>
+  <path d="M0 264Q170 230 332 262Q506 226 658 255Q823 235 960 257V600H0Z" fill="#CFDBD8"/>
+  <path d="M0 328Q217 305 378 323Q553 295 721 324Q842 314 960 319V600H0Z" fill="#ADBEB9"/>
+  <!-- subdued buildings behind snowy trees -->
+  <path d="M32 299V231H113V299M136 299V254H201V299M769 303V231H848V303M862 308V255H925V308" stroke="#A4B3B0" fill="#DDE5E1" stroke-width="5"/>
+  <path d="M48 245h8m14 0h8m14 0h8M785 249h8m12 0h8m13 0h8" stroke="#B5C4C0" stroke-width="5"/>
+  <!-- Sapporo TV Tower silhouette -->
+  <path d="M465 122L426 404H447L478 187L513 404H536L491 122Z" fill="#B97466"/>
+  <path d="M471 126L442 405M489 126L521 405" stroke="#9E746D" stroke-width="5"/>
+  <path d="M446 254H519M439 305H527M429 360H536" stroke="#C6A093" stroke-width="13"/>
+  <path d="M450 255L520 306M511 254L438 307M441 305L533 359M524 307L431 361M432 360L527 402M533 360L440 401" stroke="#CFAEA3" stroke-width="5"/>
+  <rect x="424" y="218" width="114" height="28" rx="4" fill="#78938D"/>
+  <rect x="436" y="211" width="91" height="12" fill="#A7655D"/>
+  <path d="M440 244H523L516 257H449Z" fill="#C7B2A3"/>
+  <path d="M480 58V131" stroke="#788E89" stroke-width="7"/>
+  <path d="M470 135H491M474 89H486" stroke="#8E9C98" stroke-width="9"/>
+  <path d="M412 401H551V425H412Z" fill="#E5ECE6"/>
+  <!-- park walkway, receding through the snow -->
+  <path d="M379 600L440 413H523L610 600Z" fill="#D6D6CA"/>
+  <path d="M415 600L455 430H508L569 600Z" fill="#F3F4ED"/>
+  <path d="M0 437Q176 377 349 415L397 600H0Z" fill="#EFF3ED"/>
+  <path d="M960 442Q780 380 629 414L575 600H960Z" fill="#F3F5EF"/>
+  <path d="M0 533Q216 485 389 526M583 528Q759 480 960 536" fill="none" stroke="#D2DEDA" stroke-width="11"/>
+  <g transform="translate(181 424) scale(1.25)">
+    <path d="M0 0Q-3-65 0-142M-2-83Q-52-111-61-165M0-111Q37-129 49-176M-25-121Q-53-134-72-130M29-143Q51-162 69-153M0-64Q42-90 69-95" fill="none" stroke="#697D79" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-71-165l-8-6M48-175l7-13M-70-130l-10-4M68-154l13-7M70-95l14-3" stroke="#F5F7F3" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(774 424) scale(1.3)">
+    <path d="M0 0Q-3-65 0-142M-2-83Q-52-111-61-165M0-111Q37-129 49-176M-25-121Q-53-134-72-130M29-143Q51-162 69-153M0-64Q42-90 69-95" fill="none" stroke="#697D79" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-71-165l-8-6M48-175l7-13M-70-130l-10-4M68-154l13-7M70-95l14-3" stroke="#F5F7F3" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(87 463) scale(0.66)">
+    <path d="M0 0Q-3-65 0-142M-2-83Q-52-111-61-165M0-111Q37-129 49-176M-25-121Q-53-134-72-130M29-143Q51-162 69-153M0-64Q42-90 69-95" fill="none" stroke="#697D79" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-71-165l-8-6M48-175l7-13M-70-130l-10-4M68-154l13-7M70-95l14-3" stroke="#F5F7F3" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(875 464) scale(0.68)">
+    <path d="M0 0Q-3-65 0-142M-2-83Q-52-111-61-165M0-111Q37-129 49-176M-25-121Q-53-134-72-130M29-143Q51-162 69-153M0-64Q42-90 69-95" fill="none" stroke="#697D79" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-71-165l-8-6M48-175l7-13M-70-130l-10-4M68-154l13-7M70-95l14-3" stroke="#F5F7F3" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <path d="M0 521Q135 489 265 510Q340 506 392 535L406 600H0Z" fill="#F6F7F0"/>
+  <path d="M960 525Q818 489 712 513Q626 506 573 537L555 600H960Z" fill="#FAFAF5"/>
+  <path d="M0 568Q165 538 298 553M644 559Q810 538 960 569" fill="none" stroke="#DCE5DF" stroke-width="6"/>
+  <g fill="#FEFEF8" opacity=".80"><circle cx="244" cy="149" r="5"/><circle cx="318" cy="87" r="4"/><circle cx="642" cy="119" r="5"/><circle cx="722" cy="208" r="4"/><circle cx="105" cy="178" r="5"/><circle cx="871" cy="154" r="5"/><circle cx="355" cy="221" r="3"/></g>
+
+</svg>

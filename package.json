@@ -16,7 +16,10 @@
   "dependencies": {
     "next": "^16.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "react-epic-spinners": "^0.6.0",
+    "react-toastify": "^11.2.0",
+    "styled-components": "^6.6.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

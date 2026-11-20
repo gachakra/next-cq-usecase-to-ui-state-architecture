@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">首里城</title>
+  <desc id="desc">琉球建築の深い朱色の大屋根、赤い柱と石垣が、柔らかな南国の空の下に広がる。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#E7EFE6"/><stop offset="1" stop-color="#DEE5D8"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#B6CEC0"/><stop offset="1" stop-color="#74A59B"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#sky)"/>
+  <circle cx="790" cy="110" r="61" fill="#F2D8AA" opacity=".68"/>
+  <path d="M0 322Q104 238 239 285Q387 204 521 277Q650 214 794 278Q885 243 960 286V600H0Z" fill="#C4D5C0"/>
+  <path d="M0 378Q193 294 336 357Q497 309 632 354Q805 316 960 369V600H0Z" fill="#8FB09B"/>
+  <!-- raised limestone base -->
+  <path d="M125 480L836 480L912 566H51Z" fill="#D9D1BE"/>
+  <path d="M95 506L865 506L909 561H55Z" fill="#ADAFA1"/>
+  <path d="M90 529H872M64 553H896" fill="none" stroke="#EBE3D3" stroke-width="10"/>
+  <path d="M199 475L227 493L251 475L275 494L303 476L335 494L371 476L401 493L436 475L471 495L505 475L538 495L577 474L613 494L645 477L678 496L720 473L757 492" fill="none" stroke="#969F91" stroke-width="4"/>
+  <!-- flanking smaller building wings -->
+  <rect x="158" y="355" width="173" height="124" fill="#B96859"/>
+  <rect x="642" y="355" width="160" height="124" fill="#B96859"/>
+  <path d="M135 359Q209 323 334 350L358 361Q240 357 139 368Z" fill="#445C54"/>
+  <path d="M612 360Q698 325 821 350L843 360Q730 360 614 369Z" fill="#445C54"/>
+  <rect x="335" y="299" width="300" height="184" fill="#C97762"/>
+  <rect x="364" y="329" width="247" height="151" fill="#B96357"/>
+  <path d="M314 309Q364 286 408 293Q470 259 544 291Q590 281 655 309L680 317Q551 322 473 313Q386 318 295 320Z" fill="#435E52"/>
+  <path d="M315 305Q379 282 423 289Q479 271 534 287Q593 282 648 305" fill="none" stroke="#677A6A" stroke-width="9"/>
+  <path d="M350 320Q475 312 620 320L616 335H355Z" fill="#DBC4A0"/>
+  <path d="M362 338H607" stroke="#F1D4AB" stroke-width="7"/>
+  <!-- dark red doors, vertical timber rhythm -->
+  <rect x="419" y="362" width="125" height="120" fill="#594E45"/>
+  <rect x="437" y="374" width="88" height="103" fill="#945D4F"/>
+  <path d="M481 373V479M438 404H525M439 446H524" stroke="#D7A77E" stroke-width="5"/>
+  <path d="M378 349V477M406 350V477M553 350V477M582 350V477" stroke="#E2A47D" stroke-width="12"/>
+  <path d="M382 363H400M560 363H576" stroke="#F3D5A9" stroke-width="6"/>
+  <rect x="361" y="473" width="247" height="13" fill="#E2B498"/>
+  <!-- ochre ridge details -->
+  <path d="M294 321q-18-8-26-22M680 317q17-8 27-20" fill="none" stroke="#A87759" stroke-width="9" stroke-linecap="round"/>
+  <path d="M475 274v-22" stroke="#B18C5E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M287 480H683L708 505H264Z" fill="#C7BDA7"/>
+  <path d="M399 488L360 600M550 488L594 600" stroke="#FAF3E8" stroke-width="13"/>
+  <path d="M0 572Q159 539 303 566L317 600H0Z" fill="#779B82"/>
+  <path d="M960 567Q821 536 672 562L647 600H960Z" fill="#759A80"/>
+  <g transform="translate(101 447) scale(0.62)">
+    <path d="M0 20Q18-49 5-115" fill="none" stroke="#8E816C" stroke-width="16" stroke-linecap="round"/>
+    <path d="M7-117Q-56-162-103-144Q-39-135 7-107Z" fill="#638C70"/>
+    <path d="M7-117Q39-169 106-153Q62-134 7-107Z" fill="#739B7B"/>
+    <path d="M7-116Q-43-109-67-62Q-15-86 7-106Z" fill="#517A68"/>
+    <path d="M8-115Q61-117 76-69Q38-88 8-106Z" fill="#7FA486"/>
+  </g>
+  <g transform="translate(865 463) scale(0.7)">
+    <path d="M0 20Q18-49 5-115" fill="none" stroke="#8E816C" stroke-width="16" stroke-linecap="round"/>
+    <path d="M7-117Q-56-162-103-144Q-39-135 7-107Z" fill="#638C70"/>
+    <path d="M7-117Q39-169 106-153Q62-134 7-107Z" fill="#739B7B"/>
+    <path d="M7-116Q-43-109-67-62Q-15-86 7-106Z" fill="#517A68"/>
+    <path d="M8-115Q61-117 76-69Q38-88 8-106Z" fill="#7FA486"/>
+  </g>
+
+</svg>
