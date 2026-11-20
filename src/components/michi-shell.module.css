@@ -1,0 +1,123 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Noto+Serif+JP:wght@500;600&display=swap');
+
+.shell {
+  --ink: #21312b;
+  --ink-soft: #5f6b65;
+  --paper: #f3f0e7;
+  --paper-deep: #e9e4d7;
+  --cream: #fbf9f3;
+  --moss: #526d5c;
+  --moss-dark: #334b3e;
+  --line: rgb(33 49 43 / 16%);
+  --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'DM Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-synthesis: none;
+  min-height: 100vh;
+  overflow: clip;
+}
+
+.shell a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.header {
+  margin-inline: auto;
+  width: calc(100% - 48px);
+}
+
+.header {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 8px 16px;
+  justify-content: space-between;
+  max-width: 1240px;
+  padding: 24px 0 20px;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.brandMark {
+  align-items: center;
+  background: var(--ink);
+  border-radius: 50%;
+  color: var(--paper);
+  display: inline-flex;
+  flex: 0 0 42px;
+  font-family: var(--serif);
+  height: 42px;
+  justify-content: center;
+}
+
+.brand strong,
+.brand small {
+  display: block;
+}
+
+.brand strong {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+}
+
+.brand small,
+.kicker {
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+.brand small {
+  margin-top: 1px;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.nav a {
+  align-items: center;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  display: inline-flex;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 4px clamp(6px, 1.2vw, 14px);
+}
+
+.nav a:hover,
+.nav a[aria-current='page'] {
+  background: var(--paper-deep);
+  color: var(--moss-dark);
+}
+
+.nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.brand:focus-visible,
+.nav a:focus-visible {
+  outline: 2px solid var(--moss-dark);
+  outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .header {
+    flex-wrap: wrap;
+    width: calc(100% - 28px);
+  }
+
+  .nav { flex-basis: 100%; }
+}

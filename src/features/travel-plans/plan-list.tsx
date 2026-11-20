@@ -1,69 +1,22 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { type CloseButtonProps, ToastContainer, toast } from 'react-toastify'
-import { planCover } from './plan-covers'
+import { MichiHeader } from '@/components/MichiHeader'
+import shellStyles from '@/components/michi-shell.module.css'
+import { PlanCard } from './PlanCard'
 import { PlanListLoading } from './plan-list-loading'
 import styles from './plan-list.module.css'
-
-export type PlanListItem = {
-  id: string
-  title: string
-  ready: boolean
-  startDate: string
-  endDate: string
-  regions: readonly string[]
-  visitNames: readonly string[]
-}
+import type { TravelPlanSummary } from './TravelPlanSummary'
 
 type ListState =
-  | { kind: 'loading'; plans: readonly PlanListItem[] }
-  | { kind: 'loaded'; plans: readonly PlanListItem[] }
+  | { kind: 'loading'; plans: readonly TravelPlanSummary[] }
+  | { kind: 'loaded'; plans: readonly TravelPlanSummary[] }
   | { kind: 'error' }
 
 const refreshLabel = '旅行プラン一覧を更新'
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
-
-function PlanCard({ plan, eager }: { plan: PlanListItem; eager: boolean }) {
-  return (
-    <li className={styles.card}>
-      <Image
-        className={styles.cover}
-        src={`/plan-list/${planCover(plan.visitNames)}`}
-        width={480}
-        height={288}
-        alt=""
-        loading={eager ? 'eager' : 'lazy'}
-        unoptimized
-      />
-      <div>
-        <div className={styles.cardHeading}>
-          <h2 className={styles.cardTitle}>
-            <Link
-              className={styles.cardLink}
-              href={`/travel-plans/${encodeURIComponent(plan.id)}`}
-              prefetch={false}
-            >
-              {plan.title}
-            </Link>
-          </h2>
-          <span className={styles.badge}>{plan.ready ? '準備完了' : '下書き'}</span>
-        </div>
-        <p className={styles.dates}>
-          <time dateTime={plan.startDate}>{plan.startDate}</time>
-          {' — '}
-          <time dateTime={plan.endDate}>{plan.endDate}</time>
-        </p>
-        <p className={styles.regions}>{plan.regions.join('・')}</p>
-      </div>
-      <span className={styles.openCue} aria-hidden="true">
-        プランを開く <span>›</span>
-      </span>
-    </li>
-  )
-}
 
 function NoticeClose({ closeToast, restoreFocus }: CloseButtonProps & { restoreFocus: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -101,7 +54,7 @@ export function PlanList({
   loadPlans,
   currentHref,
 }: {
-  loadPlans: (signal: AbortSignal) => Promise<readonly PlanListItem[]>
+  loadPlans: (signal: AbortSignal) => Promise<readonly TravelPlanSummary[]>
   currentHref: string
 }) {
   const [state, setState] = useState<ListState>({ kind: 'loading', plans: [] })
@@ -164,19 +117,9 @@ export function PlanList({
   const plans = state.kind === 'error' ? [] : state.plans
 
   return (
-    <div className={styles.shell}>
+    <div className={shellStyles.shell}>
       <div inert={loading}>
-        <header className={styles.header}>
-          <Link className={styles.brand} href="/" aria-label="Michi ホーム">
-            <span className={styles.brandMark} aria-hidden="true">路</span>
-            <span><strong>Michi</strong><small>TRAVEL NOTES</small></span>
-          </Link>
-          <nav className={styles.nav} aria-label="メインナビゲーション">
-            <Link href="/">ホーム</Link>
-            <Link href={currentHref} aria-current="page">旅行プラン一覧</Link>
-            <Link href="/places" prefetch={false}>場所の一覧</Link>
-          </nav>
-        </header>
+        <MichiHeader currentPage="travel-plans" travelPlansHref={currentHref} />
 
         <main className={styles.page}>
           <section className={styles.workspace} aria-labelledby="list-title" aria-busy={loading}>
@@ -215,7 +158,7 @@ export function PlanList({
             )}
             {plans.length > 0 && (
               <ul className={styles.cards} aria-label="旅行プラン" role="list">
-                {plans.map((plan, index) => <PlanCard key={plan.id} plan={plan} eager={index === 0} />)}
+                {plans.map((plan, index) => <PlanCard key={plan.id} plan={plan} eager={index === 0} heading="h2" />)}
               </ul>
             )}
           </section>

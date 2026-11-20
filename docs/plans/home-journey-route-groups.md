@@ -1,7 +1,5 @@
 # Home「旅のつづき」＋Route Groups — 実装計画
 
-> **Status: Planned scope / implementation pending.**
->
 > これは製品上の表示・操作要件と変更範囲を示す文書であり、React Component構造、データ取得方式、State管理、Application Layer、HTTP Client、DIの採否を規定するものではない。製品UI参照パッケージは [`docs/ui-reference/home-journey/`](../ui-reference/home-journey/README.md) に収録済み。静的FixtureをProduction Backendの契約とみなさない。
 
 ## 目的
@@ -14,6 +12,7 @@
 
 - 画面のRouting Entryを `(pages)`、開発用HTTP Endpointを `(endpoints)` に分類する。
 - Home `/`、Plan List `/travel-plans`、Preview API `/api/dev/travel-plans` の**URLを変更しない**。Route GroupはURL Segmentを増やさない。
+- 開発環境の `/travel-plans` は `preview` 未指定時に通常一覧を表示する。Home の一覧リンクから遷移できるようにし、有効な明示指定と無効・重複指定時の 404、本番の 404 は維持する。
 - 共通 `src/app/layout.tsx` を維持し、各Pageの表示・Metadata・Styles・LinkとEndpointのdevelopment guardの動作を変えない。
 - 変更に伴うimport path・TypeScript型依存・他のNext.js special fileとの関係を確認する。Route Group化だけでRuntimeやDependency Boundaryが保証されるとは扱わない。
 - Page / Endpoint以外のfeature moduleの置き場所は、実際の所有責務から選択する。
@@ -48,6 +47,7 @@ src/app/
 - HomeとPlan Listで同じ一覧データを扱う場合の取得単位、Cache、再取得、SSR/Client実行、非同期Stateの所有、Component再利用を、現在のNext.jsコードと要件から判断する。
 - Preview用Scenario（normal / empty / error / refresh-error）が新しいHomeの表示試験に適しているか確認する。必要な変更は検証目的を明示し、Plan Listの既存試験を維持する。
 - 表示用Fixtureからは「日本時間の今日」に応じて対象件数が変化する。テストでは時刻を固定・制御し、再現可能にする。
+- 開発環境の Home は `/?preview=empty` で全件 0 件、`/?preview=error` で初回の失敗と再試行後の回復を確認できる。対象プランあり・なしの再現日は参照の [scenarios.json](../ui-reference/home-journey/fixtures/scenarios.json) を使用する。本番の Home はプランを利用できない旨を表示する。
 
 ## 4. 今回対象外
 

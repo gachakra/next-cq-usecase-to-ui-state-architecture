@@ -1,13 +1,12 @@
 'use client'
 
 import { useCallback, useRef } from 'react'
-import type { PlanListItem } from './plan-list'
-import { PlanList } from './plan-list'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
+import type { TravelPlanSummary } from './TravelPlanSummary'
 
-export function PlanListPreview({ scenario }: { scenario: PlanListPreviewScenario }) {
+export function usePlanPreviewLoader(scenario: PlanListPreviewScenario) {
   const completedRequests = useRef(0)
-  const loadPlans = useCallback(async (signal: AbortSignal) => {
+  return useCallback(async (signal: AbortSignal) => {
     const attempt = completedRequests.current + 1
     const params = new URLSearchParams({ scenario, attempt: String(attempt) })
     const previewResponse = await fetch(`/api/dev/travel-plans?${params}`, { cache: 'no-store', signal })
@@ -19,11 +18,9 @@ export function PlanListPreview({ scenario }: { scenario: PlanListPreviewScenari
       throw new Error(`Plan list preview returned HTTP ${previewResponse.status}`)
     }
 
-    const previewPlans: PlanListItem[] = await previewResponse.json()
+    const previewPlans: TravelPlanSummary[] = await previewResponse.json()
     signal.throwIfAborted()
     completedRequests.current = attempt
     return previewPlans
   }, [scenario])
-
-  return <PlanList loadPlans={loadPlans} currentHref={`/travel-plans?preview=${scenario}`} />
 }

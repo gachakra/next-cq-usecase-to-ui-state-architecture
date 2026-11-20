@@ -1,0 +1,114 @@
+.card {
+  align-items: center;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: grid;
+  gap: clamp(12px, 3vw, 28px);
+  grid-template-columns: minmax(0, 26%) minmax(0, 1fr) auto;
+  padding: 12px;
+  position: relative;
+}
+
+.cover {
+  aspect-ratio: 5 / 3;
+  border-radius: 10px;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  width: 100%;
+}
+
+.cardHeading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.cardTitle {
+  color: var(--moss-dark);
+  font-family: var(--serif);
+  font-size: clamp(1.05rem, 2.5vw, 1.4rem);
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 一つのタイトルリンクをカード全体のクリック領域とフォーカス枠にする。 */
+.cardLink::after {
+  border-radius: 16px;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink:focus-visible::after {
+  outline: 2px solid var(--moss-dark);
+  outline-offset: 3px;
+}
+
+.card:hover,
+.card:focus-within {
+  background: var(--paper);
+  border-color: var(--moss);
+}
+
+.card:hover .cardLink,
+.card:focus-within .cardLink {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.badge {
+  background: rgb(82 109 92 / 12%);
+  border-radius: 999px;
+  color: var(--moss-dark);
+  font-size: 0.72rem;
+  padding: 6px 10px;
+}
+
+.dates,
+.regions {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: normal;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.dates time {
+  white-space: nowrap;
+}
+
+.openCue {
+  align-items: center;
+  color: var(--moss-dark);
+  display: inline-flex;
+  font-size: 0.84rem;
+  font-weight: 600;
+  gap: 6px;
+  justify-self: end;
+  margin-inline-end: 4px;
+}
+
+.openCue span {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+@media (max-width: 620px) {
+  .card {
+    gap: 8px 12px;
+    grid-template-columns: minmax(0, 29%) minmax(0, 1fr);
+  }
+
+  .cover { align-self: start; }
+  .openCue { grid-column: 2; }
+}

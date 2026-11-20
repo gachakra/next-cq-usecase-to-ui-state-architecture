@@ -1,6 +1,6 @@
 import { setTimeout } from 'node:timers/promises'
-import type { PlanListItem } from '../../../travel-plans/plan-list'
-import { isPlanListPreviewScenario } from '../../../travel-plans/planListPreviewScenario'
+import { isPlanListPreviewScenario } from '@/features/travel-plans/planListPreviewScenario'
+import type { TravelPlanSummary } from '@/features/travel-plans/TravelPlanSummary'
 
 const headers = { 'Cache-Control': 'no-store' }
 
@@ -45,8 +45,8 @@ export async function GET(request: Request) {
     return Response.json([], { headers })
   }
 
-  const { plans: samples } = await import('../../../../../docs/ui-reference/plan-list/fixtures/sample-plans.json')
-  const plans: PlanListItem[] = samples.map((sample) => ({
+  const { plans: samples } = await import('../../../../../../docs/ui-reference/plan-list/fixtures/sample-plans.json')
+  const plans: TravelPlanSummary[] = samples.map((sample) => ({
     id: sample.referenceId,
     title: sample.title,
     ready: sample.status === '準備完了',
