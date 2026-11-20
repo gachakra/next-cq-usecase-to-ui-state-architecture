@@ -11,6 +11,11 @@ export function PlanListPreview({
   scenario: PlanListPreviewScenario
   currentHref: string
 }) {
+
   const loadPlans = usePlanPreviewLoader(scenario)
-  return <PlanList loadPlans={loadPlans} currentHref={currentHref} />
+
+  return <PlanList
+      loadPlans={loadPlans}
+      currentHref={currentHref}
+  />
 }

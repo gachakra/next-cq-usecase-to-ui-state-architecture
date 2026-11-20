@@ -23,34 +23,34 @@ export function PlanListLoading({
   useServerInsertedHTML(() => {
     const styleElements = styleSheet.getStyleElement()
     styleSheet.instance.clearTag()
+
     return <>{styleElements}</>
   })
 
   return (
-    <div
-      ref={dialogRef}
-      className={styles.loadingOverlay}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={labelId}
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key === 'Tab') event.preventDefault()
-      }}
-    >
-      <div className={styles.loadingStatus} role="status">
-        <div aria-hidden="true">
-          <StyleSheetManager
-            sheet={typeof window === 'undefined' ? styleSheet.instance : undefined}
-            shouldForwardProp={forwardSpinnerProp}
-          >
-            <IntersectingCirclesSpinner size={110} color="#ef659d" />
-          </StyleSheetManager>
-        </div>
-        <span className={styles.loadingLabel} id={labelId}>
+      <div ref={dialogRef}
+           className={styles.loadingOverlay}
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby={labelId}
+           tabIndex={-1}
+           onKeyDown={(event) => {
+             if (event.key === 'Tab') {event.preventDefault()}
+           }}
+      >
+        <div className={styles.loadingStatus} role="status">
+          <div aria-hidden="true">
+            <StyleSheetManager
+                sheet={typeof window === 'undefined' ? styleSheet.instance : undefined}
+                shouldForwardProp={forwardSpinnerProp}
+            >
+              <IntersectingCirclesSpinner size={110} color="#ef659d"/>
+            </StyleSheetManager>
+          </div>
+          <span className={styles.loadingLabel} id={labelId}>
           旅行プランを読み込んでいます…
         </span>
+        </div>
       </div>
-    </div>
   )
 }

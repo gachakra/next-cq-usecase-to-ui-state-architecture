@@ -234,6 +234,7 @@ html:has(.loadingOverlay) {
 
 @media (max-width: 560px) {
   .page { width: calc(100% - 28px); }
+
   .workspace { padding: 18px; }
 }
 

@@ -13,9 +13,14 @@ export default async function HomePage({
   const scenario = isPlanListPreviewScenario(preview) ? preview : 'normal'
 
   return (
-    <div className={shellStyles.shell}>
-      <MichiHeader currentPage="home" />
-      <HomeJourney key={scenario} scenario={development ? scenario : null} />
-    </div>
+      <div className={shellStyles.shell}>
+        <MichiHeader
+            currentPage="home"
+        />
+        <HomeJourney
+            key={scenario}
+            scenario={development ? scenario : null}
+        />
+      </div>
   )
 }

@@ -3,14 +3,14 @@ import type { ReactNode } from 'react'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Michi — Next.js baseline',
+  title:       'Michi — Next.js baseline',
   description: 'Next.js reference implementation, initial baseline phase',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ja">
+      <html lang="ja">
       <body>{children}</body>
-    </html>
+      </html>
   )
 }

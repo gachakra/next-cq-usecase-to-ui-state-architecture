@@ -13,6 +13,7 @@ const placeIllustrations = new Map([
 ])
 
 export function planCover(visitNames: readonly string[]) {
+
   for (const name of visitNames) {
     const illustration = placeIllustrations.get(name)
     if (illustration) return illustration

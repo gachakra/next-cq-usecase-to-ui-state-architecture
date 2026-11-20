@@ -1,17 +1,17 @@
 import type { TravelPlanSummary } from './TravelPlanSummary'
 
 const japanDateFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Tokyo',
-  calendar: 'iso8601',
+  timeZone:        'Asia/Tokyo',
+  calendar:        'iso8601',
   numberingSystem: 'latn',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
+  year:            'numeric',
+  month:           '2-digit',
+  day:             '2-digit',
 })
 
 export function japanCalendarDate(instant: Date): string {
   const { year, month, day } = Object.fromEntries(
-    japanDateFormatter.formatToParts(instant).map(({ type, value }) => [type, value]),
+      japanDateFormatter.formatToParts(instant).map(({ type, value }) => [type, value]),
   )
   return `${year}-${month}-${day}`
 }
@@ -20,9 +20,10 @@ export function japanCalendarDate(instant: Date): string {
  * 旅行中のプランは終了日順に並べ、同日と出発前のプランは取得順を保つ。
  */
 export function selectHomeJourneyPlans(
-  plans: readonly TravelPlanSummary[],
-  today: string,
+    plans: readonly TravelPlanSummary[],
+    today: string,
 ): TravelPlanSummary[] {
+
   const ongoing: TravelPlanSummary[] = []
   const upcoming: TravelPlanSummary[] = []
 
@@ -33,11 +34,16 @@ export function selectHomeJourneyPlans(
 
     if (plan.startDate <= today) {
       ongoing.push(plan)
-    } else {
+    }
+    else {
       upcoming.push(plan)
     }
   }
 
-  ongoing.sort((first, second) => first.endDate.localeCompare(second.endDate))
-  return [...ongoing, ...upcoming].slice(0, 3)
+  ongoing
+      .sort((first, second) =>
+          first.endDate.localeCompare(second.endDate))
+
+  return [...ongoing, ...upcoming]
+      .slice(0, 3)
 }

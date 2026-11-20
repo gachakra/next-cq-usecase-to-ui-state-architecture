@@ -20,6 +20,9 @@ export default async function TravelPlansPage({
     notFound()
   }
 
-  const currentHref = preview === undefined ? '/travel-plans' : `/travel-plans?preview=${scenario}`
-  return <PlanListPreview key={scenario} scenario={scenario} currentHref={currentHref} />
+  const currentHref = preview === undefined
+      ? '/travel-plans'
+      : `/travel-plans?preview=${scenario}`
+
+  return <PlanListPreview key={scenario} scenario={scenario} currentHref={currentHref}/>
 }

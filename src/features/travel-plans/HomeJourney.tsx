@@ -11,8 +11,8 @@ import type { TravelPlanSummary } from './TravelPlanSummary'
 import { usePlanPreviewLoader } from './usePlanPreviewLoader'
 
 type HomeJourneyState =
-  | { kind: 'unavailable' | 'loading' | 'retrying' | 'failed' }
-  | { kind: 'loaded'; plans: readonly TravelPlanSummary[]; japanDate: string }
+    | { kind: 'unavailable' | 'loading' | 'retrying' | 'failed' }
+    | { kind: 'loaded'; plans: readonly TravelPlanSummary[]; japanDate: string }
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
@@ -35,30 +35,30 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
     requestRef.current = request
 
     void loadPlans(request.signal)
-      .then((plans) => {
-        if (!request.signal.aborted) {
-          restoreFocus.current = document.activeElement === retryRef.current
-          setState({ kind: 'loaded', plans, japanDate: japanCalendarDate(new Date()) })
-        }
-      })
-      .catch(() => {
-        if (!request.signal.aborted) {
-          setState({ kind: 'failed' })
-        }
-      })
-      .finally(() => {
-        if (requestRef.current === request) {
-          requestRef.current = null
-        }
-      })
+        .then((plans) => {
+          if (!request.signal.aborted) {
+            restoreFocus.current = document.activeElement === retryRef.current
+            setState({ kind: 'loaded', plans, japanDate: japanCalendarDate(new Date()) })
+          }
+        })
+        .catch(() => {
+          if (!request.signal.aborted) {
+            setState({ kind: 'failed' })
+          }
+        })
+        .finally(() => {
+          if (requestRef.current === request) {
+            requestRef.current = null
+          }
+        })
   }, [loadPlans])
 
   useEffect(() => {
     if (scenario === null) {
       return
     }
-
     load()
+
     return () => {
       requestRef.current?.abort()
       requestRef.current = null
@@ -99,104 +99,111 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
   const loading = state.kind === 'loading' || state.kind === 'retrying'
   const showRetry = state.kind === 'failed' || state.kind === 'retrying'
   const noPlans = state.kind === 'loaded' && state.plans.length === 0
-  const plans = state.kind === 'loaded' ? selectHomeJourneyPlans(state.plans, state.japanDate) : []
+  const plans = state.kind === 'loaded'
+      ? selectHomeJourneyPlans(state.plans, state.japanDate)
+      : []
 
   let status = ''
   if (loading) {
     status = '旅行プランを読み込み中…'
-  } else if (noPlans) {
+  }
+  else if (noPlans) {
     status = '旅行プランはまだありません。'
-  } else if (state.kind === 'loaded' && plans.length === 0) {
+  }
+  else if (state.kind === 'loaded' && plans.length === 0) {
     status = '旅行中またはこれから出発する旅行プランはありません。'
-  } else if (state.kind === 'unavailable') {
+  }
+  else if (state.kind === 'unavailable') {
     status = '旅行プランは現在利用できません。'
   }
 
   return (
-    <>
-      {scenario !== null && (
-        <ToastContainer
-          containerId={notificationId}
-          aria-label="エラー通知"
-          className={styles.noticeContainer}
-          toastClassName={styles.notice}
-          role="alert"
-          position="top-right"
-          autoClose={false}
-          closeOnClick={false}
-          draggable={false}
-          hideProgressBar
-          closeButton={({ closeToast }) => (
-            <button
-              className={styles.noticeClose}
-              type="button"
-              aria-label="通知を閉じる"
-              onClick={() => {
-                closeToast(true)
-                const focusTarget = retryRef.current ?? allPlansRef.current
-                focusTarget?.focus()
-              }}
-            >
-              <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>
-                <path d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z" />
-              </svg>
-            </button>
-          )}
-        />
-      )}
+      <>
+        {scenario !== null && (
+            <ToastContainer
+                containerId={notificationId}
+                aria-label="エラー通知"
+                className={styles.noticeContainer}
+                toastClassName={styles.notice}
+                role="alert"
+                position="top-right"
+                autoClose={false}
+                closeOnClick={false}
+                draggable={false}
+                hideProgressBar
+                closeButton={({ closeToast }) => (
+                    <button
+                        className={styles.noticeClose}
+                        type="button"
+                        aria-label="通知を閉じる"
+                        onClick={() => {
+                          closeToast(true)
+                          const focusTarget = retryRef.current ?? allPlansRef.current
+                          focusTarget?.focus()
+                        }}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>
+                        <path
+                            d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z"
+                        />
+                      </svg>
+                    </button>
+                )}
+            />
+        )}
 
-      <main className={styles.page}>
-        <h1 className={styles.screenTitle}>ホーム</h1>
-        <div className={styles.workspace}>
-          <section className={styles.journey} aria-labelledby={headingId}>
-            <h2 className={styles.heading} id={headingId} ref={headingRef} tabIndex={-1}>
-              旅のつづき
-            </h2>
-            <div role="status">
-              {status && <p className={styles.status}>{status}</p>}
-              {plans.length > 0 && (
-                <span className={styles.screenTitle}>旅行プランを{plans.length}件表示しました。</span>
-              )}
-            </div>
+        <main className={styles.page}>
+          <h1 className={styles.screenTitle}>ホーム</h1>
+          <div className={styles.workspace}>
+            <section className={styles.journey} aria-labelledby={headingId}>
+              <h2 className={styles.heading} id={headingId} ref={headingRef} tabIndex={-1}>
+                旅のつづき
+              </h2>
+              <div role="status">
+                {status && <p className={styles.status}>{status}</p>}
+                {plans.length > 0 && (
+                    <span className={styles.screenTitle}>旅行プランを{plans.length}件表示しました。</span>
+                )}
+              </div>
 
-            <div aria-busy={loading}>
-              {showRetry && (
-                <div className={styles.error}>
-                  {state.kind === 'failed' && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
-                  <button
-                    className={styles.action}
-                    ref={retryRef}
-                    type="button"
-                    aria-disabled={loading}
-                    onClick={retry}
-                  >
-                    再試行
-                  </button>
-                </div>
-              )}
+              <div aria-busy={loading}>
+                {showRetry && (
+                    <div className={styles.error}>
+                      {state.kind === 'failed' && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
+                      <button
+                          className={styles.action}
+                          ref={retryRef}
+                          type="button"
+                          aria-disabled={loading}
+                          onClick={retry}
+                      >
+                        再試行
+                      </button>
+                    </div>
+                )}
 
-              {noPlans && (
-                <Link className={styles.action} href="/travel-plans/new" prefetch={false}>
-                  <span className={styles.createIcon} aria-hidden="true">+</span>
-                  最初のプランを作成
-                </Link>
-              )}
+                {noPlans && (
+                    <Link className={styles.action} href="/travel-plans/new" prefetch={false}>
+                      <span className={styles.createIcon} aria-hidden="true">+</span>
+                      最初のプランを作成
+                    </Link>
+                )}
 
-              {plans.length > 0 && (
-                <ul className={styles.cards} role="list" aria-label="旅行プランのプレビュー">
-                  {plans.map((plan, index) => (
-                    <PlanCard key={plan.id} plan={plan} eager={index === 0} heading="h3" />
-                  ))}
-                </ul>
-              )}
-            </div>
+                {plans.length > 0 && (
+                    <ul className={styles.cards} role="list" aria-label="旅行プランのプレビュー">
+                      {plans.map((plan, index) => (
+                          <PlanCard key={plan.id} plan={plan} eager={index === 0} heading="h3"/>
+                      ))}
+                    </ul>
+                )}
+              </div>
 
-            <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
-              すべてのプランを見る
-            </Link>
-          </section>
-        </div>
-      </main>
-    </>
+              <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
+                すべてのプランを見る
+              </Link>
+            </section>
+          </div>
+        </main>
+      </>
   )
 }
