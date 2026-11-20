@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ホーム — Michi</title>
+  <link rel="stylesheet" href="styles/shared.css">
+  <link rel="stylesheet" href="styles/home-journey.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Michi ホーム"><span class="brand-mark" aria-hidden="true">路</span><span><strong>Michi</strong><small>TRAVEL NOTES</small></span></a>
+    <nav class="site-nav" aria-label="メインナビゲーション">
+      <a href="/" aria-current="page">ホーム</a>
+      <a href="/travel-plans">旅行プラン一覧</a>
+      <a href="/places">場所の一覧</a>
+    </nav>
+  </header>
+  <main>
+    <div class="page home-page">
+      <h1 class="visually-hidden">ホーム</h1>
+      <div class="workspace home-workspace">
+        <section class="home-journey" aria-labelledby="continue-journey-title">
+          <header class="section-heading"><h2 id="continue-journey-title">旅のつづき</h2></header>
+        <div role="status"></div>
+        <div aria-busy="false">
+          <ul class="home-plan-list" aria-label="旅行プランのプレビュー" role="list">
+          <li class="plan-card">
+            <img class="plan-card__image" src="assets/chichu-art-museum.svg" width="480" height="288" alt="">
+            <div class="plan-card__content">
+              <div class="plan-card__heading">
+                <h3 class="plan-card__title"><a class="plan-card__link" href="/travel-plans/sample-naoshima">島とアートをめぐる秋休み</a></h3>
+                <span class="status-pill">下書き</span>
+              </div>
+              <p class="plan-card__dates"><time datetime="2026-10-11">2026-10-11</time><span> — </span><time datetime="2026-10-14">2026-10-14</time></p>
+              <p class="plan-card__destination">四国</p>
+            </div>
+            <span class="plan-card__cue" aria-hidden="true">プランを開く <span>›</span></span>
+          </li>
+          <li class="plan-card">
+            <img class="plan-card__image" src="assets/kiyomizu-dera.svg" width="480" height="288" alt="">
+            <div class="plan-card__content">
+              <div class="plan-card__heading">
+                <h3 class="plan-card__title"><a class="plan-card__link" href="/travel-plans/sample-kyoto">秋の京都を歩く</a></h3>
+                <span class="status-pill">準備完了</span>
+              </div>
+              <p class="plan-card__dates"><time datetime="2026-11-01">2026-11-01</time><span> — </span><time datetime="2026-11-03">2026-11-03</time></p>
+              <p class="plan-card__destination">関西</p>
+            </div>
+            <span class="plan-card__cue" aria-hidden="true">プランを開く <span>›</span></span>
+          </li>
+          <li class="plan-card">
+            <img class="plan-card__image" src="assets/sapporo-odori-park.svg" width="480" height="288" alt="">
+            <div class="plan-card__content">
+              <div class="plan-card__heading">
+                <h3 class="plan-card__title"><a class="plan-card__link" href="/travel-plans/sample-hokkaido">雪景色の週末</a></h3>
+                <span class="status-pill">下書き</span>
+              </div>
+              <p class="plan-card__dates"><time datetime="2027-01-20">2027-01-20</time><span> — </span><time datetime="2027-01-22">2027-01-22</time></p>
+              <p class="plan-card__destination">北海道</p>
+            </div>
+            <span class="plan-card__cue" aria-hidden="true">プランを開く <span>›</span></span>
+          </li>
+          </ul>
+        </div>
+          <a class="ui-nav-link home-journey__link--all" href="/travel-plans">すべてのプランを見る</a>
+        </section>
+      </div>
+    </div>
+  </main>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "note": "UI表示検証用の投影。保存済み実データでも本番HTTP Response契約でもない。日付は日本時間の暦日として比較する。",
+  "sampleFile": "sample-plans.json",
+  "cases": [
+    {
+      "state": "normal",
+      "today": "2026-10-12",
+      "expectedPlanIds": [
+        "sample-naoshima",
+        "sample-kyoto",
+        "sample-hokkaido"
+      ],
+      "note": "旅行中1件を優先し、出発前3件のうち取得順先頭2件までを含めて合計3件"
+    },
+    {
+      "state": "loading",
+      "today": "2026-10-12",
+      "expectedPlanIds": [],
+      "note": "初回読込中のセクション内文言と継続表示される一覧へのリンク"
+    },
+    {
+      "state": "empty",
+      "today": "2026-10-12",
+      "plans": [],
+      "expectedPlanIds": [],
+      "note": "取得成功で全プラン0件。最初のプランを作成のリンクあり"
+    },
+    {
+      "state": "no-eligible",
+      "today": "2028-01-01",
+      "expectedPlanIds": [],
+      "note": "取得成功かつ全プランは存在するが全件終了済み"
+    },
+    {
+      "state": "error",
+      "today": "2026-10-12",
+      "httpStatus": 503,
+      "expectedPlanIds": [],
+      "note": "取得失敗のAlert/再試行。Toastは一覧取得不可時の表示例"
+    }
+  ]
+}

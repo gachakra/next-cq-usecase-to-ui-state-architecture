@@ -1,0 +1,73 @@
+{
+  "description": "製品表示用の訪問先名とIllustration対応。内部の識別子・API契約を示すものではない。",
+  "assigned": {
+    "清水寺": "kiyomizu-dera.svg",
+    "伏見稲荷大社": "fushimi-inari.svg",
+    "地中美術館": "chichu-art-museum.svg",
+    "兼六園": "kenrokuen.svg",
+    "大通公園": "sapporo-odori-park.svg",
+    "首里城": "shuri-castle.svg",
+    "厳島神社": "itsukushima-shrine.svg",
+    "太宰府天満宮": "dazaifu-tenmangu.svg",
+    "河口湖": "fuji-lake.svg",
+    "赤かぼちゃ": "island-sea.svg",
+    "松島・五大堂": "island-sea.svg"
+  },
+  "unassigned": [
+    "小樽運河",
+    "弘前城",
+    "浅草寺",
+    "高徳院（鎌倉大仏）",
+    "姫路城",
+    "東大寺",
+    "大阪城",
+    "岡山後楽園",
+    "出雲大社",
+    "鳥取砂丘",
+    "倉敷美観地区",
+    "栗林公園",
+    "金刀比羅宮",
+    "熊本城"
+  ],
+  "fallback": "journey-landscape.svg",
+  "scenarios": [
+    {
+      "case": "先頭の訪問先に専用画像あり",
+      "visitNames": [
+        "地中美術館",
+        "小樽運河"
+      ],
+      "expectedCoverAsset": "chichu-art-museum.svg"
+    },
+    {
+      "case": "先頭未割当・後続に専用画像あり",
+      "visitNames": [
+        "小樽運河",
+        "兼六園",
+        "清水寺"
+      ],
+      "expectedCoverAsset": "kenrokuen.svg"
+    },
+    {
+      "case": "すべての訪問先に専用画像なし",
+      "visitNames": [
+        "小樽運河",
+        "弘前城"
+      ],
+      "expectedCoverAsset": "journey-landscape.svg"
+    },
+    {
+      "case": "訪問先なし",
+      "visitNames": [],
+      "expectedCoverAsset": "journey-landscape.svg"
+    },
+    {
+      "case": "異なる訪問先が同じ画像を利用",
+      "visitNames": [
+        "赤かぼちゃ",
+        "松島・五大堂"
+      ],
+      "expectedCoverAsset": "island-sea.svg"
+    }
+  ]
+}

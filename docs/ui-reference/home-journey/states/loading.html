@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ホーム — Michi</title>
+  <link rel="stylesheet" href="../styles/shared.css">
+  <link rel="stylesheet" href="../styles/home-journey.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Michi ホーム"><span class="brand-mark" aria-hidden="true">路</span><span><strong>Michi</strong><small>TRAVEL NOTES</small></span></a>
+    <nav class="site-nav" aria-label="メインナビゲーション">
+      <a href="/" aria-current="page">ホーム</a>
+      <a href="/travel-plans">旅行プラン一覧</a>
+      <a href="/places">場所の一覧</a>
+    </nav>
+  </header>
+  <main>
+    <div class="page home-page">
+      <h1 class="visually-hidden">ホーム</h1>
+      <div class="workspace home-workspace">
+        <section class="home-journey" aria-labelledby="continue-journey-title">
+          <header class="section-heading"><h2 id="continue-journey-title">旅のつづき</h2></header>
+        <div role="status"><p class="home-journey__status">旅行プランを読み込み中…</p></div>
+        <div aria-busy="true"></div>
+          <a class="ui-nav-link home-journey__link--all" href="/travel-plans">すべてのプランを見る</a>
+        </section>
+      </div>
+    </div>
+  </main>
+
+</div>
+</body>
+</html>
