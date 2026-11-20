@@ -76,6 +76,23 @@ APIの具体的なField名・URL形式、画像Assetの配置（DB、Server設�
 
 `place-illustrations.json` および `plan-covers.ts` は現状Preview用。現時点でClient専用の恒久仕様、Domain invariant、あるいは本番APIの契約であるとは扱わない。
 
+## 5. UseCaseとHTTP通信の責務分離
+
+**方針：UseCaseというApplication Operationの明示的な責務境界を、HTTP Clientの分離より重要な検証対象とする。実装時期は、現状からもう1つ程度の機能を追加した後。現PR #8では実装しない。**
+
+現在の `plan-list-preview.tsx` には取得Scenario・試行回数と `fetch()`、Response処理が含まれ、`plan-list.tsx` には非同期取得のLifecycle、UI State、Focus、Toastと描画が含まれている。
+
+後続の機能追加後、実際の複数Operationを見ながら、**Application OperationをReact Component / Hookから独立したUseCaseとして明示する**ことを優先して検討する。UseCaseの価値は行数・処理の複雑さ・再利用箇所の数ではなく、操作の意味・所有者・変更理由をUIから分離できることにある。単に取得を委譲する小さなUseCaseも有意義になり得る。
+
+- **UseCaseの境界：** 「プラン一覧を取得する」等のApplication Operationを命名・公開し、ReactのUI描画、Focus、Toast、Requestの表示Stateと分ける。実装形態はClassでも関数でもよく、実際の依存・Test・Call Siteで判断する。
+- **HTTP処理の境界：** HTTPの接続先・認証・Request/Responseの技術処理をUseCaseから更に分離するかは独立して判断する。最小構成ではUseCase内で直接 `fetch()` してもよい。専用API Clientや共通HttpClientを先に必須化しない。
+- **DIの検証：** ServerとBrowserでbase URL、認証、Cache等が異なるなら、UseCaseへ環境に応じたHTTP Clientを注入する構成が候補。UseCase内部の `typeof window` 判定や環境分岐を増やす代わりにComposition境界で接続先を選べる。
+- **Server / Clientでの実行：** 初回Server取得とBrowserからの再取得に同じApplication Operationを使う案、`router.refresh()` 等でServer側取得を再実行する案を、実際のLoading・Error・Refresh・Cache・認証要件と併せて比較する。どちらかの構成をこの文書で決めない。
+- **Transport Contract：** 本番Backendを導入する場合はResponseのRuntime検証とUI表示モデルの境界を別途検討する（上記§2）。Fixtureのshapeを本番API仕様とみなさない。
+- **導入範囲：** UseCaseの責務分離を検証することと、独自の非同期状態管理Framework、汎用Repository、DI Container等を導入することは別の判断。まず意味のある最小構成で比較する。
+
+**着手のタイミング：** 現在のPlan Listの次に、もう1つ程度の具体的な機能を追加し、必要なApplication Operationが増えた段階で、UseCaseの責務とHTTP Clientの分離範囲を検討する。機能の追加前に大規模なArchitecture改修を始める指示ではない。
+
 ## 次回作業での確認
 
 - User要望に沿ってRoutingの見通しを改善しつつ、公開URLを保つ。
