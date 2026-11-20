@@ -28,7 +28,7 @@ Specific role configuration lives under `.codex/agents/`. Operational boundaries
 
 - **User-facing Codex conversations are in Japanese by default:** questions, progress updates, implementation explanations, design discussions, handoffs and final reports. This includes Coordinator, Developer, Reviewer and Designer when addressing the user.
 - **Source-code comments and explanatory JSDoc/TSDoc are in Japanese by default.** Keep code identifiers, types, API names and standard technical terms in their original language. Do not translate existing unrelated comments merely for uniformity.
-- **GitHub content is in English:** PR titles/descriptions, issue and PR conversation comments, published review bodies, and commit messages. Technical commands, log output and quoted external references may retain their original language. Do not rewrite existing historical comments.
+- **GitHub communication is in Japanese by default:** PR descriptions, issue and PR conversation comments, and published review bodies. **PR titles and commit messages use English.** Technical commands, log output, existing identifiers and quoted external references may retain their original language. Do not rewrite existing historical comments solely to change their language.
 - Internal agent-to-agent working messages may use whichever language is most effective, but a final user-facing synthesis follows the Japanese rule.
 
 ## Coding and verification
