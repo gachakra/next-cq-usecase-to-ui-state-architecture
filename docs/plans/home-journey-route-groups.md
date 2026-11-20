@@ -2,7 +2,7 @@
 
 > **Status: Planned scope / implementation pending.**
 >
-> これは製品上の表示・操作要件と変更範囲を示す文書であり、React Component構造、データ取得方式、State管理、Application Layer、HTTP Client、DIの採否を規定するものではない。実際の製品UI参照パッケージは別途受入確認後に追加する。現時点で静的FixtureをProduction Backendの契約とみなさない。
+> これは製品上の表示・操作要件と変更範囲を示す文書であり、React Component構造、データ取得方式、State管理、Application Layer、HTTP Client、DIの採否を規定するものではない。製品UI参照パッケージは [`docs/ui-reference/home-journey/`](../ui-reference/home-journey/README.md) に収録済み。静的FixtureをProduction Backendの契約とみなさない。
 
 ## 目的
 
@@ -58,9 +58,9 @@ src/app/
 
 ## 5. UI Referenceの受入と実装の順序
 
-- Home「旅のつづき」と共通Header / Card等について、**Framework非依存の製品UI参照パッケージ**（HTML / CSS / Asset / 表示・操作仕様 / 状態別Screenshot / 検証Fixture）を別途用意し、忠実性の受入確認後にこのRepositoryへ追加する。
+- Home「旅のつづき」と共通Header / Card等の**受入済み製品UI Reference**は [`docs/ui-reference/home-journey/`](../ui-reference/home-journey/README.md) を使用する。通常/Loading/Empty/対象なし/ErrorのHTML、CSS、画像、Fixture、Desktop/Mobile Screenshotと撮影条件、[behavior.md](../ui-reference/home-journey/behavior.md) が収録されている。
 - 受け取るのは製品の表示・操作に必要な資料に限る。参照元の内部実装、Architecture Specification、開発過程、Agent議論や独立比較計画は含めない。
-- **現時点では参照パッケージが未収録**のため、CSSやHero等の最終的な外観一致は未検証。確認前に見た目を確定したと主張しない。
+- 参照パッケージはHome全体の別セクションではなく、**「旅のつづき」の表示を再現する範囲**に絞られている。Homeへの実装後は提供されたReference・Screenshotに対する画面照合を行い、未実装領域を創作しない。
 - Packageの静的HTML/CSSは製品の表示参照であって、ReactのComponent Boundaryやデータ取得方式を指定しない。
 
 ## 6. Verification
@@ -69,4 +69,4 @@ src/app/
 - Route Groups後も `/`、`/travel-plans`、`/api/dev/travel-plans` のURLと動作が変わらないことを確認。
 - Homeの対象判定（日付境界、旅行中・出発前・終了済み）、並び順・最大3件、0件、取得失敗、Retry・回復をテストする。
 - 適用可能なLint / Typecheck / Test / Build / Browser操作を実施し、実施結果と未確認事項を区別する。
-- このPRは実装・独立Reviewを経てユーザー判断までDraftを維持し、勝手にMergeしない。
+- 最初の正式Reviewに出す段階でReady for reviewへ変更する。Review後もユーザー判断なくMergeしない。
