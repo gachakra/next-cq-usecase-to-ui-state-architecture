@@ -22,6 +22,8 @@ If a feature's product contract or integration boundary is missing, report the g
 
 Specific role configuration lives under `.codex/agents/`. Operational boundaries are in `docs/agent/codex-orchestration.md`. Visual goals and responsibilities are in `DESIGN.md`.
 
+**Coordinator preflight reporting is mandatory:** before implementation or resumption, the Coordinator must use the exact first-report headings, labels and sequence specified in `docs/agent/codex-orchestration.md`, including the actual worktree path, branch, HEAD, sync and dirty state. Implementing subagents check their own checkout and report relevant facts internally to the Coordinator rather than repeating the full user-facing template. Do not publish personal absolute paths to GitHub.
+
 ## Coding and verification
 
 Use TypeScript, React, the Next.js App Router and explicit imports. Respect server-only vs client-safe modules, serialization boundaries and SSR/hydration semantics. Keep UI-form drafts distinct from server snapshots; do not duplicate existing display state without an independent meaning. Avoid premature generic architecture.
@@ -31,7 +33,7 @@ For every work request: examine the current checkout, branch, dirty state, lates
 ## GitHub and security
 
 - A consultation-only instruction is read-only: no GitHub review/comment/commit/PR changes.
-- Developer/Designer Bot publication requires explicit task/PR-scoped permission and the dedicated repo `scripts/cdx-*` → GitHub Actions workflow. Do not substitute a personal token or another Bot identity on failure. Main merges require explicit user direction.
+- Developer/Designer Bot publication requires explicit task/PR-scoped permission and the dedicated repo `scripts/cdx-*` → GitHub Actions workflow. Do not substitute a personal token or another Bot identity on failure. Main merges require explicit user direction and must use a **merge commit**, never squash or rebase merge. Do not delete branches without explicit permission.
 - Reviewer cannot publish code, merge or alter reviewed branches; can perform independent verification in an authorized isolated checkout.
 - Do not inspect or disclose `.env`, real Action Secrets, GitHub App private keys, installation tokens, or credentials. Public names are enough to configure workflows.
 - Do not include personal absolute local paths, raw session logs or secrets in GitHub commits, comments, PR bodies or artifacts.
