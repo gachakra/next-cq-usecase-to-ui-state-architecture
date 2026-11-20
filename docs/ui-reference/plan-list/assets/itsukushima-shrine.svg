@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">厳島神社の大鳥居</title>
+  <desc id="desc">瀬戸内海に浮かぶ朱色の大鳥居、穏やかな海と宮島の緑の山並み。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#EEF1E8"/><stop offset="1" stop-color="#DEE5D8"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#B6CEC0"/><stop offset="1" stop-color="#74A59B"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#sky)"/>
+  <circle cx="768" cy="99" r="55" fill="#EED7AD" opacity=".72"/>
+  <path d="M0 303Q111 266 197 277Q276 207 348 250Q446 171 553 235Q637 192 705 259Q824 210 960 278V600H0Z" fill="#BDD1B7"/>
+  <path d="M0 344Q107 298 198 316Q318 230 419 294Q549 239 666 303Q801 254 960 315V600H0Z" fill="#81A58B"/>
+  <path d="M0 372Q158 322 294 352Q404 310 530 348Q694 307 808 345Q884 329 960 353V600H0Z" fill="#5A806D"/>
+  <path d="M0 380Q232 366 442 378Q682 363 960 384V600H0Z" fill="url(#water)"/>
+  <path d="M0 443Q178 425 374 441Q581 423 764 448Q865 439 960 442V600H0Z" fill="#75A9A0" opacity=".46"/>
+  <!-- red torii with strongly readable silhouette -->
+  <path d="M383 305H419L403 473H376Z" fill="#AA6158"/>
+  <path d="M553 305H589L594 473H566Z" fill="#C97763"/>
+  <path d="M369 473H421L420 484H367Z" fill="#526C60"/>
+  <path d="M557 473H609L610 484H558Z" fill="#526C60"/>
+  <path d="M342 280Q487 307 628 280L622 301Q492 324 349 301Z" fill="#A9554D"/>
+  <path d="M344 273Q477 291 625 273L646 270Q492 313 324 271Z" fill="#3F6058"/>
+  <path d="M342 280Q493 311 628 280" fill="none" stroke="#C77B63" stroke-width="7"/>
+  <path d="M368 313H602V329H368Z" fill="#C37A63"/>
+  <path d="M476 329V361" stroke="#AA6556" stroke-width="21"/>
+  <rect x="462" y="339" width="47" height="30" rx="3" fill="#455E53"/>
+  <path d="M380 327L487 364L596 327" fill="none" stroke="#A96356" stroke-width="9"/>
+  <path d="M380 334L465 362M596 334L511 362" fill="none" stroke="#E4B58D" stroke-width="4"/>
+  <path d="M345 505L375 493L422 497L450 511L385 521Z" fill="#A9CCC2" opacity=".55"/>
+  <path d="M521 514L560 494L606 498L633 517L566 528Z" fill="#CDA591" opacity=".44"/>
+  <path d="M0 477Q156 458 274 474M671 480Q818 462 960 481M213 538Q361 516 483 537M563 553Q734 530 876 550" fill="none" stroke="#DCE9DE" stroke-width="5" opacity=".7" stroke-linecap="round"/>
+  <!-- small wooded shoreline and shrine structures -->
+  <path d="M0 396Q90 363 175 383L206 409Q89 409 0 432Z" fill="#6F9679"/>
+  <path d="M0 407L112 395L156 402L187 414L0 439Z" fill="#C7BEA8"/>
+  <path d="M95 364H163V401H95Z" fill="#B97562"/>
+  <path d="M83 363Q130 339 171 362L180 367H80Z" fill="#485F56"/>
+  <path d="M82 398H198V405H82Z" fill="#D4C0AA"/>
+  <path d="M0 570Q72 542 151 563L165 600H0Z" fill="#557E69"/>
+  <path d="M801 584Q865 556 960 561V600H801Z" fill="#6E9580"/>
+
+</svg>
