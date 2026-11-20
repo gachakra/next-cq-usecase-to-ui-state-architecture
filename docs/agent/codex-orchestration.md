@@ -2,7 +2,7 @@
 
 ## Operating model
 
-The Coordinator owns task decomposition and coordination; Developer, Reviewer and Designer supply independent assessments. This is the same **team operating model** as the Nuxt project, not a copy of the Nuxt application architecture.
+The Coordinator owns task decomposition and coordination; Developer, Reviewer and Designer supply independent assessments. Role boundaries and product requirements are distinct from decisions about application architecture.
 
 ### Before work
 
@@ -10,7 +10,7 @@ The Coordinator owns task decomposition and coordination; Developer, Reviewer an
 2. Inspect the actual checkout/worktree, branch, dirty files, latest remote/base, PR and existing changes. Disclose observed checkout and preflight results in the first status report; do not assume the current folder equals the repository.
 3. Identify the product parity evidence available and missing. Product requirements and design belong to the user/reference, not to agent guesses.
 4. Assign specific files and a bounded responsibility to each agent. Avoid concurrent edits to the same TSX file.
-5. Do not ask the initial-phase Developer to import the Nuxt CQ Architecture. The Architect/Coordinator may inspect Nuxt to check *product parity* and explain differences.
+5. Provide the Developer with product requirements, relevant UI reference evidence and current runtime constraints. Ask for architecture decisions supported by this application and its actual requirements.
 
 ### Typical task
 
@@ -33,6 +33,6 @@ Small tasks do not require every specialist agent. Do not make agreement artific
 - On a failed workflow, inspect the failure and report it. Do not bypass with a different identity or weaker validation.
 - Report the resulting PR/commit direct URLs, fixed target SHAs, actual verification and any remaining uncertainty.
 
-### Baseline → refactor experiment
+### Evolution of the implementation
 
-Keep a committed baseline and compare changes required by adding requirements: retries, form preservation, query invalidation and multiple operation lifecycles. Next use cases / TanStack Query / custom execution are later design experiments, not automatic imports. Preserve user-observable product behavior across stages.
+Keep working increments in Git commits. As additional requirements emerge, evaluate whether the current division of responsibilities and dependencies remains appropriate. Compare alternatives using reproducible behavior, code, runtime evidence and maintainability. Preserve product behavior across changes; no particular state-management or architectural pattern is a predetermined destination.

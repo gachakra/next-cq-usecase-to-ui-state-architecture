@@ -1,14 +1,16 @@
 # Next.js Repository Agent Instructions
 
-## Purpose and experiment boundary
+## Purpose and source of requirements
 
-This is the **Next.js/React implementation** of the same travel-planning product being implemented in the separate Nuxt repository. The product's user-observable requirements, validations, text, artwork and visual identity are fixed by the reference specification; the **application architecture is an experiment**.
+This repository implements the Michi travel-planning product with **Next.js App Router, React and TypeScript**. The product's observable behavior, content, visual identity and accessibility requirements are defined by the supplied product specifications, UI reference packages and user decisions.
 
-**Initial baseline phase:** implement small, working vertical slices with native Next.js App Router and React. Do not copy the Nuxt architecture specification, `createQueryExecution`, `createCommandExecution`, Context/Kernel/Capability scaffolding, or TanStack Query into this initial implementation. This is not a prohibition on later CQ/UseCase design.
+**Product reference is not an implementation template.** Its screenshots, static HTML/CSS, artwork and fixture projections define what users should see or be able to do; they do not prescribe component boundaries, server/client ownership, data access, state management, directory layout or application architecture.
 
-**Later refactoring phase:** preserve the baseline through Git commits, then extract responsibilities and evaluate Query/Command UseCases, TanStack Query and optionally an original Execution adapter. Record concrete before/after changes and trade-offs; do not manufacture problems or regress product behavior to justify abstraction.
+Choose the initial implementation based on concrete requirements, the Next.js/React runtime model and demonstrated trade-offs. Favor a small, working vertical slice and introduce abstractions or dependencies when their responsibilities are justified. Do not assume a preselected architectural pattern or a future refactoring roadmap.
 
-The source of truth for **product requirements and visual parity** is the supplied reference specification and reference snapshots, not architectural prescriptions copied from Nuxt. If specifications are missing, report that rather than inventing product rules. Do not silently approximate unfinished features or treat the previous simplified sample ZIP as the exact product baseline.
+When new requirements justify revisiting the design, preserve working behavior and compare concrete alternatives using the actual code, tests and runtime constraints. Record evidence and trade-offs, not a predetermined conclusion.
+
+If a feature's product contract or integration boundary is missing, report the gap. Do not invent backend APIs, validation rules or product behavior, or treat display fixtures as transport DTOs.
 
 ## Agent responsibilities
 
@@ -25,8 +27,6 @@ Specific role configuration lives under `.codex/agents/`. Operational boundaries
 Use TypeScript, React, the Next.js App Router and explicit imports. Respect server-only vs client-safe modules, serialization boundaries and SSR/hydration semantics. Keep UI-form drafts distinct from server snapshots; do not duplicate existing display state without an independent meaning. Avoid premature generic architecture.
 
 For every work request: examine the current checkout, branch, dirty state, latest base, relevant PR and affected files before editing. Run relevant format/lint/typecheck/tests/build when available; report exact successful and skipped checks. Never claim browser validation unless actually performed. Do not modify unrelated user changes or override other agents' work.
-
-The original project's design and business specifications may be consulted by the Coordinator/Architect as **reference material only**, but do not make its implementation architecture mandatory for the baseline Developer.
 
 ## GitHub and security
 
@@ -47,4 +47,4 @@ A PR description documents **purpose, design rationale, scope, acceptance criter
 - Link to an existing review or conversation record from the PR description only when it materially helps readers; avoid duplicating temporary status in the description.
 - This rule applies both at PR creation and on subsequent PR-body updates. It does not prohibit editing the body to repair an outdated statement or document a lasting design decision.
 
-GitHub Bot roles and credential *names* are intentionally shared with the Nuxt repository; each repository has its own Actions configuration and operating scope.
+GitHub Bot roles and credentials are scoped to this repository's existing Actions configuration and operating permissions.
