@@ -34,8 +34,8 @@ src/app/
 
 - Homeに「旅のつづき」セクションを設置する。表示用のPlan Cardはタイトル、日程、ステータス、目的地域、装飾画像、詳細へのLinkを持つ。既存Plan Listと視覚・操作上の一貫性を保つ。
 - 「日本時間の今日」を基準に、終了済みの旅行（`endDate < today`）はHomeのプレビューから除く。
-- 旅行中（`startDate <= today <= endDate`）を**終了日が近い順**、次に出発前（`startDate > today`）を**開始日が近い順**で表示し、**合計最大3件**とする。
-- 同じ並び順の条件の場合、取得元の順序を保持する。Plan List全件表示とは異なるHome固有のPresentation選択である。
+- 旅行中（`startDate <= today <= endDate`）を**終了日が近い順**、次に出発前（`startDate > today`）を**一覧取得結果の順序を維持して**表示し、**合計最大3件**とする。出発前プランをClientで開始日順に並べ替えない。
+- 旅行中で終了日が同じ場合も、取得元の順序を保持する。Plan List全件表示とは異なるHome固有のPreview選別である。
 - 初回Loading、取得失敗、全Planが0件、Planはあるがプレビュー対象が0件、対象あり、Retry・復旧を区別する。「すべてのプランを見る」から `/travel-plans` へ移動できる。
 - Homeのプレビュー取得が失敗しても、Header等、無関係の画面導線を不必要に操作不能にしない。
 - リンクとボタンを用途で区別し、Keyboard、Focus、Responsive、Accessibility、SSR/Hydrationでの日付不一致を確認する。
