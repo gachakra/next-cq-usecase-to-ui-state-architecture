@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>旅行プラン一覧 — Michi</title>
+  <link rel="stylesheet" href="../styles/shared.css">
+  <link rel="stylesheet" href="../styles/plan-list.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Michi ホーム"><span class="brand-mark" aria-hidden="true">路</span><span><strong>Michi</strong><small>TRAVEL NOTES</small></span></a>
+    <nav class="site-nav" aria-label="メインナビゲーション"><a href="/">ホーム</a><a href="/travel-plans" aria-current="page">旅行プラン一覧</a><a href="/places">場所の一覧</a></nav>
+  </header>
+  <main>
+    <div class="page list-page">
+      <section class="workspace" aria-labelledby="list-title" aria-busy="true">
+        <header class="list-heading">
+          <div><p class="kicker">YOUR JOURNEYS</p><h1 id="list-title">旅行プラン一覧</h1></div>
+          <div class="list-heading__actions"><a class="ui-nav-link" href="/travel-plans/new"><span class="ui-nav-link__icon" aria-hidden="true">+</span>新しいプランを作成</a><button type="button" class="ui-button ui-button--secondary refresh-button" aria-label="旅行プラン一覧を更新" title="旅行プラン一覧を更新" aria-busy="true" disabled><span class="refresh-button__icon" aria-hidden="true"></span></button></div>
+        </header>
+        
+        
+        
+      </section>
+    </div>
+  </main>
+  <div class="static-loading-backdrop" aria-hidden="true"></div>
+  <div class="loading-overlay__dialog static-loading-dialog" aria-labelledby="static-loading-label">
+    <div class="loading-overlay__status" role="status" aria-live="polite">
+      <span class="loading-indicator" style="--indicator-size:110px;--indicator-duration:1200ms" aria-hidden="true">
+        <span class="loading-indicator__circles"><span class="loading-indicator__circle"></span><span class="loading-indicator__circle"></span><span class="loading-indicator__circle"></span><span class="loading-indicator__circle"></span><span class="loading-indicator__circle"></span><span class="loading-indicator__circle"></span><span class="loading-indicator__circle"></span></span>
+      </span>
+      <span id="static-loading-label" class="loading-overlay__label">旅行プランを読み込んでいます…</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

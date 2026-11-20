@@ -1,0 +1,147 @@
+{
+  "browser": "Google Chrome 157.0.8103.79",
+  "platform": "macOS",
+  "mode": "headless",
+  "devicePixelRatio": 1,
+  "zoomPercent": 100,
+  "locale": "ja-JP",
+  "timezone": "Asia/Tokyo",
+  "colorScheme": "light",
+  "reducedMotion": "no-preference",
+  "captures": [
+    {
+      "file": "static-normal-desktop.png",
+      "source": "static",
+      "scenario": "normal",
+      "capturedAt": "2026-11-19T12:00:32.332Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "fullPage": true,
+      "imagePixels": {
+        "width": 1440,
+        "height": 1276
+      },
+      "sha256": "03fa9166eeded0d94a013d74b3c741480fef1f5361646c281adf592ee30f7511"
+    },
+    {
+      "file": "static-empty-desktop.png",
+      "source": "static",
+      "scenario": "empty",
+      "capturedAt": "2026-11-19T12:00:32.932Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "fullPage": true,
+      "imagePixels": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "6c5db2d4142fc8846eb79d1ba58c8cc7b07bd4f7082954eeb2c655723887528d"
+    },
+    {
+      "file": "static-normal-mobile.png",
+      "source": "static",
+      "scenario": "normal",
+      "capturedAt": "2026-11-19T12:00:47.256Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fullPage": true,
+      "imagePixels": {
+        "width": 390,
+        "height": 1243
+      },
+      "sha256": "410c644d43058a0e9096c6debb7eb1b990aecd90a446d435ca7f8d213f727656"
+    },
+    {
+      "file": "static-empty-mobile.png",
+      "source": "static",
+      "scenario": "empty",
+      "capturedAt": "2026-11-19T12:00:47.836Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fullPage": true,
+      "imagePixels": {
+        "width": 390,
+        "height": 844
+      },
+      "sha256": "a901cb2bf2d884f19b658bc4bd7a48dd6594ebff597e635ebfda5fbfedd6701b"
+    },
+    {
+      "file": "static-loading-desktop.png",
+      "source": "static",
+      "scenario": "loading",
+      "capturedAt": "2026-11-19T14:21:53.232Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "fullPage": false,
+      "imagePixels": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "83faa822af89279885cd78de58de5448dca42a781cc8d1b852d5d3db9ed03491"
+    },
+    {
+      "file": "static-loading-mobile.png",
+      "source": "static",
+      "scenario": "loading",
+      "capturedAt": "2026-11-19T14:22:05.255Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fullPage": false,
+      "imagePixels": {
+        "width": 390,
+        "height": 844
+      },
+      "sha256": "0828fe8a072a097789c092bfd0207edb7742c12c90bea595cc8c1fe46c17fe26"
+    },
+    {
+      "file": "static-error-desktop.png",
+      "source": "static",
+      "scenario": "error",
+      "capturedAt": "2026-11-19T20:03:32.782Z",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "fullPage": true,
+      "imagePixels": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "25227caf3a69d6203ccfb31e5b4a75e651f460df2aafa6d1ab676a5aeab2c3e9"
+    },
+    {
+      "file": "static-error-mobile.png",
+      "source": "static",
+      "scenario": "error",
+      "capturedAt": "2026-11-19T20:03:37.089Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fullPage": true,
+      "imagePixels": {
+        "width": 390,
+        "height": 844
+      },
+      "sha256": "3522eae95fb3ca2222fb80f2cf34d7e0a81dc785d4446cbae3bce681a02a8346"
+    }
+  ],
+  "note": "通常・Empty・Loading・Errorの計8枚は現行HTML/CSSに対応。修正後Error本文の各行位置と文字領域は比較対象と一致。エッジに残る最大1階調の微小なRaster差を許容し、すべてのPNG画素の完全一致とは区別する。",
+  "captureNotes": "capture-notes.md",
+  "captureDates": [
+    "2026-11-19",
+    "2026-11-20"
+  ]
+}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">太宰府天満宮の太鼓橋</title>
+  <desc id="desc">池に大きく弧を描く朱色の太鼓橋と、水面を囲む木々に包まれた神社の風景。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#F1F1E8"/><stop offset="1" stop-color="#DEE5D8"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#B6CEC0"/><stop offset="1" stop-color="#74A59B"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#sky)"/>
+  <circle cx="778" cy="102" r="56" fill="#EED8B2" opacity=".65"/>
+  <path d="M0 314Q110 231 216 266Q306 203 414 251Q542 199 625 269Q765 212 960 282V600H0Z" fill="#C6D6C2"/>
+  <path d="M0 359Q150 281 306 348Q430 254 587 336Q742 294 960 326V600H0Z" fill="#A4BEA6"/>
+  <path d="M0 390Q189 340 347 369Q520 335 694 365Q819 349 960 374V600H0Z" fill="#648C76"/>
+  <g transform="translate(112 347) scale(1.3)">
+    <path d="M-6 71L-3 0H4L8 71Z" fill="#5D7563"/>
+    <path d="M2 38L-30 8M1 31L31 0" fill="none" stroke="#5D7563" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="-25" cy="-16" rx="41" ry="31" fill="#73977F"/>
+    <ellipse cx="22" cy="-29" rx="48" ry="34" fill="#A8BE9B"/>
+    <ellipse cx="-2" cy="-47" rx="40" ry="36" fill="#7FA68A"/>
+    <ellipse cx="43" cy="-7" rx="39" ry="24" fill="#73977F"/>
+    <ellipse cx="-31" cy="1" rx="31" ry="23" fill="#9CB596"/>
+  </g>
+  <g transform="translate(845 333) scale(1.4)">
+    <path d="M-6 71L-3 0H4L8 71Z" fill="#5D7563"/>
+    <path d="M2 38L-30 8M1 31L31 0" fill="none" stroke="#5D7563" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="-25" cy="-16" rx="41" ry="31" fill="#63896F"/>
+    <ellipse cx="22" cy="-29" rx="48" ry="34" fill="#A8BE9B"/>
+    <ellipse cx="-2" cy="-47" rx="40" ry="36" fill="#7FA68A"/>
+    <ellipse cx="43" cy="-7" rx="39" ry="24" fill="#63896F"/>
+    <ellipse cx="-31" cy="1" rx="31" ry="23" fill="#9CB596"/>
+  </g>
+  <path d="M0 466Q174 409 344 429Q532 397 712 429Q844 407 960 452V600H0Z" fill="#7A9E86"/>
+  <path d="M0 469Q207 438 393 452Q578 438 960 457V600H0Z" fill="url(#water)"/>
+  <path d="M0 511Q178 468 320 491Q472 469 652 492Q825 465 960 495V600H0Z" fill="#74A59C" opacity=".56"/>
+  <!-- arched taiko bridge deck; distinct lacquered side railings -->
+  <path d="M203 427Q344 218 493 260Q623 277 743 431L741 450Q627 294 491 285Q351 248 226 451Z" fill="#B46F5D"/>
+  <path d="M205 419Q342 209 494 253Q629 270 745 423" fill="none" stroke="#C98267" stroke-width="17" stroke-linecap="round"/>
+  <path d="M207 450Q346 250 490 285Q626 293 740 452" fill="none" stroke="#855F54" stroke-width="8"/>
+  <!-- vertical balusters, rhythm follows the arch -->
+  <path d="M244 367V434M288 319V398M337 284V363M389 259V340M444 257V335M506 266V339M561 284V358M613 310V388M663 350V421M707 390V444" fill="none" stroke="#B96859" stroke-width="11"/>
+  <path d="M238 364V430M282 318V397M331 281V362M383 258V338M438 256V334M500 264V339M555 283V358M608 308V387M659 347V418M704 387V442" fill="none" stroke="#D59C80" stroke-width="4"/>
+  <path d="M190 427Q343 210 491 254Q638 266 758 434" fill="none" stroke="#915E52" stroke-width="7"/>
+  <path d="M220 458H278M676 460H745" stroke="#D7B29C" stroke-width="17" stroke-linecap="round"/>
+  <path d="M228 481Q361 452 459 474Q603 452 735 480" stroke="#E0E9D9" stroke-width="5" opacity=".7" fill="none"/>
+  <!-- path, islands and still pond -->
+  <path d="M0 542Q105 497 201 522L246 600H0Z" fill="#A2B296"/>
+  <path d="M960 534Q865 500 762 525L720 600H960Z" fill="#91A98D"/>
+  <path d="M0 568Q95 540 176 563M768 559Q876 527 960 564" fill="none" stroke="#D4D9C5" stroke-width="9"/>
+  <path d="M306 541Q393 523 471 542M535 551Q626 535 707 556" fill="none" stroke="#DDEADD" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <path d="M76 526Q117 516 151 528M809 528Q856 516 900 533" fill="none" stroke="#52785F" stroke-width="8" stroke-linecap="round"/>
+
+</svg>

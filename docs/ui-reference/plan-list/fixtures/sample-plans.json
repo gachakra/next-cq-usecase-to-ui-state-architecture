@@ -1,0 +1,74 @@
+{
+  "note": "表示検証専用の投影。内部EntityやHTTP DTOではない。visitNamesで表示上の表紙画像選択規則を検証し、expectedCoverAssetは期待結果を示す。実データの保存状態ではない。",
+  "plans": [
+    {
+      "referenceId": "sample-naoshima",
+      "title": "島とアートをめぐる秋休み",
+      "status": "下書き",
+      "startDate": "2026-10-11",
+      "endDate": "2026-10-14",
+      "regions": [
+        "四国"
+      ],
+      "visitNames": [
+        "地中美術館"
+      ],
+      "expectedCoverAsset": "chichu-art-museum.svg"
+    },
+    {
+      "referenceId": "sample-kyoto",
+      "title": "秋の京都を歩く",
+      "status": "準備完了",
+      "startDate": "2026-11-01",
+      "endDate": "2026-11-03",
+      "regions": [
+        "関西"
+      ],
+      "visitNames": [
+        "清水寺"
+      ],
+      "expectedCoverAsset": "kiyomizu-dera.svg"
+    },
+    {
+      "referenceId": "sample-hokkaido",
+      "title": "雪景色の週末",
+      "status": "下書き",
+      "startDate": "2027-01-20",
+      "endDate": "2027-01-22",
+      "regions": [
+        "北海道"
+      ],
+      "visitNames": [
+        "小樽運河",
+        "大通公園"
+      ],
+      "expectedCoverAsset": "sapporo-odori-park.svg"
+    },
+    {
+      "referenceId": "sample-kanazawa",
+      "title": "金沢の日帰り小旅行",
+      "status": "準備完了",
+      "startDate": "2026-10-11",
+      "endDate": "2026-10-11",
+      "regions": [
+        "中部"
+      ],
+      "visitNames": [
+        "兼六園"
+      ],
+      "expectedCoverAsset": "kenrokuen.svg"
+    },
+    {
+      "referenceId": "sample-okinawa",
+      "title": "冬の海を眺める",
+      "status": "下書き",
+      "startDate": "2027-02-10",
+      "endDate": "2027-02-13",
+      "regions": [
+        "沖縄"
+      ],
+      "visitNames": [],
+      "expectedCoverAsset": "journey-landscape.svg"
+    }
+  ]
+}

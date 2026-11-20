@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">兼六園の琴柱灯籠</title>
+  <desc id="desc">緑深い日本庭園の池畔に、二本脚の琴柱灯籠と松、石橋が静かに並ぶ風景。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#F1F1E8"/><stop offset="1" stop-color="#DEE5D8"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#B6CEC0"/><stop offset="1" stop-color="#74A59B"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#sky)"/>
+  <circle cx="779" cy="102" r="62" fill="#EDD6AA" opacity=".65"/>
+  <path d="M0 288Q110 205 216 240Q306 177 414 225Q542 173 625 243Q765 186 960 256V600H0Z" fill="#C6D6C2"/>
+  <path d="M0 333Q150 255 306 322Q430 228 587 310Q742 268 960 300V600H0Z" fill="#A4BEA6"/>
+  <path d="M0 381Q150 326 304 359Q469 319 608 360Q775 314 960 349V600H0Z" fill="#668D75"/>
+  <path d="M0 427Q151 402 273 417Q423 381 534 413Q710 386 960 412V600H0Z" fill="#C6C5AE"/>
+  <path d="M0 468Q203 416 418 439Q629 417 960 436V600H0Z" fill="url(#water)"/>
+  <path d="M0 517Q182 460 341 489Q555 476 711 494Q835 474 960 492V600H0Z" fill="#83AFA3" opacity=".68"/>
+  <g transform="translate(165 335) scale(1.1)">
+    <path d="M0 95Q10 15 15-45Q21-70 54-74" fill="none" stroke="#626F5C" stroke-width="12" stroke-linecap="round"/>
+    <path d="M17-20Q-16-42-59-48M40-70Q55-94 99-92" fill="none" stroke="#626F5C" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="-65" cy="-51" rx="66" ry="21" fill="#507A64"/>
+    <ellipse cx="-12" cy="-77" rx="72" ry="23" fill="#6C9275"/>
+    <ellipse cx="57" cy="-102" rx="78" ry="25" fill="#507B66"/>
+    <ellipse cx="102" cy="-80" rx="65" ry="21" fill="#71967B"/>
+  </g>
+  <g transform="translate(823 363) scale(1.25)">
+    <path d="M-6 71L-3 0H4L8 71Z" fill="#5D7563"/>
+    <path d="M2 38L-30 8M1 31L31 0" fill="none" stroke="#5D7563" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="-25" cy="-16" rx="41" ry="31" fill="#70947B"/>
+    <ellipse cx="22" cy="-29" rx="48" ry="34" fill="#A8BE9B"/>
+    <ellipse cx="-2" cy="-47" rx="40" ry="36" fill="#7FA68A"/>
+    <ellipse cx="43" cy="-7" rx="39" ry="24" fill="#70947B"/>
+    <ellipse cx="-31" cy="1" rx="31" ry="23" fill="#9CB596"/>
+  </g>
+  <path d="M0 470Q127 452 218 475L232 498Q106 482 0 526Z" fill="#8DA687"/>
+  <path d="M0 521Q156 480 244 512L268 534Q126 517 0 562Z" fill="#5A816B"/>
+  <path d="M674 427Q794 402 960 440V482Q802 460 690 468Z" fill="#8CA58C"/>
+  <path d="M67 484Q155 456 250 474Q297 481 327 480" fill="none" stroke="#E6DBC6" stroke-width="12" stroke-linecap="round"/>
+  <path d="M68 482Q149 455 245 470" fill="none" stroke="#F6F0E4" stroke-width="5" stroke-linecap="round"/>
+  <path d="M206 500Q336 483 448 497M357 543Q493 525 610 538M680 512Q793 502 898 514" stroke="#DAE8DB" stroke-width="4" opacity=".7" fill="none" stroke-linecap="round"/>
+  <!-- 琴柱灯籠: two unequal, splayed stone supports -->
+  <g transform="translate(-125 -95) scale(1.25)">
+  <path d="M552 402L571 402L554 509L532 513Z" fill="#A5A797"/>
+  <path d="M572 402L589 402L629 501L608 505Z" fill="#B8B7A7"/>
+  <path d="M541 399H599L595 418H545Z" fill="#C7C4B4"/>
+  <path d="M550 349H587V400H550Z" fill="#BEBBAB"/>
+  <rect x="556" y="360" width="25" height="24" rx="3" fill="#6B8876"/>
+  <path d="M546 345Q569 331 596 345L608 354Q569 362 535 354Z" fill="#8B9585"/>
+  <path d="M538 352Q571 363 604 351L599 363H544Z" fill="#CFCABC"/>
+  <rect x="552" y="386" width="37" height="10" fill="#A4A494"/>
+  <path d="M558 340Q565 331 572 340H580" fill="none" stroke="#A8AE9C" stroke-width="7" stroke-linecap="round"/>
+  <path d="M520 506Q546 501 561 506Q596 504 624 505L644 519Q576 531 509 520Z" fill="#657D68"/>
+  </g>
+  <path d="M451 492l21-10 23 11-15 14-29-2Z" fill="#D2C9B7"/>
+  <path d="M748 484l34-15 42 12-12 18-55 3Z" fill="#C2C0AA"/>
+  <path d="M0 577Q125 558 219 568Q304 565 340 600H0Z" fill="#527965"/>
+  <path d="M772 566Q852 545 960 557V600H758Z" fill="#5C836A"/>
+
+</svg>
