@@ -96,4 +96,4 @@ Explanation comments and JSDoc/TSDoc prose default to **Japanese** under `AGENTS
 
 - Preserve unrelated work and PR scope, including other agents' uncommitted changes. Implement a coherent increment; review the resulting diff before publication.
 - If existing practice and a proposed rule differ, explain whether this task requires a new convention or only a localized edit. Avoid an incidental repository-wide style migration.
-- GitHub PR descriptions, comments and reviews, and commit messages follow the **English** communication rule in `AGENTS.md`; this file does not change Bot identity, workflow permissions or merge policy.
+- GitHub PR descriptions, issue/PR comments and reviews default to **Japanese**; PR titles and commit messages use **English**, as defined in `AGENTS.md`. This file does not change Bot identity, workflow permissions or merge policy.
