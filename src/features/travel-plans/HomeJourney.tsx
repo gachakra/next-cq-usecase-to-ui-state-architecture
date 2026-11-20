@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ToastContainer, toast } from 'react-toastify'
+import { type Id, ToastContainer, toast } from 'react-toastify'
 import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
@@ -26,6 +26,7 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
   const restoreFocus = useRef(false)
+  const noticeIdRef = useRef<Id | null>(null)
   const headingId = useId()
   const notificationId = useId()
 
@@ -68,15 +69,22 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
     if (state.kind === 'loaded' && restoreFocus.current) {
       restoreFocus.current = false
       if (document.activeElement === document.body) {
-        headingRef.current?.focus({ preventScroll: true })
+        headingRef.current?.focus()
       }
     }
   }, [state.kind])
 
   useEffect(() => {
-    if (state.kind === 'failed') {
-      toast.error(errorNotice, { containerId: notificationId, toastId: notificationId })
+    if (state.kind !== 'failed') {
+      return
     }
+
+    const noticeId = noticeIdRef.current
+    if (noticeId !== null && toast.isActive(noticeId, notificationId)) {
+      return
+    }
+
+    noticeIdRef.current = toast.error(errorNotice, { containerId: notificationId })
   }, [state.kind, notificationId])
 
   function retry() {
@@ -126,7 +134,7 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
               onClick={() => {
                 closeToast(true)
                 const focusTarget = retryRef.current ?? allPlansRef.current
-                focusTarget?.focus({ preventScroll: true })
+                focusTarget?.focus()
               }}
             >
               <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>

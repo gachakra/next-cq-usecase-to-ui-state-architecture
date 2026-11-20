@@ -35,6 +35,10 @@
 }
 
 .kicker {
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
   line-height: normal;
   margin: 0 0 8px;
 }

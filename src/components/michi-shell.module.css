@@ -68,15 +68,11 @@
   letter-spacing: 0.06em;
 }
 
-.brand small,
-.kicker {
+.brand small {
   color: var(--ink-soft);
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.2em;
-}
-
-.brand small {
   margin-top: 1px;
 }
 
