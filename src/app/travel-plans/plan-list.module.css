@@ -482,8 +482,7 @@ html:has(.loadingOverlay) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .refreshButton:disabled .refreshIcon,
-  .spinner :global(.intersecting-circles-spinner) :global(.spinnerBlock) {
+  .refreshButton:disabled .refreshIcon {
     animation: none;
   }
 

@@ -1,44 +1,29 @@
 'use client'
 
 import { useCallback, useRef } from 'react'
-import { PlanList, type PlanListItem } from './plan-list'
+import type { PlanListItem } from './plan-list'
+import { PlanList } from './plan-list'
+import type { PlanListPreviewScenario } from './planListPreviewScenario'
 
-type PreviewScenario = 'normal' | 'empty' | 'error' | 'refresh-error'
-
-export function PlanListPreview({
-  scenario,
-  plans,
-}: {
-  scenario: PreviewScenario
-  plans: readonly PlanListItem[]
-}) {
+export function PlanListPreview({ scenario }: { scenario: PlanListPreviewScenario }) {
   const completedRequests = useRef(0)
   const loadPlans = useCallback(async (signal: AbortSignal) => {
-    await new Promise<void>((resolve, reject) => {
-      signal.throwIfAborted()
-      const timer = setTimeout(() => {
-        signal.removeEventListener('abort', cancel)
-        resolve()
-      }, 900)
-
-      function cancel() {
-        clearTimeout(timer)
-        reject(signal.reason)
-      }
-
-      signal.addEventListener('abort', cancel, { once: true })
-    })
-
+    const attempt = completedRequests.current + 1
+    const params = new URLSearchParams({ scenario, attempt: String(attempt) })
+    const previewResponse = await fetch(`/api/dev/travel-plans?${params}`, { cache: 'no-store', signal })
     signal.throwIfAborted()
-    const request = ++completedRequests.current
-    if (scenario === 'empty') return []
 
-    const failsInitially = scenario === 'error' && request === 1
-    const failsOnRefresh = scenario === 'refresh-error' && (request === 2 || request === 3)
-    if (failsInitially || failsOnRefresh) throw new Error('Simulated preview failure')
+    // HTTP エラーも試行に数える。中断したリクエストはシナリオの順番を進めない。
+    if (!previewResponse.ok) {
+      completedRequests.current = attempt
+      throw new Error(`Plan list preview returned HTTP ${previewResponse.status}`)
+    }
 
-    return plans
-  }, [plans, scenario])
+    const previewPlans: PlanListItem[] = await previewResponse.json()
+    signal.throwIfAborted()
+    completedRequests.current = attempt
+    return previewPlans
+  }, [scenario])
 
   return <PlanList loadPlans={loadPlans} currentHref={`/travel-plans?preview=${scenario}`} />
 }

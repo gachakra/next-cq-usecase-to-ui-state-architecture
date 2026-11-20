@@ -39,7 +39,7 @@ export function PlanListLoading({
       }}
     >
       <div className={styles.loadingStatus} role="status">
-        <div className={styles.spinner} aria-hidden="true">
+        <div aria-hidden="true">
           <StyleSheetManager
             sheet={typeof window === 'undefined' ? styleSheet.instance : undefined}
             shouldForwardProp={forwardSpinnerProp}
