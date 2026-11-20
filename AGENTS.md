@@ -24,9 +24,18 @@ Specific role configuration lives under `.codex/agents/`. Operational boundaries
 
 **Coordinator preflight reporting is mandatory:** before implementation or resumption, the Coordinator must use the exact first-report headings, labels and sequence specified in `docs/agent/codex-orchestration.md`, including the actual worktree path, branch, HEAD, sync and dirty state. Implementing subagents check their own checkout and report relevant facts internally to the Coordinator rather than repeating the full user-facing template. Do not publish personal absolute paths to GitHub.
 
+## Communication language
+
+- **User-facing Codex conversations are in Japanese by default:** questions, progress updates, implementation explanations, design discussions, handoffs and final reports. This includes Coordinator, Developer, Reviewer and Designer when addressing the user.
+- **Source-code comments and explanatory JSDoc/TSDoc are in Japanese by default.** Keep code identifiers, types, API names and standard technical terms in their original language. Do not translate existing unrelated comments merely for uniformity.
+- **GitHub communication is in Japanese by default:** PR descriptions, issue and PR conversation comments, and published review bodies. **PR titles and commit messages use English.** Technical commands, log output, existing identifiers and quoted external references may retain their original language. Do not rewrite existing historical comments solely to change their language.
+- Internal agent-to-agent working messages may use whichever language is most effective, but a final user-facing synthesis follows the Japanese rule.
+
 ## Coding and verification
 
 Use TypeScript, React, the Next.js App Router and explicit imports. Respect server-only vs client-safe modules, serialization boundaries and SSR/hydration semantics. Keep UI-form drafts distinct from server snapshots; do not duplicate existing display state without an independent meaning. Avoid premature generic architecture.
+
+Follow [`docs/agent/coding-rules.md`](docs/agent/coding-rules.md) for implementation readability, naming, file responsibility, TSX style, comments and task-scoped formatting. Its conventions apply to new or materially changed code; they do not prescribe application architecture or authorize unrelated refactors.
 
 For every work request: examine the current checkout, branch, dirty state, latest base, relevant PR and affected files before editing. Run relevant format/lint/typecheck/tests/build when available; report exact successful and skipped checks. Never claim browser validation unless actually performed. Do not modify unrelated user changes or override other agents' work.
 
