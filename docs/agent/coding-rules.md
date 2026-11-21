@@ -117,6 +117,95 @@ if (scenarioValues.length !== 1
 
 **Formatting verification:** Review the diff for the conventions above even when lint, tests and build succeed. They are not a substitute for direct style inspection. If IntelliJ or another formatter produces a different result, report the exact construct and tool/settings involved, compare alternatives and agree on a stable rule before expanding enforcement. Do not introduce a new formatter or global auto-fix solely to make one file match.
 
+### Declaration, operation and value-shape spacing
+
+Readable vertical whitespace serves **conceptual boundaries**, not a line-count target. Apply the distinction consistently:
+
+- A substantial named class or interface with multiple meaningful members can separate the opening brace from the first member and separate independently meaningful members with a blank line. A single-member type or compact interface need not acquire one.
+- A function or method with multiple phases can use a blank line after the opening brace; a short guard, callback, one-statement function, or a single top-level `try/catch` processing unit does not require one.
+- In longer functions, distinguish input normalization, dependency setup, derived values, actions/effects and returned public shape with blank lines. Blank lines usually communicate these ordinary phases more clearly than redundant section headers.
+- A named companion object that groups multiple meaningful concept operations may separate methods visually. A named constant set or ordinary object literal is a **value declaration**, not automatically a method collection; do not add an opening blank line to it.
+- Keep related short declarations together. Separate unrelated groups and longer independent derived computations. Do not insert blank lines between adjacent JSX attributes or trivial expression branches simply to add whitespace.
+
+```ts
+export interface PlanRepository {
+
+  findById(id: string): Promise<Plan | null>
+
+  save(plan: Plan): Promise<void>
+}
+
+export const DisplayMode = {
+  Compact: 'compact',
+  Comfortable: 'comfortable',
+} as const
+
+export function normalizeSelection(input: string): string {
+
+  const normalized = input.trim()
+  const result = normalized.toLowerCase()
+
+  return result
+}
+
+export function isEmpty(value: string): boolean {
+  return value.length === 0
+}
+```
+
+For a large page, component or UI orchestration scope with **several genuinely distinct responsibility groups** (e.g. inputs, data dependencies, UI projections, effects/reactions, actions), a section comment may help. If used, format it as `/* ===== Section Name ===== */` with two blank lines before and one after the marker. Section headings are **not** required for every component or hook; they should expose actual responsibility boundaries rather than name each variable. Avoid extra aliases and state copies merely to achieve visual symmetry.
+
+### Naming, call-site shape and API readability
+
+Keep related domain or feature terms discoverable in symbols and filenames. Prefer a meaningful primary export matching the file where it aids navigation: named types/classes `PascalCase.ts`, function-primary helpers `camelCase.ts`, React components `PascalCase.tsx`; framework-reserved files remain exceptions. When naming an application operation, prefer the **subject followed by its operation** where it is natural for the feature and search workflow. Do not introduce such an abstraction solely to satisfy naming style.
+
+- Do not create a named argument object or `XxxInputs` alias solely to avoid two simple positional parameters. Use an object when optional fields, semantic identity or long parameter lists justify it.
+- When a call/declaration has **three or more positional arguments or parameters**, prefer placing each on its own line. Two or fewer may also be split for scanability. Keep callbacks or nested arrays readable rather than enforcing a character threshold.
+- A long return type can be placed on a continuation line when that improves scanning; it is not a requirement for every return type. The `():` boundary remains evident.
+- Favor a meaningful `can...` predicate when operation availability adds a real policy beyond a single existing state. Do not mechanically create `canRefresh = !isLoading` or other aliases with no independent meaning.
+- Object/type properties should generally follow **semantic order** (identity and status, related dates, visible form order) instead of arbitrary alphabetic sorting. For React props, preserve grouping that reflects how callers read them. Never reorder fields whose evaluation order, spread overrides or serialization semantics matter.
+- A factory or public-facing hook return object should expose a **clear public shape**. Define substantial operations/derived logic before the return instead of embedding implementations inside it; do not add blank lines between every compact returned property.
+
+```ts
+function selectPreview(
+    plans: readonly Plan[],
+    today: string,
+    limit: number,
+): readonly Plan[] {
+  return plans.slice(0, limit)
+}
+
+const refresh = async (): Promise<void> => {
+  await refreshPlans()
+}
+
+return {
+  data,
+  pending,
+  refresh,
+}
+```
+
+These are readability preferences, **not** a requirement to create particular domain, application, or hook layers.
+
+### Chain, JSX and CSS details
+
+Use line breaks to reveal **operations** and ownership rather than the length of a token. Keep a concise chain together; for a longer chain, break before meaningful steps such as `.filter` / `.map` / `.some`. Keep `plan.visits` and `response.ok` together. For type validation and schema APIs, keep a short type entry (`z.string()`, `z.object(...)`) together; do not split `z` from `.string()` merely to create more lines.
+
+In JSX, the **first attribute and attribute wrapping are separate choices**. A short element with one or two straightforward attributes may remain inline. For a long component or complex conditional/event handler, prefer multiple lines, preserving the order of JSX props. A line-broken opening tag usually places substantive children on following lines, but React JSX text whitespace and adjacent inline elements can change their rendered meaning: preserve them intentionally. Review accessibility labels and real DOM/text after formatting such expressions.
+
+```tsx
+<Link href="/travel-plans">一覧を見る</Link>
+
+<PlanCard
+    plan={plan}
+    eager={index === 0}
+    heading="h3"
+/>
+```
+
+Short CSS single-property rules may remain compact. Do not run a general CSS property reorder or selector restructuring as part of formatting; the cascade and specificity must be preserved. Roughly 120 columns is a **wrap consideration, not a hard maximum**. A coherent long import or expression can remain on one line if genuinely easier to read.
+
 ## 6. Comments, JSDoc and TSDoc
 
 Explanation comments and JSDoc/TSDoc prose default to **Japanese** under `AGENTS.md`. Keep identifiers, public API names and established technical terms in their actual form.
@@ -143,6 +232,22 @@ Explanation comments and JSDoc/TSDoc prose default to **Japanese** under `AGENTS
 - Do not add a formatter, linter rule, repository-wide migration or CI requirement as part of routine feature work without reviewing existing code and consequences.
 - After changes, verify affected types, lint, tests, build and relevant browser behavior as warranted. Report what **actually ran**, what was skipped and why; do not infer runtime success from source review.
 - Prefer measured performance or bundle data when considering code splitting, lazy loading or tree-shaking. For small internal modules, correctness, semantic ownership and readability take priority over hypothetical micro-optimizations.
+
+
+### When and how to run a formatter
+
+**A formatter may be used proactively whenever it improves the quality and total cost of the authorized edit, even for one file.** Do not require a minimum number of files. When an automatic formatter is appropriate and IntelliJ IDEA's CLI is available, treat its `format.sh` as an **early candidate**, not a mandatory dependency. Compare the work of invoking it, targeted lint fixes, manual corrections and subsequent diff inspection; choose the smallest reliable route. Running it on every edit, on save, or as a global CI gate is **not required**.
+
+Before invocation:
+
+1. Inspect the real worktree, branch, staged/unstaged/untracked state and the **exact file list authorized by the task**. Preserve other users' and agents' changes; use a safe isolated checkout where necessary.
+2. Pass explicit affected file paths to IntelliJ CLI, a linter with `--fix`, or another formatter. Do not point a formatter at a broad directory or the whole repository merely because the task touches files there. Managed files are candidates, **not blanket authorization**; explicitly selected new files intended to be committed are also eligible.
+3. Exclude ignored/generated artifacts, unrelated untracked personal files, local backups and unrelated hidden directories. An explicitly task-owned dotfile may be formatted when authorized; being hidden alone is neither permission nor prohibition.
+4. Confirm the actual available IntelliJ installation/CLI and use its supported flags for that environment (for example, `-allowDefaults` where applicable). On macOS the conventional application path is `/Applications/IntelliJ IDEA.app/Contents/bin/format.sh`, but do not assume it exists in an agent's sandbox. Do not bypass sandbox or permission restrictions to run it.
+
+After invocation, inspect the **actual diff** and ensure only in-scope changes occurred. Where available, run targeted lint/typecheck/tests/build appropriate to the change; targeted `npx eslint <path> --fix` can correct rules ESLint actually enforces, but it cannot reproduce all IntelliJ layout choices. Manual adjustment is still needed for JSX text nodes, attribute placement, property alignment, semantic line breaks and any formatting that would alter runtime behavior. If the formatter is unavailable, unsupported or inappropriate, use carefully scoped manual edits and disclose which formatting checks were not performed.
+
+Do not treat `git ls-files`, a successful formatter exit status, a passing ESLint check or a passing CI job as proof that the finished TSX matches every human-readable convention. Verify the changed code directly. A repository-wide format or new formatter/auto-fix script is a **separately authorized migration**, not routine cleanup.
 
 ## 8. Changes and review
 
