@@ -1,7 +1,7 @@
 # 親ディレクトリの個人設定を引き継がず、この Repository の設定を使う。
 root = true
 
-# Nuxt版の共通規則をベースに、Next.js / React の初期実装へ適用。
+# TSX / TypeScript / React の編集時には、通常インデントと継続インデントを区別する。
 
 [*]
 charset = utf-8
@@ -19,8 +19,10 @@ max_line_length = 120
 [*.{css,scss,sass,less}]
 ij_continuation_indent_size = 2
 
-# IntelliJ: JS / TS / JSX / HTML の引数・式等の継続インデントは追加4スペース。
-# Object memberの基本indent (2 spaces) とは異なる設定。
+# IntelliJ: JS / TS / JSX / HTML の継続インデントは元行の開始位置から追加4スペース。
+# 例: 関数内の `  return (` の次の JSX 開始タグは6スペース（通常2 + 継続4）。
+# JSX内の子要素、object / type members は通常の2スペース階層インデント。
+# JSX固有のwrap / attribute配置はこの1項目だけで完全には決まらない。
 [*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,html}]
 ij_continuation_indent_size = 4
 

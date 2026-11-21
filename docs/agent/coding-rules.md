@@ -56,14 +56,66 @@ export type DisplayMode = typeof DisplayMode[keyof typeof DisplayMode]
 ## 5. Code shape and readability
 
 - Favor conceptual clarity, IDE discoverability and readable diffs over minimal line count or an arbitrary number of files.
-- Use consistent **2-space indentation** for ordinary TypeScript/TSX/JS/JSON blocks; align multiline expressions to make nesting and meaning apparent, without enforcing an unrelated formatter's exact continuation layout.
+- Use **2-space indentation for ordinary nesting** and **an additional 4 spaces for continuation lines** in TypeScript/TSX/JavaScript as configured in `.editorconfig`. An expression continuing after `return (` is a continuation; JSX descendants and object/type members follow their own ordinary nesting. Match the project IDE configuration on changed code; avoid reformatting unrelated files.
 - Separate substantial conceptual units with blank lines. Do not insert blank lines mechanically at the start of every function, class, JSX element or short callback.
-- In new or materially edited TypeScript/JavaScript, prefer braces around `if`/`else if`/`else` bodies, even for short guards. Do not run a repository-wide curly-brace rewrite as part of unrelated changes.
+- For new or materially edited TypeScript/JavaScript, **always use braces for `if` / `else if` / `else` bodies**, including a single `return`, `throw` or call. Put `else` / `else if` and `catch` on a new line after the preceding `}` when formatting affected code. Do not run a repository-wide rewrite or change control-flow semantics.
 - Keep a simple short ternary on one line when readable; otherwise split the condition and branches. For long compound conditions, put independent `&&`/`||` conditions on separate lines without altering short-circuit semantics.
 - Break long parameter/argument lists and method chains where it helps scanning. Do not mechanically split every short property access, JSX expression, import, array or schema chain.
 - Favor explicit return-object shape and meaningful property grouping when useful. Avoid reshuffling object properties whose order is semantically significant, or expanding every compact object.
 - For TSX/JSX, format attributes for readability; prefer one attribute per line for complex props, callbacks, conditionals or long elements. Do **not** mechanically rewrite element content, JSX whitespace or markup in a way that changes text nodes, accessible names or layout.
 - For CSS, short declarations may remain compact. Preserve selectors and cascade behavior; don't change formatting tools or project-wide styles without purpose.
+
+### Formatting decisions for TypeScript and TSX
+
+These conventions make the repository's IDE output and generated code easier to review. They apply to **new or materially edited code**, not to unrelated legacy files. The `.editorconfig` describes IDE preferences; ESLint does not currently enforce all these choices.
+
+**Ordinary indentation vs continuation:** A function, object literal, type literal, array and JSX element each use 2-space nesting. An expression continued from a preceding line uses 4 additional spaces relative to the start of that line. In particular, JSX returned from a multiline `return (` uses the continuation indent. Do not treat every subsequent JSX descendant as another continuation.
+
+```tsx
+export function JourneyHeading() {
+  return (
+      <section aria-label="旅のつづき">
+        <h2>旅のつづき</h2>
+      </section>
+  )
+}
+```
+
+This is the intended IntelliJ-formatted layout for the example. The exact line breaks of JSX attributes can also depend on TypeScript/JSX IDE formatting settings; `ij_html_*` properties are **not a guarantee** of TSX formatting. Inspect the actual IDE result before claiming equivalence.
+
+**Function and declaration bodies:** Separate substantial processing phases with blank lines. In a nontrivial function/class/interface with several independently meaningful steps or members, a blank line after the opening brace is permitted to visually separate the body. Do **not** add one mechanically to a short callback, early-return guard, single-member declaration, control-flow block or every JSX callback. Group related short declarations; distinguish unrelated phases with a blank line, without section comments that merely restate code.
+
+**Conditions and ternaries:** A short readable ternary may stay on one line. For a longer ternary, start `?` and `:` on the continuation lines and keep each branch visually distinct. In a compound condition, prefer `&&` / `||` at the start of successive lines; keep parenthesization, evaluation order and short-circuit behavior unchanged. Avoid introducing blank lines into single-statement guards simply because the condition spans several lines.
+
+```ts
+const label = pending ? '読み込み中' : '再試行'
+
+const nextLabel = currentPlan === undefined
+    ? '旅行プランを選択'
+    : `${currentPlan.title}を開く`
+
+if (scenarioValues.length !== 1
+    || !isKnownScenario(scenarioValues[0])
+    || attempts.length !== 1) {
+  return new Response(null, { status: 400 })
+}
+```
+
+**Parameters, arguments and call chains:** For three or more positional parameters or arguments, prefer one per line inside the parentheses; with two or fewer, use whichever layout makes the call clear. Break long chains at semantic operation boundaries (`.map`, `.filter`, etc.), not every short access (`plan.id`, `response.ok`) and not between the receiver and its first obvious property solely to increase line count. Avoid mechanical wrapping of long imports or simple inline objects that remain readable.
+
+**JSX attribute layout:** Keep a compact tag with zero/one or a few short ordinary attributes on one line when clear. Prefer multiline attributes for three or more substantial props, event handlers, conditionals, long expressions or components whose responsibilities are difficult to scan. Preserve a manually meaningful first-attribute position where the IDE allows it; do not assume HTML EditorConfig keys determine TSX attribute placement. When an opening tag spans lines, place substantial children on subsequent lines. Preserve text-node whitespace, accessibility attributes, handler semantics, element order and component ownership; do not mechanically reflow inline content.
+
+```tsx
+<PlanCard
+    plan={plan}
+    eager={index === 0}
+    heading="h3"
+/>
+```
+
+**Objects and return shapes:** Object/type-literal members use ordinary 2-space nesting; they are not automatically continuation lines. Align corresponding values on longer multi-property objects only when it aids scanning and matches the IDE's current property-alignment setting; never change evaluation or spread order for visual symmetry. For factory-like returns, define nontrivial operations before returning a concise public shape instead of hiding substantial logic in the returned object.
+
+**Formatting verification:** Review the diff for the conventions above even when lint, tests and build succeed. They are not a substitute for direct style inspection. If IntelliJ or another formatter produces a different result, report the exact construct and tool/settings involved, compare alternatives and agree on a stable rule before expanding enforcement. Do not introduce a new formatter or global auto-fix solely to make one file match.
 
 ## 6. Comments, JSDoc and TSDoc
 
