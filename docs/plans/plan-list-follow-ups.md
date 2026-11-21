@@ -88,10 +88,35 @@ APIの具体的なField名・URL形式、画像Assetの配置（DB、Server設�
 
 **評価方法：** 現行実装維持案、最小のReact非依存Application Operation抽出案、Server取得中心案、必要な場合のみClient Query管理案を、具体的なCall Site・責務・検証コスト・ユーザー体験で比較する。最初から単一の方式を正解としない。
 
+## 7. Home / Plan ListのRequest Lifecycle重複を評価する
+
+**状況：PR #11の実装コードで具体的に確認した改善候補。共通化する範囲・方式は未決。現PRの追加Merge条件ではない。**
+
+`src/features/travel-plans/HomeJourney.tsx` と `src/features/travel-plans/plan-list.tsx` の各 `load()` には、`AbortController` 作成と `requestRef` 保持、`loadPlans(signal)` の呼び出し、Abort済み結果をStateへ反映しない判定、成功/失敗の分岐、`finally` でのRequest解放、Unmount時のAbortが重複している。この部分は画面表示とは独立して同じ非同期Lifecycleを維持するため、修正漏れ・競合時の挙動差を生みやすい。
+
+一方、`usePlanPreviewLoader.ts` は**既に両画面が共有**しており、Preview HTTP呼出し、Scenarioと試行回数の処理が二重実装されているわけではない。今回の重複の中心はその外側の **Request実行・取消・Completion処理** である。
+
+### 重複と画面固有の責務を分ける
+
+- **共通化候補：** 実行中RequestのIdentity、AbortControllerの生成・保持、二重開始のGuard、Unmount時のCleanup、成功/失敗の通知、終了時に現行Requestだけを解放する処理、Abort済みCompletionをUIへ反映しない契約。
+- **画面側に残す候補：** Home固有の初回Loading / Error後Retryと最大3件選別、Plan List固有の手動Refresh / 既存Card保持 / 全画面Overlay、両者のToast・Focus・Navigation・表示文言。`retrying` と `loading` の意味も、単一のBooleanへ機械的に畳み込まない。
+- **別問題として扱う：** Application OperationをReactから独立させる§5、Server/Clientの取得方式やCacheの§6、実HTTP DTO/Runtime検証の§2。Request Lifecycleを共通化しても、それだけでUseCase・Data Access Boundary・Query Cacheを解決したことにはならない。
+
+### 比較する実装案
+
+1. **現状維持：** 画面固有の流れが明快な利点を維持する。ただし同じAbort/Completion処理を二重保守するコストと、将来の修正漏れを評価する。
+2. **限定的な共通Request Hook（仮称 `usePlanListRequest`）：** Requestの起動、Abort、現行Request判定とCompletion通知だけを切り出し、画面ごとのStateとUI reactionは保持する。共通部へ大量のCallback引数や画面固有フラグが流入するなら抽出範囲を見直す。
+3. **取得Stateまで共有する小さなHook：** `data/error/pending` 等が双方に同じ意味を持つ場合に限り検討する。初回LoadingとRefresh、既存Resultの保持、失敗時のData、Abort後のState、重複要求・Completionの順序を明示し、HomeとListの意味を対称性のために変えない。
+4. **別の取得方式を採る：** §5/§6の評価でServer初回取得やClient Query管理等を選ぶ場合、短命な独自Hookの追加が不要になる可能性も含めて判断する。
+
+**検証条件：** Initial Load、Home Retry、Plan List Refresh、複数回のError/Recovery、Unmount / NavigationによるAbort、古いCompletionの不反映、Toast/Focus、表示中Dataの保持、Strict ModeでのEffect Setup/Cleanup、PreviewのAttempt計数を現行動作から変えない。新しいHookが「表示Stateの一元管理」を名乗るだけで画面のStateを別途二重保持させないことも確認する。
+
+**判断：** 重複は具体的な改善余地だが、Hook名・共有State・汎用性を先に確定しない。次の設計検討では、最小の差分で重複を解消する案と既存維持案を、複雑さ・Testability・UI Semantics・将来のOperation境界で比較する。
+
 ## 次回作業での確認
 
 - PR #11で整えたRoute Groups、Card/Headerの実際の再利用、Previewの既存動作は維持する。
-- まず§5のApplication Operation境界と§6のServer / Client / UI Stateの所有を、同じ一覧を読む2画面を材料に検討する。
+- まず§7の重複Request Lifecycleの抽出可能性を具体的に評価し、§5のApplication Operation境界・§6のServer / Client / UI Stateの所有との関係を整理する。
 - 実Backend接続前に§2のTransport / 表示用Projectionの契約を明確にする。
 - 非同期Lifecycleの回帰を繰り返すなら§3の自動テストを追加し、実Browserでの独立検証結果と区別して記録する。
 - 以上は未決の後続課題であり、PR #11のMerge要件へ自動的に追加しない。一つの巨大Refactoringへまとめず、意味のあるVertical Slice / 変更単位で検証する。
