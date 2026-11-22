@@ -137,6 +137,8 @@ Header はルートごとの描画を維持した。Home は `HomePage`、Plan L
 
 Retry・Refresh を起点に失われたフォーカスは画面側で復帰させる。取得中に Header などへ移したフォーカスは維持する。前回の Toast は取得中も残り、Header を覆わない位置に置かれる。表示と操作の変更は各画面の UI Reference に記録した。 [Home](../ui-reference/home-journey/behavior.md) [Plan List](../ui-reference/plan-list/behavior.md)
 
+Plan List の通知はすべての画面幅で Header の直下に右寄せで置く。フォーカスに応じて固定配置と通常フローを切り替える案では、320 px でマウスを押した際に更新ボタンが 88 px 移動し、クリックが成立しなかった。通知を常に通常フローに置き、Header からフォーカスが移っても操作対象の位置を保つ。Chrome の同じ手順で押下と解放の間にボタンが移動せず、3 回目の取得が始まることを確認した。
+
 ## 5. 検証と未決事項
 
 | 段階 | 実装コミット | 検証 |

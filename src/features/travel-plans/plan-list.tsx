@@ -111,12 +111,9 @@ export function PlanList({
   }
 
   const plans = data ?? []
-  const toastContainerClass = loading
-      ? `${styles.toastContainer} ${styles.toastContainerInFlow}`
-      : styles.toastContainer
 
   return (
-      <div className={`${shellStyles.shell} ${styles.listShell}`}>
+      <div className={shellStyles.shell}>
         <MichiHeader
             currentPage="travel-plans"
             travelPlansHref={currentHref}
@@ -125,7 +122,7 @@ export function PlanList({
         <ToastContainer
             containerId={notificationId}
             aria-label="エラー通知"
-            className={toastContainerClass}
+            className={styles.toastContainer}
             toastClassName={styles.toast}
             role="alert"
             position="top-right"
