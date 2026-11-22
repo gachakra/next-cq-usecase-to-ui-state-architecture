@@ -2,7 +2,7 @@
 
 import { PlanList } from './plan-list'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
-import { usePlanPreviewLoader } from './usePlanPreviewLoader'
+import { useTravelPlanListUseCase } from './useTravelPlanListUseCase'
 
 export function PlanListPreview({
   scenario,
@@ -12,10 +12,10 @@ export function PlanListPreview({
   currentHref: string
 }) {
 
-  const loadPlans = usePlanPreviewLoader(scenario)
+  const useCase = useTravelPlanListUseCase(scenario)
 
   return <PlanList
-      loadPlans={loadPlans}
+      useCase={useCase}
       currentHref={currentHref}
   />
 }

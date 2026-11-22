@@ -7,13 +7,13 @@ import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
-import { usePlanPreviewLoader } from './usePlanPreviewLoader'
 import { useTravelPlanListRequest } from './useTravelPlanListRequest'
+import { useTravelPlanListUseCase } from './useTravelPlanListUseCase'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
 export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | null }) {
-  const readPlans = usePlanPreviewLoader(scenario ?? 'normal')
+  const useCase = useTravelPlanListUseCase(scenario ?? 'normal')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
@@ -34,7 +34,7 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
       retryRef.current = null
     }
   }, [])
-  const { state, refresh } = useTravelPlanListRequest(scenario === null ? null : readPlans)
+  const { state, refresh } = useTravelPlanListRequest(scenario === null ? null : useCase)
 
   useLayoutEffect(() => {
     if (state.kind === 'loaded' && restoreFocus.current && document.activeElement === document.body) {

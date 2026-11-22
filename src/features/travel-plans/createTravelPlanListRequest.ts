@@ -1,5 +1,5 @@
-import type { TravelPlanListReader } from './travelPlanListRead'
 import type { TravelPlanSummary } from './TravelPlanSummary'
+import type { TravelPlanListQuery } from './useTravelPlanListUseCase'
 
 type TravelPlanListCompletion =
     | { kind: 'loaded'; plans: readonly TravelPlanSummary[]; completedAt: number }
@@ -22,7 +22,7 @@ export function createTravelPlanListRequest() {
 
   async function complete(
       request: AbortController,
-      readPlans: TravelPlanListReader,
+      query: TravelPlanListQuery,
       onCompletion: (completion: TravelPlanListCompletion) => void,
   ) {
     // Strict Mode の再セットアップ前に取り消された初回取得は、通信も開始しない。
@@ -33,7 +33,7 @@ export function createTravelPlanListRequest() {
 
     let completion: TravelPlanListCompletion
     try {
-      const plans = await readPlans(request.signal)
+      const plans = await query.execute({ signal: request.signal })
       completion = { kind: 'loaded', plans, completedAt: Date.now() }
     }
     catch (error) {
@@ -47,14 +47,14 @@ export function createTravelPlanListRequest() {
     onCompletion(completion)
   }
 
-  function start(readPlans: TravelPlanListReader, onCompletion: (completion: TravelPlanListCompletion) => void) {
+  function start(query: TravelPlanListQuery, onCompletion: (completion: TravelPlanListCompletion) => void) {
     if (activeRequest) {
       return false
     }
 
     const request = new AbortController()
     activeRequest = request
-    void complete(request, readPlans, onCompletion)
+    void complete(request, query, onCompletion)
     return true
   }
 

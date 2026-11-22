@@ -8,8 +8,8 @@ import shellStyles from '@/components/michi-shell.module.css'
 import { PlanCard } from './PlanCard'
 import { PlanListLoading } from './plan-list-loading'
 import styles from './plan-list.module.css'
-import type { TravelPlanListReader } from './travelPlanListRead'
 import { useTravelPlanListRequest } from './useTravelPlanListRequest'
+import type { TravelPlanListQuery } from './useTravelPlanListUseCase'
 
 const refreshLabel = '旅行プラン一覧を更新'
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
@@ -53,13 +53,13 @@ function NoticeClose({ closeToast, restoreFocus }:
 }
 
 export function PlanList({
-  loadPlans,
+  useCase,
   currentHref,
 }: {
-  loadPlans: TravelPlanListReader
+  useCase: TravelPlanListQuery
   currentHref: string
 }) {
-  const { state, refresh: refreshPlans } = useTravelPlanListRequest(loadPlans)
+  const { state, refresh: refreshPlans } = useTravelPlanListRequest(useCase)
 
   const dialogRef = useRef<HTMLDivElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)

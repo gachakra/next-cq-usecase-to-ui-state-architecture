@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { createTravelPlanListRequest, startTravelPlanListRefresh } from '../src/features/travel-plans/createTravelPlanListRequest.ts'
 
+const query = (readPlans) => ({ execute: ({ signal }) => readPlans(signal) })
+
 test('初回取得、旧データを保持した更新、失敗、再取得成功の順に遷移する', async () => {
   const request = createTravelPlanListRequest()
   const initialPlans = [{ id: 'first' }]
@@ -13,7 +15,7 @@ test('初回取得、旧データを保持した更新、失敗、再取得成�
     state = completion
   }
 
-  assert.equal(request.start(async () => initialPlans, observe), true)
+  assert.equal(request.start(query(async () => initialPlans), observe), true)
   assert.deepEqual(state, { kind: 'loading' })
   await setImmediate()
   assert.equal(state.kind, 'loaded')
@@ -21,7 +23,7 @@ test('初回取得、旧データを保持した更新、失敗、再取得成�
   assert.equal(typeof state.completedAt, 'number')
 
   const refresh = Promise.withResolvers()
-  assert.equal(request.start(() => refresh.promise, observe), true)
+  assert.equal(request.start(query(() => refresh.promise), observe), true)
   state = startTravelPlanListRefresh(state)
   assert.equal(state.kind, 'refreshing')
   assert.equal(state.plans, initialPlans)
@@ -30,7 +32,7 @@ test('初回取得、旧データを保持した更新、失敗、再取得成�
   await setImmediate()
   assert.deepEqual(state, { kind: 'failed', error })
 
-  assert.equal(request.start(async () => recoveredPlans, observe), true)
+  assert.equal(request.start(query(async () => recoveredPlans), observe), true)
   state = startTravelPlanListRefresh(state)
   assert.deepEqual(state, { kind: 'refreshing', plans: [] })
   await setImmediate()
@@ -45,10 +47,10 @@ test('取得開始直後と通信中の両方で重複開始を拒否し、同�
   const observe = (completion) => completions.push(completion)
   const rejectDuplicate = () => assert.fail('重複リクエストは取得元を呼び出さない')
 
-  assert.equal(request.start(() => read.promise, observe), true)
-  assert.equal(request.start(rejectDuplicate, observe), false)
+  assert.equal(request.start(query(() => read.promise), observe), true)
+  assert.equal(request.start(query(rejectDuplicate), observe), false)
   await setImmediate()
-  assert.equal(request.start(rejectDuplicate, observe), false)
+  assert.equal(request.start(query(rejectDuplicate), observe), false)
 
   read.resolve([])
   await setImmediate()
@@ -59,11 +61,11 @@ test('取得開始直後と通信中の両方で重複開始を拒否し、同�
   const throwError = () => {
     throw error
   }
-  assert.equal(request.start(throwError, observe), true)
+  assert.equal(request.start(query(throwError), observe), true)
   await setImmediate()
   assert.deepEqual(completions[1], { kind: 'failed', error })
 
-  assert.equal(request.start(throwError, observe), true)
+  assert.equal(request.start(query(throwError), observe), true)
   await setImmediate()
   assert.deepEqual(completions[2], { kind: 'failed', error })
   assert.notEqual(completions[1], completions[2])
@@ -79,9 +81,9 @@ test('Strict Modeのセットアップ・クリーンアップ・再セットア
   }
   const observe = (completion) => completions.push(completion)
 
-  assert.equal(request.start(readPlans, observe), true)
+  assert.equal(request.start(query(readPlans), observe), true)
   request.abort()
-  assert.equal(request.start(readPlans, observe), true)
+  assert.equal(request.start(query(readPlans), observe), true)
   await setImmediate()
 
   assert.equal(signals.length, 1)
@@ -100,19 +102,19 @@ test('中断後の古い成功・失敗は通知せず、新しいリクエス�
       const completions = []
       const observe = (completion) => completions.push(completion)
 
-      request.start((signal) => {
+      request.start(query((signal) => {
         oldSignal.resolve(signal)
         return oldRead.promise
-      }, observe)
+      }), observe)
       const signal = await oldSignal.promise
       request.abort()
       assert.equal(signal.aborted, true)
-      assert.equal(request.start(() => currentRead.promise, observe), true)
+      assert.equal(request.start(query(() => currentRead.promise), observe), true)
 
       oldRead[outcome](outcome === 'resolve' ? [{ id: 'stale' }] : new Error('古い失敗'))
       await setImmediate()
       assert.deepEqual(completions, [])
-      assert.equal(request.start(() => assert.fail('新しい取得は実行中'), observe), false)
+      assert.equal(request.start(query(() => assert.fail('新しい取得は実行中')), observe), false)
 
       const plans = [{ id: 'current' }]
       currentRead.resolve(plans)

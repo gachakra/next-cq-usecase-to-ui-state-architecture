@@ -2,35 +2,35 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createTravelPlanListRequest, startTravelPlanListRefresh, type TravelPlanListRequestState } from './createTravelPlanListRequest'
-import type { TravelPlanListReader } from './travelPlanListRead'
+import type { TravelPlanListQuery } from './useTravelPlanListUseCase'
 
-function initialSnapshot(readPlans: TravelPlanListReader | null): {
-  readPlans: TravelPlanListReader | null
+function initialSnapshot(query: TravelPlanListQuery | null): {
+  query: TravelPlanListQuery | null
   state: TravelPlanListRequestState
 } {
-  return { readPlans, state: { kind: readPlans === null ? 'unavailable' : 'loading' } }
+  return { query, state: { kind: query === null ? 'unavailable' : 'loading' } }
 }
 
 /**
  * 取得元ごとの初回状態を描画し、取得結果と手動更新の状態を保持する。
  */
-export function useTravelPlanListRequest(readPlans: TravelPlanListReader | null) {
+export function useTravelPlanListRequest(query: TravelPlanListQuery | null) {
   const [request] = useState(createTravelPlanListRequest)
-  const [snapshot, setSnapshot] = useState(() => initialSnapshot(readPlans))
+  const [snapshot, setSnapshot] = useState(() => initialSnapshot(query))
 
-  if (snapshot.readPlans !== readPlans) {
-    setSnapshot(initialSnapshot(readPlans))
+  if (snapshot.query !== query) {
+    setSnapshot(initialSnapshot(query))
   }
 
   const load = useCallback(() => {
-    if (readPlans === null) {
+    if (query === null) {
       return false
     }
 
-    return request.start(readPlans, (state) => {
-      setSnapshot((current) => current.readPlans === readPlans ? { readPlans, state } : current)
+    return request.start(query, (state) => {
+      setSnapshot((current) => current.query === query ? { query, state } : current)
     })
-  }, [readPlans, request])
+  }, [query, request])
 
   useEffect(() => {
     load()
@@ -41,7 +41,7 @@ export function useTravelPlanListRequest(readPlans: TravelPlanListReader | null)
     if (!load()) {
       return false
     }
-    setSnapshot((current) => ({ readPlans, state: startTravelPlanListRefresh(current.state) }))
+    setSnapshot((current) => ({ query, state: startTravelPlanListRefresh(current.state) }))
     return true
   }
 
