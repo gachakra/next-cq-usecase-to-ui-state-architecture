@@ -8,7 +8,7 @@
 
 | 段階 | 実装・観測したこと | 状態・根拠 |
 | --- | --- | --- |
-| [PR #11](../../pull/11) | Home「旅のつづき」とPlan Listに、それぞれ取得・中断・State更新を伴うClient-side UIが存在。取得元は共有していても非同期Request管理が重複していた | 既存実装。Merge Commit [`e6ff6a7`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/e6ff6a7280a97c0226a1e0a407fe6c6865ec87de) |
+| [PR #11](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/11) | Home「旅のつづき」とPlan Listに、それぞれ取得・中断・State更新を伴うClient-side UIが存在。取得元は共有していても非同期Request管理が重複していた | 既存実装。Merge Commit [`e6ff6a7`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/e6ff6a7280a97c0226a1e0a407fe6c6865ec87de) |
 | [PR #13](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/13) | React非依存の `travelPlanListRead` と、`createTravelPlanListRequest` / `useTravelPlanListRequest` に取得の管理を分離。HomeとListの二重Stateを解消 | **実装・レビュー済み／Merge済み**。HEAD `9723925`、Merge Commit [`e4dbc9d`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/e4dbc9dab1a082053cc902bf5b74730c3f72740d) |
 | 本PR | 「一覧取得」というUseCaseをClassと依存構成で明示し、非同期取得Stateと遷移の所有者を `QueryExecution` にまとめる。同時にHomeとListのLoading UXの不整合を解消 | **次の実装／未完了** |
 
