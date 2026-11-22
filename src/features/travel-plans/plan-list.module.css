@@ -1,3 +1,7 @@
+.listShell {
+  --notice-inset: max(24px, (100% - 1240px) / 2);
+}
+
 .page {
   margin-inline: auto;
   width: calc(100% - 48px);
@@ -53,6 +57,7 @@
   max-width: 100%;
 }
 
+.heading h1:focus,
 .createLink:focus-visible,
 .refreshButton:focus-visible {
   outline: 2px solid var(--moss-dark);
@@ -82,7 +87,7 @@
   text-align: center;
 }
 
-.page .createLink:hover,
+.actions:not([inert]) .createLink:hover,
 .refreshButton:hover:not(:disabled) {
   background: var(--paper-deep);
   color: var(--moss-dark);
@@ -102,6 +107,7 @@
   width: 44px;
 }
 
+.actions[inert] .createLink,
 .refreshButton:disabled {
   cursor: not-allowed;
   opacity: 0.48;
@@ -112,14 +118,6 @@
   height: 22px;
   mask: url('/plan-list/refresh-cw.svg') center / contain no-repeat;
   width: 22px;
-}
-
-.refreshButton:disabled .refreshIcon {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .cards {
@@ -144,43 +142,6 @@
   padding: 12px 14px;
 }
 
-html:has(.loadingOverlay) {
-  overflow: hidden;
-}
-
-.loadingOverlay {
-  background: rgb(28 29 28 / 62%);
-  color: white;
-  display: grid;
-  inset: 0;
-  outline: none;
-  overscroll-behavior: contain;
-  padding: 24px;
-  place-items: center;
-  position: fixed;
-  touch-action: none;
-  z-index: 10000;
-}
-
-.loadingStatus {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  font-weight: 600;
-  line-height: 1.6;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  position: relative;
-  text-align: center;
-  top: 32px;
-}
-
-.loadingLabel {
-  position: absolute;
-  top: calc(100% + 28px);
-  width: min(32rem, calc(100vw - 48px));
-}
-
 .toastContainer {
   --toastify-toast-bd-radius: 4px;
   --toastify-toast-padding: 8px;
@@ -190,6 +151,14 @@ html:has(.loadingOverlay) {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
+}
+
+/* 既存の通知が読込中やフォーカス移動後のヘッダーを覆わないようにする。 */
+.toastContainerInFlow:global(.Toastify__toast-container),
+.listShell:has(> header:focus-within) .toastContainer:global(.Toastify__toast-container) {
+  margin: 0 var(--notice-inset) 0 auto;
+  position: static;
+  transform: none;
 }
 
 .toastContainer .toast {
@@ -233,35 +202,23 @@ html:has(.loadingOverlay) {
 }
 
 @media (max-width: 560px) {
+  .listShell { --notice-inset: 14px; }
+
   .page { width: calc(100% - 28px); }
 
   .workspace { padding: 18px; }
 }
 
 @media (max-width: 480px) {
+  .listShell { --notice-inset: 0; }
+
   .toastContainer {
     max-height: min(40dvh, 220px);
     padding: 0;
   }
 }
 
-@media (max-height: 400px) {
-  .loadingStatus {
-    gap: min(16px, 4dvh);
-    top: 0;
-  }
-
-  .loadingLabel {
-    position: static;
-    width: min(32rem, calc(100vw - 48px));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .refreshButton:disabled .refreshIcon {
-    animation: none;
-  }
-
   .toastContainer .toast {
     animation-duration: 1ms;
   }

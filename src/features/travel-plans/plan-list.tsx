@@ -7,7 +7,7 @@ import { MichiHeader } from '@/components/MichiHeader'
 import shellStyles from '@/components/michi-shell.module.css'
 import { useQueryExecution } from '@/query/useQueryExecution'
 import { PlanCard } from './PlanCard'
-import { PlanListLoading } from './plan-list-loading'
+import { TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
 import styles from './plan-list.module.css'
 import type { TravelPlanListQuery } from './useTravelPlanListUseCase'
 
@@ -27,7 +27,9 @@ function NoticeClose({ closeToast, restoreFocus }:
       stack.scrollTop = 0
     }
 
-    closeButton?.focus({ preventScroll: true })
+    if (document.activeElement === document.body) {
+      closeButton?.focus({ preventScroll: true })
+    }
   }, [])
 
   return (
@@ -68,25 +70,23 @@ export function PlanList({
     refresh:   refreshPlans,
   } = useQueryExecution(useCase)
 
-  const dialogRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
   const restoreFocusOnSuccess = useRef(false)
   const notifiedFailure = useRef<symbol | undefined>(undefined)
 
-  const loadingLabelId = useId()
   const notificationId = useId()
 
   useLayoutEffect(() => {
-    if (loading) {
-      dialogRef.current?.focus({ preventScroll: true })
+    if (loading || !restoreFocusOnSuccess.current) {
+      return
     }
-    else {
-      if (!failed && restoreFocusOnSuccess.current) {
-        refreshRef.current?.focus({ preventScroll: true })
-      }
-      restoreFocusOnSuccess.current = false
+
+    restoreFocusOnSuccess.current = false
+    if (isSuccess && document.activeElement === document.body) {
+      refreshRef.current?.focus({ preventScroll: true })
     }
-  }, [loading, failed])
+  }, [loading, isSuccess])
 
   useEffect(() => {
     if (failureId === undefined || notifiedFailure.current === failureId) {
@@ -98,49 +98,72 @@ export function PlanList({
   }, [failureId, notificationId])
 
   function refresh() {
+    const hadFocus = document.activeElement === refreshRef.current
     if (refreshPlans()) {
-      restoreFocusOnSuccess.current = true
+      restoreFocusOnSuccess.current = hadFocus
     }
   }
 
+  function restoreToastFocus() {
+    const action = refreshRef.current
+    const focusTarget = action?.closest('[inert]') ? headingRef.current : action
+    focusTarget?.focus({ preventScroll: true })
+  }
+
   const plans = data ?? []
+  const toastContainerClass = loading
+      ? `${styles.toastContainer} ${styles.toastContainerInFlow}`
+      : styles.toastContainer
 
   return (
-      <div className={shellStyles.shell}>
-        <div inert={loading}>
+      <div className={`${shellStyles.shell} ${styles.listShell}`}>
+        <MichiHeader
+            currentPage="travel-plans"
+            travelPlansHref={currentHref}
+        />
 
-          <MichiHeader
-              currentPage="travel-plans"
-              travelPlansHref={currentHref}
-          />
+        <ToastContainer
+            containerId={notificationId}
+            aria-label="エラー通知"
+            className={toastContainerClass}
+            toastClassName={styles.toast}
+            role="alert"
+            position="top-right"
+            autoClose={false}
+            newestOnTop
+            closeOnClick
+            draggable={false}
+            hideProgressBar
+            closeButton={(props) => <NoticeClose {...props} restoreFocus={restoreToastFocus}/>}
+        />
 
-          <main className={styles.page}>
-            <section className={styles.workspace} aria-labelledby="list-title" aria-busy={loading}>
-              <header className={styles.heading}>
-                <div>
-                  <p className={styles.kicker}>YOUR JOURNEYS</p>
-                  <h1 id="list-title">旅行プラン一覧</h1>
-                </div>
-                <div className={styles.actions}>
-                  <Link className={styles.createLink} href="/travel-plans/new" prefetch={false}>
-                    <span className={styles.createIcon} aria-hidden="true">+</span>
-                    新しいプランを作成
-                  </Link>
-                  <button
-                      className={styles.refreshButton}
-                      ref={refreshRef}
-                      type="button"
-                      aria-label={refreshLabel}
-                      title={refreshLabel}
-                      aria-busy={loading}
-                      disabled={loading}
-                      onClick={refresh}
-                  >
-                    <span className={styles.refreshIcon} aria-hidden="true"/>
-                  </button>
-                </div>
-              </header>
+        <main className={styles.page}>
+          <section className={styles.workspace} aria-labelledby="list-title">
+            <header className={styles.heading}>
+              <div>
+                <p className={styles.kicker}>YOUR JOURNEYS</p>
+                <h1 id="list-title" ref={headingRef} tabIndex={-1}>旅行プラン一覧</h1>
+              </div>
+              <div className={styles.actions} inert={loading}>
+                <Link className={styles.createLink} href="/travel-plans/new" prefetch={false}>
+                  <span className={styles.createIcon} aria-hidden="true">+</span>
+                  新しいプランを作成
+                </Link>
+                <button
+                    className={styles.refreshButton}
+                    ref={refreshRef}
+                    type="button"
+                    aria-label={refreshLabel}
+                    title={refreshLabel}
+                    disabled={loading}
+                    onClick={refresh}
+                >
+                  <span className={styles.refreshIcon} aria-hidden="true"/>
+                </button>
+              </div>
+            </header>
 
+            <TravelPlanLoadingRegion isPending={loading}>
               {failed && (
                   <div className={styles.error} role="alert">
                     <span>旅行プランの読み込みに失敗しました。右上の更新ボタンから再試行できます。</span>
@@ -152,7 +175,8 @@ export function PlanList({
               )}
 
               {plans.length > 0 && (
-                  <ul className={styles.cards}
+                  <ul
+                      className={styles.cards}
                       aria-label="旅行プラン"
                       role="list"
                   >
@@ -167,37 +191,9 @@ export function PlanList({
                     )}
                   </ul>
               )}
-            </section>
-          </main>
-
-          <ToastContainer
-              containerId={notificationId}
-              aria-label="エラー通知"
-              className={styles.toastContainer}
-              toastClassName={styles.toast}
-              role="alert"
-              position="top-right"
-              autoClose={false}
-              newestOnTop
-              closeOnClick
-              draggable={false}
-              hideProgressBar
-              closeButton={(props) => (
-                  <NoticeClose {...props}
-                               restoreFocus={
-                                 () =>
-                                     refreshRef.current?.focus({ preventScroll: true })
-                               }
-                  />
-              )}
-          />
-        </div>
-
-        {loading
-            && <PlanListLoading
-                dialogRef={dialogRef}
-                labelId={loadingLabelId}
-            />}
+            </TravelPlanLoadingRegion>
+          </section>
+        </main>
       </div>
   )
 }

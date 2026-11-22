@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type Id, ToastContainer, toast } from 'react-toastify'
 import type { QueryExecution } from '@/query/QueryExecution'
 import { useQueryExecution } from '@/query/useQueryExecution'
@@ -9,6 +9,7 @@ import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
+import { TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
 import type { TravelPlanSummary } from './TravelPlanSummary'
 import { useTravelPlanListUseCase } from './useTravelPlanListUseCase'
 
@@ -47,24 +48,17 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
   const headingId = useId()
   const notificationId = useId()
 
-  const attachRetryButton = useCallback((button: HTMLButtonElement | null) => {
-    if (button === null) {
+  useLayoutEffect(() => {
+    if (isPending || !restoreFocus.current) {
       return
     }
 
-    retryRef.current = button
-    return () => {
-      // DOM から外れる前に、消える再試行ボタンがフォーカスされているかを確認する。
-      restoreFocus.current = document.activeElement === button
-      retryRef.current = null
-    }
-  }, [])
-
-  useLayoutEffect(() => {
-    if (isSuccess && restoreFocus.current && document.activeElement === document.body) {
-      headingRef.current?.focus()
-    }
     restoreFocus.current = false
+    // 読込中にナビゲーションなどへ移したフォーカスは維持する。
+    if (document.activeElement === document.body) {
+      const focusTarget = isSuccess ? headingRef.current : retryRef.current
+      focusTarget?.focus()
+    }
   }, [isPending, isSuccess])
 
   useEffect(() => {
@@ -82,8 +76,9 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
   }, [failureId, notificationId])
 
   function retry() {
-    if (isError) {
-      refresh?.()
+    const hadFocus = document.activeElement === retryRef.current
+    if (isError && refresh?.()) {
+      restoreFocus.current = hadFocus
     }
   }
 
@@ -94,10 +89,7 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
       : []
 
   let status = ''
-  if (isPending) {
-    status = '旅行プランを読み込み中…'
-  }
-  else if (noPlans) {
+  if (noPlans) {
     status = '旅行プランはまだありません。'
   }
   else if (isSuccess && plans.length === 0) {
@@ -128,7 +120,9 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
                         aria-label="通知を閉じる"
                         onClick={() => {
                           closeToast(true)
-                          const focusTarget = retryRef.current ?? allPlansRef.current
+                          // 通知を作った時点の状態ではなく、現在の操作先を確認する。
+                          const action = retryRef.current ?? allPlansRef.current
+                          const focusTarget = action?.closest('[inert]') ? headingRef.current : action
                           focusTarget?.focus()
                         }}
                     >
@@ -156,13 +150,13 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
                 )}
               </div>
 
-              <div aria-busy={isPending}>
+              <TravelPlanLoadingRegion isPending={isPending}>
                 {showRetry && (
                     <div className={styles.error}>
                       {isError && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
                       <button
                           className={styles.action}
-                          ref={attachRetryButton}
+                          ref={retryRef}
                           type="button"
                           aria-disabled={isPending}
                           onClick={retry}
@@ -186,11 +180,11 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
                       ))}
                     </ul>
                 )}
-              </div>
 
-              <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
-                すべてのプランを見る
-              </Link>
+                <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
+                  すべてのプランを見る
+                </Link>
+              </TravelPlanLoadingRegion>
             </section>
           </div>
         </main>
