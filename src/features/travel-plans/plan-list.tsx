@@ -1,19 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type CloseButtonProps, ToastContainer, toast } from 'react-toastify'
 import { MichiHeader } from '@/components/MichiHeader'
 import shellStyles from '@/components/michi-shell.module.css'
 import { PlanCard } from './PlanCard'
 import { PlanListLoading } from './plan-list-loading'
 import styles from './plan-list.module.css'
-import type { TravelPlanSummary } from './TravelPlanSummary'
-
-type ListState =
-    | { kind: 'loading'; plans: readonly TravelPlanSummary[] }
-    | { kind: 'loaded'; plans: readonly TravelPlanSummary[] }
-    | { kind: 'error' }
+import type { TravelPlanListReader } from './travelPlanListRead'
+import { useTravelPlanListRequest } from './useTravelPlanListRequest'
 
 const refreshLabel = '旅行プラン一覧を更新'
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
@@ -60,12 +56,11 @@ export function PlanList({
   loadPlans,
   currentHref,
 }: {
-  loadPlans: (signal: AbortSignal) => Promise<readonly TravelPlanSummary[]>
+  loadPlans: TravelPlanListReader
   currentHref: string
 }) {
-  const [state, setState] = useState<ListState>({ kind: 'loading', plans: [] })
+  const { state, refresh: refreshPlans } = useTravelPlanListRequest(loadPlans)
 
-  const requestRef = useRef<AbortController | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
   const restoreFocusOnSuccess = useRef(false)
@@ -73,36 +68,8 @@ export function PlanList({
   const loadingLabelId = useId()
   const notificationId = useId()
 
-  const loading = state.kind === 'loading'
-  const failed = state.kind === 'error'
-
-  const load = useCallback(() => {
-
-    const request = new AbortController()
-    requestRef.current = request
-
-    void Promise.resolve()
-        .then(() => loadPlans(request.signal))
-        .then(
-            (plans) => {
-              if (!request.signal.aborted) setState({ kind: 'loaded', plans })
-            },
-            () => {
-              if (!request.signal.aborted) setState({ kind: 'error' })
-            },
-        )
-        .finally(() => {
-          if (requestRef.current === request) requestRef.current = null
-        })
-  }, [loadPlans])
-
-  useEffect(() => {
-    load()
-    return () => {
-      requestRef.current?.abort()
-      requestRef.current = null
-    }
-  }, [load])
+  const loading = state.kind === 'loading' || state.kind === 'refreshing'
+  const failed = state.kind === 'failed'
 
   useLayoutEffect(() => {
     if (loading) {
@@ -117,7 +84,7 @@ export function PlanList({
   }, [loading, failed])
 
   useEffect(() => {
-    if (state.kind === 'error') {
+    if (state.kind === 'failed') {
       toast.error(
           errorNotice, {
             containerId: notificationId
@@ -127,24 +94,12 @@ export function PlanList({
   }, [state, notificationId])
 
   function refresh() {
-    if (requestRef.current || loading) {
-      return
+    if (!loading && refreshPlans()) {
+      restoreFocusOnSuccess.current = true
     }
-
-    restoreFocusOnSuccess.current = true
-    setState({
-      kind:  'loading',
-      plans: state.kind === 'loaded'
-                 ? state.plans
-                 : []
-    })
-
-    load()
   }
 
-  const plans = state.kind === 'error'
-      ? []
-      : state.plans
+  const plans = state.kind === 'loaded' || state.kind === 'refreshing' ? state.plans : []
 
   return (
       <div className={shellStyles.shell}>

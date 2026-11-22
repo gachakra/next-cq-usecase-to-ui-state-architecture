@@ -1,27 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type Id, ToastContainer, toast } from 'react-toastify'
 import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
-import type { TravelPlanSummary } from './TravelPlanSummary'
 import { usePlanPreviewLoader } from './usePlanPreviewLoader'
-
-type HomeJourneyState =
-    | { kind: 'unavailable' | 'loading' | 'retrying' | 'failed' }
-    | { kind: 'loaded'; plans: readonly TravelPlanSummary[]; japanDate: string }
+import { useTravelPlanListRequest } from './useTravelPlanListRequest'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
 export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | null }) {
-  const loadPlans = usePlanPreviewLoader(scenario ?? 'normal')
-  const [state, setState] = useState<HomeJourneyState>({
-    kind: scenario === null ? 'unavailable' : 'loading',
-  })
-  const requestRef = useRef<AbortController | null>(null)
+  const readPlans = usePlanPreviewLoader(scenario ?? 'normal')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
@@ -30,48 +22,25 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
   const headingId = useId()
   const notificationId = useId()
 
-  const load = useCallback(() => {
-    const request = new AbortController()
-    requestRef.current = request
-
-    void loadPlans(request.signal)
-        .then((plans) => {
-          if (!request.signal.aborted) {
-            restoreFocus.current = document.activeElement === retryRef.current
-            setState({ kind: 'loaded', plans, japanDate: japanCalendarDate(new Date()) })
-          }
-        })
-        .catch(() => {
-          if (!request.signal.aborted) {
-            setState({ kind: 'failed' })
-          }
-        })
-        .finally(() => {
-          if (requestRef.current === request) {
-            requestRef.current = null
-          }
-        })
-  }, [loadPlans])
-
-  useEffect(() => {
-    if (scenario === null) {
+  const attachRetryButton = useCallback((button: HTMLButtonElement | null) => {
+    if (button === null) {
       return
     }
-    load()
 
+    retryRef.current = button
     return () => {
-      requestRef.current?.abort()
-      requestRef.current = null
+      // DOM から外れる前に、消える再試行ボタンがフォーカスされているかを確認する。
+      restoreFocus.current = document.activeElement === button
+      retryRef.current = null
     }
-  }, [load, scenario])
+  }, [])
+  const { state, refresh } = useTravelPlanListRequest(scenario === null ? null : readPlans)
 
   useLayoutEffect(() => {
-    if (state.kind === 'loaded' && restoreFocus.current) {
-      restoreFocus.current = false
-      if (document.activeElement === document.body) {
-        headingRef.current?.focus()
-      }
+    if (state.kind === 'loaded' && restoreFocus.current && document.activeElement === document.body) {
+      headingRef.current?.focus()
     }
+    restoreFocus.current = false
   }, [state.kind])
 
   useEffect(() => {
@@ -85,22 +54,19 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
     }
 
     noticeIdRef.current = toast.error(errorNotice, { containerId: notificationId })
-  }, [state.kind, notificationId])
+  }, [state, notificationId])
 
   function retry() {
-    if (state.kind !== 'failed' || requestRef.current) {
-      return
+    if (state.kind === 'failed') {
+      refresh()
     }
-
-    setState({ kind: 'retrying' })
-    load()
   }
 
-  const loading = state.kind === 'loading' || state.kind === 'retrying'
-  const showRetry = state.kind === 'failed' || state.kind === 'retrying'
+  const loading = state.kind === 'loading' || state.kind === 'refreshing'
+  const showRetry = state.kind === 'failed' || state.kind === 'refreshing'
   const noPlans = state.kind === 'loaded' && state.plans.length === 0
   const plans = state.kind === 'loaded'
-      ? selectHomeJourneyPlans(state.plans, state.japanDate)
+      ? selectHomeJourneyPlans(state.plans, japanCalendarDate(new Date(state.completedAt)))
       : []
 
   let status = ''
@@ -172,7 +138,7 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
                       {state.kind === 'failed' && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
                       <button
                           className={styles.action}
-                          ref={retryRef}
+                          ref={attachRetryButton}
                           type="button"
                           aria-disabled={loading}
                           onClick={retry}
