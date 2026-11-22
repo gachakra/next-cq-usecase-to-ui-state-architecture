@@ -1,8 +1,6 @@
-# Travel Plan Query Execution — 設計変遷と次段階の判断
+# Travel Plan Query Execution — 設計変遷
 
-> **Status: Next refactoring proposal / 未実装（2026-11-22）**
->
-> この文書は、Next.js / Reactアプリケーションにおける実際の実装・レビューを出発点とした**設計変遷の記録**である。正式な全機能共通Architecture Specificationではない。「実装済み」と「次に採用する方針／検証事項」を区別する。新しいPRでの実装・検証後に実際のファイル構成・依存関係・残課題を更新する。
+> PR #14 の実装記録（2026-11-22）。Before は PR #13 で確定した構成、After はこの PR で実装した構成を示す。
 
 ## 1. これまでに起きたこと
 
@@ -10,7 +8,7 @@
 | --- | --- | --- |
 | [PR #11](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/11) | Home「旅のつづき」とPlan Listに、それぞれ取得・中断・State更新を伴うClient-side UIが存在。取得元は共有していても非同期Request管理が重複していた | 既存実装。Merge Commit [`e6ff6a7`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/e6ff6a7280a97c0226a1e0a407fe6c6865ec87de) |
 | [PR #13](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/13) | React非依存の `travelPlanListRead` と、`createTravelPlanListRequest` / `useTravelPlanListRequest` に取得の管理を分離。HomeとListの二重Stateを解消 | **実装・レビュー済み／Merge済み**。HEAD `9723925`、Merge Commit [`e4dbc9d`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/e4dbc9dab1a082053cc902bf5b74730c3f72740d) |
-| 本PR | 「一覧取得」というUseCaseをClassと依存構成で明示し、非同期取得Stateと遷移の所有者を `QueryExecution` にまとめる。同時にHomeとListのLoading UXの不整合を解消 | **次の実装／未完了** |
+| 本PR | 「一覧取得」というUseCaseをClassと依存構成で明示し、非同期取得Stateと遷移の所有者を `QueryExecution` にまとめる。同時にHomeとListのLoading UXの不整合を解消 | **実装・検証済み** |
 
 PR #13の方式は、二画面に分散した非同期処理を小さく整理する有効な第一段階だった。今回の変更理由は、その成果を否定することではなく、次の残課題が具体的になったためである。
 
@@ -58,85 +56,98 @@ flowchart TB
 - HomeのRetry、JST基準での選別・最大3件、Plan ListのRefreshとOverlay、両画面のToast・Focusは画面の責務。
 - Preview取得側はHTTPとScenario、`completedAttempts`を管理。HTTP成功とHTTP Errorは計数するが、AbortやNetwork Failureでは計数しない。
 
-## 3. After候補: 明示的UseCaseと汎用QueryExecution
+## 3. After — PR #14 の実装
 
-**以下は次の実装方針を表す候補図で、現時点の実装済みコードではない。** 実装後は実際の依存方向・ファイル名で書き換える。
+実線は UI の描画・組み立て・契約の参照、破線は受け渡されたインスタンスを通る実行時の呼び出しを示す。
 
 ```mermaid
 flowchart TB
-  subgraph UI[UI / Presentation]
-    Home2[HomeJourney]
-    Preview2[PlanListPreview]
-    List2[PlanList]
-    SharedLoading[Shared Loading UI]
+  subgraph Routes["Next.js のルート"]
+    HomePage["HomePage"]
+    TravelPlansPage["TravelPlansPage"]
   end
-  subgraph Composition[Application operation composition]
-    DI[useTravelPlanListUseCase]
-    Class[TravelPlanListUseCase - private class]
-    DataSource[Preview data access - naming TBD]
+  subgraph UI["画面"]
+    Header["MichiHeader"]
+    Home["HomeJourney"]
+    HomePreview["HomeJourneyPreview"]
+    HomeContent["HomeJourneyContent"]
+    ListPreview["PlanListPreview"]
+    List["PlanList"]
+    Loading["TravelPlanLoadingRegion"]
   end
-  subgraph Execution[React Query Execution]
-    Hook2[useQueryExecution]
-    Contract[QueryExecution of Data]
+  subgraph Composition["UseCase と Preview 取得元"]
+    Compose["useTravelPlanListUseCase"]
+    UseCase["TravelPlanListUseCase（非公開 Class）"]
+    PreviewSource["createPlanListPreviewDataSource"]
+    PreviewRead["Preview の取得関数（Scenario と Attempt を保持）"]
+    Endpoint["GET /api/dev/travel-plans"]
   end
-  Endpoint2[Development HTTP endpoint]
-  Home2 --> DI
-  Preview2 --> DI
-  Preview2 -->|passes UseCase| List2
-  Home2 --> Hook2
-  List2 --> Hook2
-  DI -->|constructs and injects dependency| Class
-  DI --> DataSource
-  Hook2 -->|exposes state and operations| Contract
-  Home2 -->|renders by isPending| SharedLoading
-  List2 -->|renders by isPending| SharedLoading
-  Hook2 -.->|execute with optional signal| Class
-  Class -.->|reads from| DataSource
-  DataSource --> Endpoint2
+  subgraph Execution["画面単位の取得管理"]
+    Hook["useQueryExecution"]
+    Result["QueryExecution&lt;Data&gt; 契約"]
+  end
+
+  HomePage --> Header
+  HomePage --> Home
+  Home -->|開発 Preview| HomePreview
+  Home -->|本番の利用不可表示| HomeContent
+  HomePreview -->|取得状態を渡す| HomeContent
+  TravelPlansPage -->|開発 Guard と Scenario 検証| ListPreview
+  ListPreview -->|UseCase と currentHref を渡す| List
+  List --> Header
+  HomePreview --> Compose
+  ListPreview --> Compose
+  Compose --> UseCase
+  Compose --> PreviewSource
+  HomePreview --> Hook
+  List --> Hook
+  Hook --> Result
+  HomeContent -->|isPending| Loading
+  List -->|isPending| Loading
+  Hook -.->|execute と Signal| UseCase
+  PreviewSource -->|生成| PreviewRead
+  UseCase -.->|取得と Signal| PreviewRead
+  PreviewRead -->|HTTP と Attempt| Endpoint
 ```
 
-この図の `SharedLoading` は**UI表示の再利用**であり、同一のQueryExecution instanceを両画面が共有することやGlobal Cacheを意味しない。 `useQueryExecution` はReact Hooksを利用する境界で、UseCase ClassとData AccessはReact非依存の操作として扱う。
+両画面で同じ Hook と Loading コンポーネントを使う。UseCase、取得状態、Attempt は各画面の寿命に従う。
 
-### Application Operation
+### UseCase と QueryExecution
 
-- `useTravelPlanListUseCase.ts`にModule top-levelの非公開 `TravelPlanListUseCase` Classと、依存を構成する公開 `useTravelPlanListUseCase()` を置く。ClassをHookの内側に定義しない。
-- 今回は固有Query Inputを持たないので `execute(options?: QueryInvocationOptions)` を最小の契約とする。`QueryInvocationOptions` は `{ readonly signal?: AbortSignal }`。
-- `AbortSignal`はInvocation固有の任意情報。UIからUseCase、Preview Data Access、`fetch`へ伝達する。Signalが実際のRequest中断やServer処理取消を必ず保証するわけではない。
-- Scenario／AttemptはPreview Data Accessが管理し、Application Operationや汎用Executionへ漏らさない。Hookの依存IdentityとScenario切替で不必要に再取得・Attempt初期化しないことを確認する。
+- `useTravelPlanListUseCase` は、モジュール内の非公開 Class と Preview 取得元を組み立てる。構成を React の State に保持し、同じ Scenario の再描画では取得元と試行回数を再利用する。Scenario が変わると構成を入れ替える。UseCase の `execute(options?)` は React や画面操作に依存せず、指定された Signal を Preview の `fetch` まで渡す。
+- `useQueryExecution` は画面ごとに 1 インスタンス作られ、取得結果と進行中のリクエストを所有する。初回は Pending で、再取得中は直前の Data または Error を保持しながら Success/Error フラグを下げる。成功したら今回の Data と完了時刻を保存し、失敗したら Data と時刻を消す。同じ Error はそのまま返し、Error 以外の例外は `cause` を持つ Error に包む。
+- `completedAt` は Data に対応する時刻で、Home が JST の基準日を決めるために使う。`failureId` は受理した失敗ごとの読み取り専用の Symbol で、Home と Plan List がコミット後の Toast を発行するために使う。Home は表示中の通知を重複させず、Plan List は失敗ごとに通知を追加する。
+- Cleanup は進行中のリクエストを中断する。Scope とリクエストの識別子を確認し、通信が Signal を無視しても古い結果を画面に反映しない。Strict Mode の最初の setup が通信前に取り消された場合は、その setup から取得を開始しない。サーバー側の処理まで止まるかどうかは取得先に依存する。
+- Preview 取得元は、HTTP エラーと JSON 取得成功を Attempt に数える。中断、通信失敗、JSON 解析失敗では進めない。Home の本番利用可否と Plan List／API の開発限定 Guard は画面・ルートの責務に残す。
 
-### QueryExecution
+### 比較した代替案
 
-- `QueryExecution<Data>`の公開する**基本State**: `data`、`error`、`isPending`、`isSuccess`、`isError`。基本操作: `refresh(): boolean`（進行中の重複取得を開始しない）。 `status` / `execute` / `clear` / 公開`abort`は今回は増やさない。
-- 状態更新・遷移の**所有者は`useQueryExecution()`**とする。内部は単一Lifecycle状態から3つの判定Flagを導出する。取得Stateを画面側にコピーしない。
-- 初回はPending。再取得を開始しても以前のData/Errorを消さない。成功時はDataを更新しErrorを消す。失敗時はDataを`undefined`、Errorを今回のFailureに更新する。Pending中はSuccess/ErrorのFlagをfalseとする。
-- 初回とRefreshを**別の公開Statusに分けない**。必要なLoading表現はPendingと利用可能Data等からUIが決定する。`unavailable`はPreview利用可否のUI判断であり、汎用ExecutionのStateに入れない。
-- HomeのJST選別には**成功した取得結果に対応する完了時刻**が必要。必要ならread-onlyな`completedAt` metadataを最小限公開し、Dataとの整合を確認する。
-- 1つの失敗状態Flagでは同じErrorでの連続したFailureを個別通知できないことがある。**各完了に応じたUI Reactionを失わない最小手段**を具体的に検証する。公開Contractの追加が必要なら、Call Siteと代替案を示す。
-- Abort・古いCompletion・Unmount・Strict Mode・同期例外・依存変更を、現行PR #13で検証した契約と照合する。独自Cache、汎用Query Engine、未要求のRepositoryを先行追加しない。
+| 案 | 判断 |
+| --- | --- |
+| PR #13 の専用関数と Request 管理を維持 | 2 画面で再利用できる小さな起点だった。今回は UseCase の呼び出し契約を明示し、状態の生成・遷移と Lifecycle を一箇所で追える構成にした。 |
+| `useMemo` で UseCase と Preview を生成 | Scenario が同じ間の再計算を省けるが、キャッシュはインスタンスの寿命を保証しない。Attempt と同じ寿命を持つ構成には State を使う。 |
+| Toast を `isError` と `error` だけで監視 | 同一 Error の連続失敗で Pending の描画がバッチ処理により省略された場合、監視する値が変わらない。失敗単位の `failureId` を既存 Snapshot に含める。 |
+| Suspense／サーバー初回取得／キャッシュの導入 | この Preview の手動再取得、表示中 Data の保持、画面単位の Attempt と明示的な中断には、引き続きクライアントでの実行管理が必要。現在の取得契約を満たすための追加基盤は不要。 |
 
-## 4. 同じPRの別段階: Loading UXの統一
+## 4. Loading と Header
 
-このUI変更はExecutionの責務ではない。共有Queryの `isPending` をUIで消費し、画面の表示・操作だけを統一する。
+Home の初回取得・Retry と Plan List の初回取得・Refresh では、`TravelPlanLoadingRegion` が同じ Spinner・Overlay・文言を表示する。タイトルを読める位置に保ち、取得対象のリンクやボタンを `inert` にする。Plan List の更新中はカードを領域内に保持する。Loading の `role="status"` は `aria-busy` の領域と `inert` の外に置き、通常の Tab 移動とページスクロールを利用できるようにした。
 
-| 観点 | PR #13現在 | 次のUX要件 |
+Header はルートごとの描画を維持した。Home は `HomePage`、Plan List は `PlanList` が担当し、どちらも Loading 領域の外にある。Plan List のサーバールートは開発環境と Scenario を検証して `currentHref` を渡す。共有 Layout では画面の `searchParams` が渡らず、同じ挙動を得るにはクライアントで URL を読むか、ルートから値を運ぶ仕組みが必要になる。既存の描画位置で Header を操作可能にできる案を採用した。 [Next.js の Layout とクエリパラメータ](https://nextjs.org/docs/app/api-reference/file-conventions/layout#query-params)
+
+Retry・Refresh を起点に失われたフォーカスは画面側で復帰させる。取得中に Header などへ移したフォーカスは維持する。前回の Toast は取得中も残り、Header を覆わない位置に置かれる。表示と操作の変更は各画面の UI Reference に記録した。 [Home](../ui-reference/home-journey/behavior.md) [Plan List](../ui-reference/plan-list/behavior.md)
+
+## 5. 検証と未決事項
+
+| 段階 | 実装コミット | 検証 |
 | --- | --- | --- |
-| Home | 対象セクション内のLoading文言、Overlayなし | Plan Listと共通のSpinner / Overlay / 文言 |
-| Plan List | 全画面Overlay、`aria-modal`、Headerも`inert`対象 | 対象コンテンツを操作不可にし、Header Navigationは原則維持 |
-| 共通Header | 各画面の描画責務を含む | 共有Layoutへの配置を候補として評価（先に決め打ちしない） |
+| A1 — UseCase | [`b5799f0`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/b5799f0b990ae58f452a933dc979ca30bfcc1269) | Lint・型検査・テスト 17 件・本番 Build、Chrome の既存回帰 8 ケース。任意の Signal の伝達、HTTP 結果と Preview の Attempt 計数。 |
+| A2 — QueryExecution | [`b8869b0`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/b8869b0d0477fb5d29869a881969cde358611746) | Lint・型検査・テスト 17 件・本番 Build、Chrome の既存回帰 8 ケース。React DOM の回帰テストで Strict Mode、Data/Error の保持、同一 Error の連続失敗、Query 切替後とアンマウント後の旧結果の抑止。 |
+| B — Loading | [`cc2fb21`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/cc2fb21dfc6a6e155c0898a1df0a81b4b9831bce) | Lint・型検査・テスト 17 件・本番 Build。Chrome で 320・390・1440 px の Loading、Header 操作と遷移時の中断、JST の日付をまたぐ取得、カード保持、連続通知、Retry／Refresh と通知のフォーカスを確認。 |
 
-- Headerを利用可能にするなら、現行の画面全体の`inert`と`role="dialog" aria-modal="true"`をそのまま複製しない。Keyboard、Focus、Scroll、`aria-busy`、`role="status"`を再評価する。
-- Home固有のRetry / Empty / Error、Plan Listの既存Card保持・失敗時消去、Preview Guard、Toast、Focus、Navigationは維持する。
-- 旧UI Referenceの「Homeに全画面Overlayを表示しない」という記述と、新要件を混同しない。確定したUXに従って参照文書を更新する。
-- 実装・Reviewでは**Application / Executionの整理**と**Loading / HeaderのUI変更**を意味のある別Commitにする。
+Chrome のアクセシビリティツリーで Loading の status、Header リンク、見出しが公開され、操作対象が `inert` の間はツリーから除外されることを確認した。スクロール、モーション軽減、フォーカスは実ブラウザで検証した。ネイティブのスクリーンリーダーによる読み上げは未検証。本番ビルドを Chrome で起動し、Home の利用不可表示と Preview ページ・API の 404 を確認した。
 
-## 5. 検証、未決事項、記録の更新
+未決事項は本番のデータ取得元と HTTP 契約、キャッシュ・再検証の要否、クライアントの中断を取得先がどう扱うかである。Preview の Fixture と HTTP 応答は開発時の検証契約として扱う。
 
-**既定の受入条件**: UseCaseのReact非依存Test、State Transition、重複Refresh、Failure連続通知、Abort後の旧Success / Failureの抑止、Strict ModeのEffect lifecycle、Preview Attempt計数、HomeのJST選別・Focus、Plan ListのData保持・Overlay・Focus、本番Preview Guard、Lint / Typecheck / Tests / Build、必要なBrowser/Accessibility回帰。
-
-**実装時に具体化する点**: CompletionをUIへ通知する最小機構、成功時刻とDataの整合、UseCase／Preview取得元のinstance identityと寿命、共有Headerの配置。これらは無条件に汎用Frameworkを拡張する理由とはしない。
-
-**設計履歴の更新方法**: このDocumentに実際の決定とテスト済み結果を追加し、After候補図を実装した依存図へ差し替える。履歴としてのBeforeは保持する。議論全文を貼らず、採用理由・不採用案・未決事項と元PR/Commitへのリンクを残す。
-
-- [PR #13の設計比較・後続候補](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/13#issuecomment-7064167781)
-- [PR #13のScope訂正と次段階への引継ぎ](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/13#issuecomment-7080131192)
-- [Loading UXに関する製品要件の更新](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/13#issuecomment-7062290386)
+- [PR #13 の設計比較・後続候補](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/13#issuecomment-7064167781)
+- [PR #14 の実装・受入条件](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14#issuecomment-7080291419)
