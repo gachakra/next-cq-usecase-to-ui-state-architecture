@@ -1,14 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import type { QueryOperation } from '@/query/QueryExecution'
 import type { QueryInvocationOptions } from '@/query/QueryInvocationOptions'
 import { createPlanListPreviewDataSource } from './createPlanListPreviewDataSource'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
 import type { TravelPlanSummary } from './TravelPlanSummary'
 
-export interface TravelPlanListQuery {
-  execute(options?: QueryInvocationOptions): Promise<readonly TravelPlanSummary[]>
-}
+export type TravelPlanListQuery = QueryOperation<readonly TravelPlanSummary[]>
 
 type ReadTravelPlans = (signal?: AbortSignal) => Promise<readonly TravelPlanSummary[]>
 

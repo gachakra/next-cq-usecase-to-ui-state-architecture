@@ -3,22 +3,47 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type Id, ToastContainer, toast } from 'react-toastify'
+import type { QueryExecution } from '@/query/QueryExecution'
+import { useQueryExecution } from '@/query/useQueryExecution'
 import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
 import type { PlanListPreviewScenario } from './planListPreviewScenario'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
-import { useTravelPlanListRequest } from './useTravelPlanListRequest'
+import type { TravelPlanSummary } from './TravelPlanSummary'
 import { useTravelPlanListUseCase } from './useTravelPlanListUseCase'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
 export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | null }) {
-  const useCase = useTravelPlanListUseCase(scenario ?? 'normal')
+  return scenario === null
+      ? <HomeJourneyContent/>
+      : <HomeJourneyPreview scenario={scenario}/>
+}
+
+function HomeJourneyPreview({ scenario }: { scenario: PlanListPreviewScenario }) {
+  const useCase = useTravelPlanListUseCase(scenario)
+  const execution = useQueryExecution(useCase)
+  return <HomeJourneyContent execution={execution}/>
+}
+
+function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly TravelPlanSummary[]> }) {
+  const {
+    data,
+    error,
+    isPending = false,
+    isSuccess = false,
+    isError = false,
+    completedAt,
+    failureId,
+    refresh,
+  } = execution ?? {}
+
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
   const restoreFocus = useRef(false)
   const noticeIdRef = useRef<Id | null>(null)
+  const notifiedFailure = useRef<symbol | undefined>(undefined)
   const headingId = useId()
   const notificationId = useId()
 
@@ -34,58 +59,57 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
       retryRef.current = null
     }
   }, [])
-  const { state, refresh } = useTravelPlanListRequest(scenario === null ? null : useCase)
 
   useLayoutEffect(() => {
-    if (state.kind === 'loaded' && restoreFocus.current && document.activeElement === document.body) {
+    if (isSuccess && restoreFocus.current && document.activeElement === document.body) {
       headingRef.current?.focus()
     }
     restoreFocus.current = false
-  }, [state.kind])
+  }, [isPending, isSuccess])
 
   useEffect(() => {
-    if (state.kind !== 'failed') {
+    if (failureId === undefined || notifiedFailure.current === failureId) {
       return
     }
 
+    notifiedFailure.current = failureId
     const noticeId = noticeIdRef.current
     if (noticeId !== null && toast.isActive(noticeId, notificationId)) {
       return
     }
 
     noticeIdRef.current = toast.error(errorNotice, { containerId: notificationId })
-  }, [state, notificationId])
+  }, [failureId, notificationId])
 
   function retry() {
-    if (state.kind === 'failed') {
-      refresh()
+    if (isError) {
+      refresh?.()
     }
   }
 
-  const loading = state.kind === 'loading' || state.kind === 'refreshing'
-  const showRetry = state.kind === 'failed' || state.kind === 'refreshing'
-  const noPlans = state.kind === 'loaded' && state.plans.length === 0
-  const plans = state.kind === 'loaded'
-      ? selectHomeJourneyPlans(state.plans, japanCalendarDate(new Date(state.completedAt)))
+  const showRetry = error !== undefined
+  const noPlans = isSuccess && data?.length === 0
+  const plans = isSuccess && data !== undefined && completedAt !== undefined
+      ? selectHomeJourneyPlans(data, japanCalendarDate(new Date(completedAt)))
       : []
 
   let status = ''
-  if (loading) {
+  if (isPending) {
     status = '旅行プランを読み込み中…'
   }
   else if (noPlans) {
     status = '旅行プランはまだありません。'
   }
-  else if (state.kind === 'loaded' && plans.length === 0) {
+  else if (isSuccess && plans.length === 0) {
     status = '旅行中またはこれから出発する旅行プランはありません。'
   }
-  else if (state.kind === 'unavailable') {
+  else if (execution === undefined) {
     status = '旅行プランは現在利用できません。'
   }
 
   return (
       <>
-        {scenario !== null && (
+        {execution !== undefined && (
             <ToastContainer
                 containerId={notificationId}
                 aria-label="エラー通知"
@@ -132,15 +156,15 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
                 )}
               </div>
 
-              <div aria-busy={loading}>
+              <div aria-busy={isPending}>
                 {showRetry && (
                     <div className={styles.error}>
-                      {state.kind === 'failed' && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
+                      {isError && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
                       <button
                           className={styles.action}
                           ref={attachRetryButton}
                           type="button"
-                          aria-disabled={loading}
+                          aria-disabled={isPending}
                           onClick={retry}
                       >
                         再試行

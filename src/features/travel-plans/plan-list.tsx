@@ -5,10 +5,10 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type CloseButtonProps, ToastContainer, toast } from 'react-toastify'
 import { MichiHeader } from '@/components/MichiHeader'
 import shellStyles from '@/components/michi-shell.module.css'
+import { useQueryExecution } from '@/query/useQueryExecution'
 import { PlanCard } from './PlanCard'
 import { PlanListLoading } from './plan-list-loading'
 import styles from './plan-list.module.css'
-import { useTravelPlanListRequest } from './useTravelPlanListRequest'
 import type { TravelPlanListQuery } from './useTravelPlanListUseCase'
 
 const refreshLabel = '旅行プラン一覧を更新'
@@ -59,17 +59,22 @@ export function PlanList({
   useCase: TravelPlanListQuery
   currentHref: string
 }) {
-  const { state, refresh: refreshPlans } = useTravelPlanListRequest(useCase)
+  const {
+    data,
+    isPending: loading,
+    isSuccess,
+    isError:   failed,
+    failureId,
+    refresh:   refreshPlans,
+  } = useQueryExecution(useCase)
 
   const dialogRef = useRef<HTMLDivElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
   const restoreFocusOnSuccess = useRef(false)
+  const notifiedFailure = useRef<symbol | undefined>(undefined)
 
   const loadingLabelId = useId()
   const notificationId = useId()
-
-  const loading = state.kind === 'loading' || state.kind === 'refreshing'
-  const failed = state.kind === 'failed'
 
   useLayoutEffect(() => {
     if (loading) {
@@ -84,22 +89,21 @@ export function PlanList({
   }, [loading, failed])
 
   useEffect(() => {
-    if (state.kind === 'failed') {
-      toast.error(
-          errorNotice, {
-            containerId: notificationId
-          }
-      )
+    if (failureId === undefined || notifiedFailure.current === failureId) {
+      return
     }
-  }, [state, notificationId])
+
+    notifiedFailure.current = failureId
+    toast.error(errorNotice, { containerId: notificationId })
+  }, [failureId, notificationId])
 
   function refresh() {
-    if (!loading && refreshPlans()) {
+    if (refreshPlans()) {
       restoreFocusOnSuccess.current = true
     }
   }
 
-  const plans = state.kind === 'loaded' || state.kind === 'refreshing' ? state.plans : []
+  const plans = data ?? []
 
   return (
       <div className={shellStyles.shell}>
@@ -143,7 +147,7 @@ export function PlanList({
                   </div>
               )}
 
-              {state.kind === 'loaded' && plans.length === 0 && (
+              {isSuccess && plans.length === 0 && (
                   <p className={styles.empty}>旅行プランはまだありません。最初の旅を作成してください。</p>
               )}
 
