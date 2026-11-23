@@ -30,6 +30,35 @@ test('通常のページと Composition は HTTP Repository を使用し、テ�
       || file.includes('/testing/')), false)
 })
 
+test('Proxy からはルーティング用の情報だけを参照する', () => {
+  const { files, packages } = importGraph(['proxy.ts'])
+
+  assert.deepEqual([...files].sort(), ['app/(test-pages)/travelPlanTestRoutes.ts', 'proxy.ts'])
+  assert.deepEqual([...packages], ['next/server'])
+})
+
+test('テストページは Fake を使い、通常データのサーバー Fixture を参照せずに既存 UI を再利用する', () => {
+  const { files } = importGraph([
+    'app/(test-pages)/%5F_test/home/page.tsx',
+    'app/(test-pages)/%5F_test/travel-plans/page.tsx',
+  ])
+
+  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/testing/TravelPlanFakeRepository.ts`))
+  assert.ok(files.has(`${travelPlanSource}/presentation/HomeJourney.tsx`))
+  assert.ok(files.has(`${travelPlanSource}/presentation/PlanList.tsx`))
+  assert.ok(files.has('query/useQueryExecution.ts'))
+  assert.equal([...files].some((file) => file.startsWith('server/')
+      || file.endsWith('/TravelPlanHttpRepository.ts')), false)
+})
+
+test('通常 API はサーバー専用 Fixture を使用し、Context の一覧モデルに依存しない', () => {
+  const { files, packages } = importGraph(['app/(endpoints)/api/travel-plans/route.ts'])
+
+  assert.ok(files.has('server/fixtures/travel-plans/travelPlanFixtures.ts'))
+  assert.ok(packages.has('server-only'))
+  assert.equal([...files].some((file) => file.startsWith(`${travelPlanSource}/`)), false)
+})
+
 function importGraph(entries) {
   const files = new Set()
   const packages = new Set()
