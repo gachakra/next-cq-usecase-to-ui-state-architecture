@@ -19,7 +19,7 @@ function NoticeClose({ closeToast, restoreFocus }:
 
   const closeRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
+  useEffect(function revealAndFocusNoticeClose() {
     const closeButton = closeRef.current
     const stack = closeButton?.closest(`.${styles.toastContainer}`)
 
@@ -77,7 +77,7 @@ export function PlanList({
 
   const notificationId = useId()
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function restoreFocusAfterRefresh() {
     if (loading || !restoreFocusOnSuccess.current) {
       return
     }
@@ -88,7 +88,7 @@ export function PlanList({
     }
   }, [loading, isSuccess])
 
-  useEffect(() => {
+  useEffect(function notifyPlanListQueryFailure() {
     if (failureId === undefined || notifiedFailure.current === failureId) {
       return
     }

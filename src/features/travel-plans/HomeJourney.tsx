@@ -33,7 +33,7 @@ export function HomeJourney({ execution }: { execution?: QueryExecution<readonly
   const headingId = useId()
   const notificationId = useId()
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function restoreFocusAfterRetry() {
     if (isPending || !restoreFocus.current) {
       return
     }
@@ -46,7 +46,7 @@ export function HomeJourney({ execution }: { execution?: QueryExecution<readonly
     }
   }, [isPending, isSuccess])
 
-  useEffect(() => {
+  useEffect(function notifyHomeQueryFailure() {
     if (failureId === undefined || notifiedFailure.current === failureId) {
       return
     }
