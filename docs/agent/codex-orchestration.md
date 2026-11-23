@@ -67,7 +67,17 @@ For implementation work, the Coordinator determines a bounded increment, identif
 
 Small tasks do not require every specialist. A request that explicitly delegates implementation through publication and review in one task may authorize that full sequence **only within the stated task/PR/operations**, using the repository's established publication paths. A generic request to consult or to implement locally is not automatic permission to push. No delegation silently authorizes another PR, different task, secret access, elevated sandbox privileges, PR approval or merge.
 
-**Do not automatically convert Draft PRs to Ready.** Follow the user's explicit PR lifecycle direction and the operation actually supported by this repository. In particular, a task specifying that a PR stay Draft takes precedence; reporting a reviewable result does not itself authorize a lifecycle mutation.
+### Automatic Ready for review at the first reviewable deliverable
+
+For ordinary development tasks, **once the first reviewable deliverable (implementation, documentation, configuration, or concrete design proposal) is published to the associated PR and the Coordinator judges that a Reviewer can meaningfully evaluate it, the Coordinator must convert the Draft PR to Ready for review without requesting another user approval**. A published design/document proposal can be Ready before implementation. Unresolved questions alone do not require Draft. Draft remains appropriate for preliminary discussion while no concrete reviewable proposal exists. **Ready means initial review can begin**, not that findings, final review, or merge decisions are finished.
+
+- Verify the task-associated PR, branch, and exact HEAD SHA; the published reviewable deliverable; checks performed and not performed for this scope; and the purpose, review questions and unresolved issues conveyed by the PR. Application tests/builds are not universal Ready prerequisites for document/design-only PRs.
+- The Coordinator owns the lifecycle decision, not Reviewer/Designer. Use the task-authorized Developer Bot `ready-for-review` operation via `scripts/cdx-develop-pr.sh` and `.github/workflows/cdx-develop.yml`. Preserve the workflow's identity, permission, task association and expected PR head ref/SHA guards. Do not bypass a failed operation with another identity.
+- Keep Draft and report why when there is no reviewable result yet, a serious missing prerequisite or external decision actually blocks review, or the user explicitly instructs Draft retention. Unresolved topics meant to be judged in review are not Draft blockers. Disclose unavailable validation instead of inventing successful checks.
+- After Ready, retain Ready through normal review feedback, fixes, re-review and discussion. Consider `convert-to-draft` only when significant changes or missing prerequisites mean the PR ceases to be meaningfully reviewable; explain the reason.
+- Ready is not new authority to commit/push or a substitute for explicit task/PR publication authorization. **Never automatically APPROVE or merge.** In the final user report state the actual Ready transition result and its target HEAD SHA.
+
+Consultation-only work remains read-only and never triggers PR lifecycle operations. Explicit user instructions to keep a PR Draft take precedence. A workflow failure or ref/SHA mismatch must be reported rather than treated as a successful transition.
 
 ## Reviewer isolation and validation environment
 
