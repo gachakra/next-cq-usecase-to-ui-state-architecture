@@ -89,6 +89,7 @@ flowchart TB
     Hook["useQueryExecution"]
     Result["QueryExecution&lt;Data&gt;"]
     Loading["TravelPlanLoadingRegion"]
+    Indicator["TravelPlanLoadingIndicator"]
   end
 
   HomePage --> Header
@@ -112,6 +113,7 @@ flowchart TB
   Hook --> Result
   Home -->|isPending| Loading
   List -->|isPending| Loading
+  Loading --> Indicator
   Hook -.->|execute と Signal| UseCase
   UseCase -.->|list と Signal| Adapter
   Adapter -->|HTTP と Attempt| Endpoint
@@ -143,11 +145,23 @@ flowchart TB
 
 ## 4. Loading と Header
 
-Home の初回取得・Retry と Plan List の初回取得・Refresh では、`TravelPlanLoadingRegion` が同じ Spinner・Overlay・文言を表示する。タイトルを読める位置に保ち、取得対象のリンクやボタンを `inert` にする。Plan List の更新中はカードを領域内に保持する。Loading の `role="status"` は `aria-busy` の領域と `inert` の外に置き、通常の Tab 移動とページスクロールを利用できるようにした。
+Home の初回取得・Retry と Plan List の初回取得・Refresh では、共通 Overlay が見えている Header の下端から Viewport 下端まで、左右の余白を含めて覆う。Header が画面外までスクロールしたときは Viewport 上端を基準とする。見出しはフォーカス先として残し、取得対象のリンクやボタンを `inert` にする。Plan List の更新中はカードを保持し、Header の Tab 移動とページスクロールも利用できる。Loading の `role="status"` は `aria-busy` と `inert` の外に置く。
+
+全幅モードは DOM 上で Header の直後に置く。SSR ではシェルの残りの領域を覆い、Hydration 後は実際の Header 下端と表示中の Viewport を計測して、折り返しやスクロールに追従する。
+
+Spinner と文言は表示されている Overlay の中心より少し下に置く。Local の契約ではベールを対象領域に限定し、Indicator の位置もその領域の見えている範囲を基準とする。Home と Plan List は全幅モードを使用する。
+
+### Spinner の Reduced Motion
+
+修正前の固定 SHA `c9192cb` では Chrome の SSR と Hydration 後で CSS Modules のセレクタが一致し、styled-components の回転と Reduced Motion の明滅がそれぞれ動作した。報告された完全な無明滅はこの環境では再現しなかった。実測では、回転を外すと `transform` でできていた円の配置基準が内側の `spinnerBlock` から外枠へ移り、円の直径が 55 px から 110 px になった。
+
+共通 `TravelPlanLoadingIndicator` は円の配置基準を CSS で明示する。通常は輪を回転させ、Reduced Motion では同じ形状のまま不透明度だけを変える。読み込み文言はどちらのモードでも表示する。
+
+### Navigation と Focus
 
 Header はルートごとの描画を維持した。Home は `HomePage`、Plan List は `PlanList` が担当し、どちらも Loading 領域の外にある。Plan List のサーバールートは開発環境と Scenario を検証して `currentHref` を渡す。共有 Layout では画面の `searchParams` が渡らず、同じ挙動を得るにはクライアントで URL を読むか、ルートから値を運ぶ仕組みが必要になる。既存の描画位置で Header を操作可能にできる案を採用した。 [Next.js の Layout とクエリパラメータ](https://nextjs.org/docs/app/api-reference/file-conventions/layout#query-params)
 
-Retry・Refresh を起点に失われたフォーカスは画面側で復帰させる。取得中に Header などへ移したフォーカスは維持する。前回の Toast は取得中も残り、Header を覆わない位置に置かれる。表示と操作の変更は各画面の UI Reference に記録した。 [Home](../ui-reference/home-journey/behavior.md) [Plan List](../ui-reference/plan-list/behavior.md)
+Retry・Refresh を起点に失われたフォーカスは画面側で復帰させる。取得中に Header などへ移したフォーカスは維持する。前回の Toast は Header 直下の通常フローに残し、ベールの上で操作できるようにする。表示と操作の変更は各画面の UI Reference に記録した。 [Home](../ui-reference/home-journey/behavior.md) [Plan List](../ui-reference/plan-list/behavior.md)
 
 Plan List の通知はすべての画面幅で Header の直下に右寄せで置く。フォーカスに応じて固定配置と通常フローを切り替える案では、320 px でマウスを押した際に更新ボタンが 88 px 移動し、クリックが成立しなかった。通知を常に通常フローに置き、Header からフォーカスが移っても操作対象の位置を保つ。Chrome の同じ手順で押下と解放の間にボタンが移動せず、3 回目の取得が始まることを確認した。
 
@@ -163,9 +177,16 @@ Plan List の通知はすべての画面幅で Header の直下に右寄せで�
 
 Chrome のアクセシビリティツリーで Loading の status、Header リンク、見出しが公開され、操作対象が `inert` の間はツリーから除外されることを確認した。スクロール、モーション軽減、フォーカスは実ブラウザで検証した。ネイティブのスクリーンリーダーによる読み上げは未検証。本番ビルドを Chrome で起動し、Home の利用不可表示と Preview ページ・API の 404 を確認した。
 
+全幅化では、Chrome の 320・390・1440 px で Header の下端と Overlay の上端、Viewport の下端と Overlay の下端を比較した。初回取得、Retry、カードを保持した Refresh、視野に Header が戻るまでのスクロール、Header 遷移 Abort、320 px のマウス再取得と Toast の Focus を確認した。JavaScript を無効にした初期描画を 320×420・390×700・1440×900 px で確認した。Hydration 後は 320×185 px の短い画面でも取得中の文言が収まった。Local は一時フィクスチャで、短い領域とスクロール済みの長い領域を確認した。
+
+読み込み応答をブラウザ側で保留し、両モードを複数周期観測した。通常は回転 Transform が変化し、Reduced Motion は回転を止めたまま不透明度が約 0.40–1.00 の範囲で変化した。いずれも文言を表示する。Lint、型検査、テスト 21 件、本番 Build も通過した。
+
 未決事項は本番のデータ取得元と HTTP 契約、キャッシュ・再検証の要否、クライアントの中断を取得先がどう扱うかである。Preview の Fixture と HTTP 応答は開発時の検証契約として扱う。
 
 - [PR #13 の設計比較・後続候補](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/13#issuecomment-7064167781)
 - [PR #14 の実装・受入条件](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14#issuecomment-7080291419)
 
 - [Preview 境界と Effect 命名の追加指示](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14#issuecomment-7090277938)
+
+- [全幅 Loading と Spinner の追加指示](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14#issuecomment-7091333197)
+- [Indicator 配置の補足](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14#issuecomment-7091383722)

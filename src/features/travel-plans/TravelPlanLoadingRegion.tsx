@@ -1,59 +1,109 @@
 'use client'
 
-import { useServerInsertedHTML } from 'next/navigation'
-import { type ReactNode, useState } from 'react'
-import { IntersectingCirclesSpinner } from 'react-epic-spinners'
-import { ServerStyleSheet, StyleSheetManager } from 'styled-components'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
+import { TravelPlanLoadingIndicator } from './TravelPlanLoadingIndicator'
 import styles from './travel-plan-loading.module.css'
 
-function forwardSpinnerProp(prop: string) {
-  return prop !== 'animationDuration' && prop !== 'circleSize'
+type LoadingContentProps = {
+  isPending: boolean
+  children: ReactNode
 }
 
-function LoadingIndicator() {
-  const [styleSheet] = useState(() => new ServerStyleSheet())
+/**
+ * viewport はシェル内のヘッダー直後に置く。操作制限の対象は画面側で指定する。
+ */
+export function TravelPlanLoadingRegion({
+  isPending,
+  coverage = 'local',
+  children,
+}: LoadingContentProps & {
+  coverage?: 'local' | 'viewport'
+}) {
 
-  // Spinner のスタイルをサーバーで生成し、初回 HTML に含める。
-  useServerInsertedHTML(() => {
-    const styleElements = styleSheet.getStyleElement()
-    styleSheet.instance.clearTag()
+  const regionRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
 
-    return <>{styleElements}</>
-  })
+  useLayoutEffect(function positionLoadingOverlay() {
+    const region = regionRef.current
+    const overlay = overlayRef.current
+    if (!isPending || !region || !overlay) {
+      return
+    }
+
+    const viewport = window.visualViewport
+    const header = coverage === 'viewport' ? region.previousElementSibling : null
+
+    const updateGeometry = () => {
+      const regionRect = region.getBoundingClientRect()
+      const viewportTop = viewport?.offsetTop ?? 0
+      const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight)
+
+      if (coverage === 'viewport') {
+        const headerBottom = header?.getBoundingClientRect().bottom ?? regionRect.top
+        const top = Math.max(viewportTop, headerBottom)
+        overlay.style.setProperty('--overlay-top', `${top}px`)
+        overlay.style.setProperty('--overlay-height', `${Math.max(0, viewportBottom - top)}px`)
+        overlay.dataset.measured = 'true'
+      }
+      else {
+        // ベールは対象全体に残し、表示はスクロール中も見えている範囲に置く。
+        const top = Math.max(viewportTop, regionRect.top)
+        const height = Math.max(0, Math.min(viewportBottom, regionRect.bottom) - top)
+        overlay.style.setProperty('--indicator-top', `${top - regionRect.top}px`)
+        overlay.style.setProperty('--indicator-height', `${height}px`)
+      }
+    }
+
+    updateGeometry()
+
+    const observer = new ResizeObserver(updateGeometry)
+    observer.observe(region)
+    if (header) {
+      observer.observe(header)
+    }
+    window.addEventListener('resize', updateGeometry)
+    window.addEventListener('scroll', updateGeometry, { capture: true, passive: true })
+    viewport?.addEventListener('resize', updateGeometry)
+    viewport?.addEventListener('scroll', updateGeometry)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateGeometry)
+      window.removeEventListener('scroll', updateGeometry, true)
+      viewport?.removeEventListener('resize', updateGeometry)
+      viewport?.removeEventListener('scroll', updateGeometry)
+      delete overlay.dataset.measured
+      overlay.style.removeProperty('--overlay-top')
+      overlay.style.removeProperty('--overlay-height')
+      overlay.style.removeProperty('--indicator-top')
+      overlay.style.removeProperty('--indicator-height')
+    }
+  }, [coverage, isPending])
 
   return (
-      <div className={styles.indicator}>
-        <div className={styles.spinner} aria-hidden="true">
-          <StyleSheetManager
-              sheet={typeof window === 'undefined'
-                  ? styleSheet.instance
-                  : undefined}
-              shouldForwardProp={forwardSpinnerProp}
-          >
-            <IntersectingCirclesSpinner size={110} color="#ef659d"/>
-          </StyleSheetManager>
+      <div
+          className={`${styles.region} ${coverage === 'viewport' ? styles.viewport : styles.local}`}
+          data-pending={isPending}
+          ref={regionRef}
+      >
+        {coverage === 'local'
+            ? <TravelPlanLoadingContent isPending={isPending}>{children}</TravelPlanLoadingContent>
+            : children}
+        <div className={isPending ? styles.overlay : undefined} role="status" ref={overlayRef}>
+          {isPending && (
+              <div className={styles.indicatorPlacement}>
+                <TravelPlanLoadingIndicator/>
+              </div>
+          )}
         </div>
-        <span>旅行プランを読み込んでいます…</span>
       </div>
   )
 }
 
-export function TravelPlanLoadingRegion({
-  isPending,
-  children,
-}: {
-  isPending: boolean
-  children: ReactNode
-}) {
-
+export function TravelPlanLoadingContent({ isPending, children }: LoadingContentProps) {
   return (
-      <div className={styles.region} data-pending={isPending}>
-        <div aria-busy={isPending}>
-          <div inert={isPending}>{children}</div>
-        </div>
-        <div className={isPending ? styles.overlay : undefined} role="status">
-          {isPending && <LoadingIndicator/>}
-        </div>
+      <div aria-busy={isPending}>
+        <div inert={isPending}>{children}</div>
       </div>
   )
 }

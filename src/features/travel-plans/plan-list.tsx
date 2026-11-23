@@ -7,7 +7,7 @@ import { MichiHeader } from '@/components/MichiHeader'
 import shellStyles from '@/components/michi-shell.module.css'
 import { useQueryExecution } from '@/query/useQueryExecution'
 import { PlanCard } from './PlanCard'
-import { TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
+import { TravelPlanLoadingContent, TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
 import styles from './plan-list.module.css'
 import type { TravelPlanListQuery } from './TravelPlanListUseCase'
 
@@ -119,78 +119,82 @@ export function PlanList({
             travelPlansHref={currentHref}
         />
 
-        <ToastContainer
-            containerId={notificationId}
-            aria-label="エラー通知"
-            className={styles.toastContainer}
-            toastClassName={styles.toast}
-            role="alert"
-            position="top-right"
-            autoClose={false}
-            newestOnTop
-            closeOnClick
-            draggable={false}
-            hideProgressBar
-            closeButton={(props) => <NoticeClose {...props} restoreFocus={restoreToastFocus}/>}
-        />
+        <TravelPlanLoadingRegion coverage="viewport" isPending={loading}>
+          <div className={shellStyles.notifications}>
+            <ToastContainer
+                containerId={notificationId}
+                aria-label="エラー通知"
+                className={styles.toastContainer}
+                toastClassName={styles.toast}
+                role="alert"
+                position="top-right"
+                autoClose={false}
+                newestOnTop
+                closeOnClick
+                draggable={false}
+                hideProgressBar
+                closeButton={(props) => <NoticeClose {...props} restoreFocus={restoreToastFocus}/>}
+            />
+          </div>
 
-        <main className={styles.page}>
-          <section className={styles.workspace} aria-labelledby="list-title">
-            <header className={styles.heading}>
-              <div>
-                <p className={styles.kicker}>YOUR JOURNEYS</p>
-                <h1 id="list-title" ref={headingRef} tabIndex={-1}>旅行プラン一覧</h1>
-              </div>
-              <div className={styles.actions} inert={loading}>
-                <Link className={styles.createLink} href="/travel-plans/new" prefetch={false}>
-                  <span className={styles.createIcon} aria-hidden="true">+</span>
-                  新しいプランを作成
-                </Link>
-                <button
-                    className={styles.refreshButton}
-                    ref={refreshRef}
-                    type="button"
-                    aria-label={refreshLabel}
-                    title={refreshLabel}
-                    disabled={loading}
-                    onClick={refresh}
-                >
-                  <span className={styles.refreshIcon} aria-hidden="true"/>
-                </button>
-              </div>
-            </header>
-
-            <TravelPlanLoadingRegion isPending={loading}>
-              {failed && (
-                  <div className={styles.error} role="alert">
-                    <span>旅行プランの読み込みに失敗しました。右上の更新ボタンから再試行できます。</span>
-                  </div>
-              )}
-
-              {isSuccess && plans.length === 0 && (
-                  <p className={styles.empty}>旅行プランはまだありません。最初の旅を作成してください。</p>
-              )}
-
-              {plans.length > 0 && (
-                  <ul
-                      className={styles.cards}
-                      aria-label="旅行プラン"
-                      role="list"
+          <main className={styles.page}>
+            <section className={styles.workspace} aria-labelledby="list-title">
+              <header className={styles.heading}>
+                <div>
+                  <p className={styles.kicker}>YOUR JOURNEYS</p>
+                  <h1 id="list-title" ref={headingRef} tabIndex={-1}>旅行プラン一覧</h1>
+                </div>
+                <div className={styles.actions} inert={loading}>
+                  <Link className={styles.createLink} href="/travel-plans/new" prefetch={false}>
+                    <span className={styles.createIcon} aria-hidden="true">+</span>
+                    新しいプランを作成
+                  </Link>
+                  <button
+                      className={styles.refreshButton}
+                      ref={refreshRef}
+                      type="button"
+                      aria-label={refreshLabel}
+                      title={refreshLabel}
+                      disabled={loading}
+                      onClick={refresh}
                   >
-                    {plans.map(
-                        (plan, index) =>
-                            <PlanCard
-                                key={plan.id}
-                                plan={plan}
-                                eager={index === 0}
-                                heading="h2"
-                            />
-                    )}
-                  </ul>
-              )}
-            </TravelPlanLoadingRegion>
-          </section>
-        </main>
+                    <span className={styles.refreshIcon} aria-hidden="true"/>
+                  </button>
+                </div>
+              </header>
+
+              <TravelPlanLoadingContent isPending={loading}>
+                {failed && (
+                    <div className={styles.error} role="alert">
+                      <span>旅行プランの読み込みに失敗しました。右上の更新ボタンから再試行できます。</span>
+                    </div>
+                )}
+
+                {isSuccess && plans.length === 0 && (
+                    <p className={styles.empty}>旅行プランはまだありません。最初の旅を作成してください。</p>
+                )}
+
+                {plans.length > 0 && (
+                    <ul
+                        className={styles.cards}
+                        aria-label="旅行プラン"
+                        role="list"
+                    >
+                      {plans.map(
+                          (plan, index) =>
+                              <PlanCard
+                                  key={plan.id}
+                                  plan={plan}
+                                  eager={index === 0}
+                                  heading="h2"
+                              />
+                      )}
+                    </ul>
+                )}
+              </TravelPlanLoadingContent>
+            </section>
+          </main>
+        </TravelPlanLoadingRegion>
       </div>
   )
 }

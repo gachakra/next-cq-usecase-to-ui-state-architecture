@@ -12,15 +12,23 @@
   --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   background: var(--paper);
   color: var(--ink);
+  display: flex;
+  flex-direction: column;
   font-family: 'DM Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
   font-synthesis: none;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow: clip;
 }
 
 .shell a {
   color: inherit;
   text-decoration: none;
+}
+
+.notifications {
+  position: relative;
+  z-index: 2;
 }
 
 .header {
