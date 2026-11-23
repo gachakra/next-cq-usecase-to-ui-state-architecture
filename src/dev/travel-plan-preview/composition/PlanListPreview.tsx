@@ -1,6 +1,6 @@
 'use client'
 
-import { PlanList } from '@/features/travel-plans/plan-list'
+import { PlanList } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/PlanList'
 import type { PlanListPreviewScenario } from '../planListPreviewScenario'
 import { useTravelPlanListPreviewUseCase } from './useTravelPlanListPreviewUseCase'
 

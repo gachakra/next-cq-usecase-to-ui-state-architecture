@@ -1,8 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { planCover } from './plan-covers'
+import { planCover } from './planCover'
 import styles from './plan-card.module.css'
-import type { TravelPlanSummary } from './TravelPlanSummary'
+import type { TravelPlanSummary } from '../usecases/TravelPlanSummary'
 
 export function PlanCard({
   plan,

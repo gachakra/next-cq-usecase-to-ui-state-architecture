@@ -1,5 +1,5 @@
-import type { TravelPlanRepository } from '@/features/travel-plans/TravelPlanRepository'
-import type { TravelPlanSummary } from '@/features/travel-plans/TravelPlanSummary'
+import type { TravelPlanRepository } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/TravelPlanRepository'
+import type { TravelPlanSummary } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/TravelPlanSummary'
 import type { PlanListPreviewScenario } from '../planListPreviewScenario'
 
 /**

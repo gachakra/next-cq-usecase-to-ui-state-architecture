@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TravelPlanListUseCase } from '../src/features/travel-plans/TravelPlanListUseCase.ts'
+import { TravelPlanListUseCase } from '../src/contexts/TravelPlanner/kernel/TravelPlan/usecases/TravelPlanListUseCase.ts'
 
 test('UseCase は一覧の取得結果と順序を保持し、指定された Signal を Repository に渡す', async () => {
   const plans = Object.freeze([{ id: 'second' }, { id: 'first' }])

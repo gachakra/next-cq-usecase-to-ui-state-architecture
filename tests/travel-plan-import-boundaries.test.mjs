@@ -6,20 +6,22 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url))
+const travelPlanSource = 'contexts/TravelPlanner/kernel/TravelPlan'
 
 test('旅行プラン一覧の Application は Read 契約に依存し、React や開発用モジュールを参照しない', () => {
-  const { files, packages } = importGraph(['features/travel-plans/TravelPlanListUseCase.ts'])
+  const { files, packages } = importGraph([`${travelPlanSource}/usecases/TravelPlanListUseCase.ts`])
 
-  assert.ok(files.has('features/travel-plans/TravelPlanRepository.ts'))
+  assert.ok(files.has(`${travelPlanSource}/usecases/TravelPlanRepository.ts`))
+  assert.ok(files.has(`${travelPlanSource}/usecases/TravelPlanSummary.ts`))
+  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/usecases/`) || file.startsWith('query/')))
   assert.deepEqual([...packages], [])
-  assert.equal([...files].some((file) => file.startsWith('dev/') || file.endsWith('.tsx')), false)
 })
 
 test('通常の Home、Plan List、Loading の依存に開発用モジュールを含まない', () => {
   const { files } = importGraph([
-    'features/travel-plans/HomeJourney.tsx',
-    'features/travel-plans/plan-list.tsx',
-    'features/travel-plans/TravelPlanLoadingRegion.tsx',
+    `${travelPlanSource}/presentation/HomeJourney.tsx`,
+    `${travelPlanSource}/presentation/PlanList.tsx`,
+    `${travelPlanSource}/presentation/TravelPlanLoadingRegion.tsx`,
   ])
 
   assert.equal([...files].some((file) => file.startsWith('dev/')), false)

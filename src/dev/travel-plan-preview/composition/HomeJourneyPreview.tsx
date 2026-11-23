@@ -1,6 +1,6 @@
 'use client'
 
-import { HomeJourney } from '@/features/travel-plans/HomeJourney'
+import { HomeJourney } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/HomeJourney'
 import { useQueryExecution } from '@/query/useQueryExecution'
 import type { PlanListPreviewScenario } from '../planListPreviewScenario'
 import { useTravelPlanListPreviewUseCase } from './useTravelPlanListPreviewUseCase'

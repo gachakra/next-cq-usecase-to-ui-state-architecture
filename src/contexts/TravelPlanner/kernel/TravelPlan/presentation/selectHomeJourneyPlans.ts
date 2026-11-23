@@ -1,4 +1,4 @@
-import type { TravelPlanSummary } from './TravelPlanSummary'
+import type { TravelPlanSummary } from '../usecases/TravelPlanSummary'
 
 const japanDateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone:        'Asia/Tokyo',

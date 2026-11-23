@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { access, readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { planCover } from '../src/features/travel-plans/plan-covers.ts'
+import { planCover } from '../src/contexts/TravelPlanner/kernel/TravelPlan/presentation/planCover.ts'
 
 const fixture = JSON.parse(await readFile(
   new URL('../docs/ui-reference/plan-list/fixtures/place-illustrations.json', import.meta.url),

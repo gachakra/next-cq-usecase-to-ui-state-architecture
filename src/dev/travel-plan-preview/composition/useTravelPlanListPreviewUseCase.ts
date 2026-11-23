@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { TravelPlanListUseCase, type TravelPlanListQuery } from '@/features/travel-plans/TravelPlanListUseCase'
+import { TravelPlanListUseCase, type TravelPlanListQuery } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/TravelPlanListUseCase'
 import { createPlanListPreviewRepository } from '../infrastructure/createPlanListPreviewRepository'
 import type { PlanListPreviewScenario } from '../planListPreviewScenario'
 

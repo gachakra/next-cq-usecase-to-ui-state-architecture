@@ -9,7 +9,7 @@ import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
 import { TravelPlanLoadingContent, TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
-import type { TravelPlanSummary } from './TravelPlanSummary'
+import type { TravelPlanSummary } from '../usecases/TravelPlanSummary'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
