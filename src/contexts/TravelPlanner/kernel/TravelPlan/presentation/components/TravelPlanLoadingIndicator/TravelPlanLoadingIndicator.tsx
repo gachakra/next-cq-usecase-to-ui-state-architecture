@@ -1,4 +1,4 @@
-import styles from './travel-plan-loading-indicator.module.css'
+import styles from './TravelPlanLoadingIndicator.module.css'
 
 export function TravelPlanLoadingIndicator() {
   return (

@@ -1,7 +1,7 @@
 'use client'
 
 import { useQueryExecution } from '@/query/useQueryExecution'
-import { HomeJourney } from '../HomeJourney'
+import { HomeJourney } from '../components/HomeJourney/HomeJourney'
 import { useTravelPlanHttpUseCase } from './useTravelPlanHttpUseCase'
 
 export function HomeJourneyFromHttp() {

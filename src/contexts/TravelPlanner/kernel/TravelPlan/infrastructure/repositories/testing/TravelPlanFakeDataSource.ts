@@ -1,6 +1,6 @@
 import planSamples from '../../../../../../../../docs/ui-reference/plan-list/fixtures/sample-plans.json' with { type: 'json' }
-import type { TravelPlanRepository } from '../../../usecases/TravelPlanRepository'
-import type { TravelPlanSummary } from '../../../usecases/TravelPlanSummary'
+import type { TravelPlanRepository } from '../../../domain/repositories/TravelPlanRepository'
+import type { TravelPlanSummary } from '../../../domain/TravelPlanSummary'
 import type { TravelPlanTestCase } from './TravelPlanTestCase'
 
 const samplePlans: readonly TravelPlanSummary[] = planSamples.plans.map((plan) => ({
@@ -15,7 +15,7 @@ const samplePlans: readonly TravelPlanSummary[] = planSamples.plans.map((plan) =
 
 type FakeResponse = readonly TravelPlanSummary[] | Error
 
-export class TravelPlanFakeRepository implements TravelPlanRepository {
+export class TravelPlanFakeDataSource implements TravelPlanRepository {
 
   readonly #responses: FakeResponse[]
 

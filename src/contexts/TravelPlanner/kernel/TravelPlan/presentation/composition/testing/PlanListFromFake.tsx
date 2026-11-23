@@ -1,7 +1,7 @@
 'use client'
 
 import type { TravelPlanTestCase } from '../../../infrastructure/repositories/testing/TravelPlanTestCase'
-import { PlanList } from '../../PlanList'
+import { PlanList } from '../../components/PlanList/PlanList'
 import { useTravelPlanFakeUseCase } from './useTravelPlanFakeUseCase'
 
 export function PlanListFromFake({ testCase }: { testCase: TravelPlanTestCase }) {

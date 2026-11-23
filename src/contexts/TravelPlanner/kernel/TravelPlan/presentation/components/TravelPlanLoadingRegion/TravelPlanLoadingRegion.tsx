@@ -1,8 +1,8 @@
 'use client'
 
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
-import { TravelPlanLoadingIndicator } from './TravelPlanLoadingIndicator'
-import styles from './travel-plan-loading.module.css'
+import { TravelPlanLoadingIndicator } from '../TravelPlanLoadingIndicator/TravelPlanLoadingIndicator'
+import styles from './TravelPlanLoadingRegion.module.css'
 
 type LoadingContentProps = {
   isPending: boolean

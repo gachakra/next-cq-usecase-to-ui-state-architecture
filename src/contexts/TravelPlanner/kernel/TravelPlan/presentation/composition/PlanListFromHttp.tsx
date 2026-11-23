@@ -1,6 +1,6 @@
 'use client'
 
-import { PlanList } from '../PlanList'
+import { PlanList } from '../components/PlanList/PlanList'
 import { useTravelPlanHttpUseCase } from './useTravelPlanHttpUseCase'
 
 export function PlanListFromHttp() {

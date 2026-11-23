@@ -1,10 +1,10 @@
-import type { TravelPlanRepository } from '../../usecases/TravelPlanRepository'
-import type { TravelPlanSummary } from '../../usecases/TravelPlanSummary'
+import type { TravelPlanRepository } from '../../domain/repositories/TravelPlanRepository'
+import type { TravelPlanSummary } from '../../domain/TravelPlanSummary'
 
 const endpoint = '/api/travel-plans'
 const calendarDate = /^\d{4}-\d{2}-\d{2}$/
 
-export class TravelPlanHttpRepository implements TravelPlanRepository {
+export class TravelPlanHttpApi implements TravelPlanRepository {
 
   readonly #fetchPlans: typeof fetch
 

@@ -1,5 +1,5 @@
+import { HomeJourney } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/components/HomeJourney/HomeJourney'
 import { HomeJourneyFromHttp } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/composition/HomeJourneyFromHttp'
-import { HomeJourney } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/HomeJourney'
 import { HomeJourneyShell } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/HomeJourneyShell'
 
 export default function HomePage() {

@@ -2,7 +2,7 @@
 
 import { useQueryExecution } from '@/query/useQueryExecution'
 import type { TravelPlanTestCase } from '../../../infrastructure/repositories/testing/TravelPlanTestCase'
-import { HomeJourney } from '../../HomeJourney'
+import { HomeJourney } from '../../components/HomeJourney/HomeJourney'
 import { useTravelPlanFakeUseCase } from './useTravelPlanFakeUseCase'
 
 export function HomeJourneyFromFake({ testCase }: { testCase: TravelPlanTestCase }) {

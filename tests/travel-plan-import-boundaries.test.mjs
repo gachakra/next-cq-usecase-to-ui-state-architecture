@@ -7,13 +7,23 @@ import ts from 'typescript'
 
 const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url))
 const travelPlanSource = 'contexts/TravelPlanner/kernel/TravelPlan'
+const presentationComponents = `${travelPlanSource}/presentation/components`
 
 test('旅行プラン一覧の Application は Read 契約に依存し、React や開発用モジュールを参照しない', () => {
   const { files, packages } = importGraph([`${travelPlanSource}/usecases/TravelPlanListUseCase.ts`])
 
-  assert.ok(files.has(`${travelPlanSource}/usecases/TravelPlanRepository.ts`))
-  assert.ok(files.has(`${travelPlanSource}/usecases/TravelPlanSummary.ts`))
-  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/usecases/`) || file.startsWith('query/')))
+  assert.ok(files.has(`${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`))
+  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)
+      || file.startsWith(`${travelPlanSource}/usecases/`)
+      || file.startsWith('query/')))
+  assert.deepEqual([...packages], [])
+})
+
+test('Domain の Repository Contract と一覧データは Domain 内だけに依存する', () => {
+  const { files, packages } = importGraph([`${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`])
+
+  assert.ok(files.has(`${travelPlanSource}/domain/TravelPlanSummary.ts`))
+  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)))
   assert.deepEqual([...packages], [])
 })
 
@@ -23,7 +33,7 @@ test('通常のページと Composition は HTTP Repository を使用し、テ�
     'app/(pages)/travel-plans/page.tsx',
   ])
 
-  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/TravelPlanHttpRepository.ts`))
+  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/TravelPlanHttpApi.ts`))
   assert.equal([...files].some((file) => file.startsWith('dev/')
       || file.startsWith('server/')
       || file.startsWith('app/(test-pages)/')
@@ -43,12 +53,12 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
     'app/(test-pages)/%5F_test/travel-plans/page.tsx',
   ])
 
-  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/testing/TravelPlanFakeRepository.ts`))
-  assert.ok(files.has(`${travelPlanSource}/presentation/HomeJourney.tsx`))
-  assert.ok(files.has(`${travelPlanSource}/presentation/PlanList.tsx`))
+  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/testing/TravelPlanFakeDataSource.ts`))
+  assert.ok(files.has(`${presentationComponents}/HomeJourney/HomeJourney.tsx`))
+  assert.ok(files.has(`${presentationComponents}/PlanList/PlanList.tsx`))
   assert.ok(files.has('query/useQueryExecution.ts'))
   assert.equal([...files].some((file) => file.startsWith('server/')
-      || file.endsWith('/TravelPlanHttpRepository.ts')), false)
+      || file.endsWith('/TravelPlanHttpApi.ts')), false)
 })
 
 test('通常 API はサーバー専用 Fixture を使用し、Context の一覧モデルに依存しない', () => {

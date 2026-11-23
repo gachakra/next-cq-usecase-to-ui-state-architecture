@@ -1,7 +1,7 @@
 import type { QueryOperation } from '@/query/QueryExecution'
 import type { QueryInvocationOptions } from '@/query/QueryInvocationOptions'
-import type { TravelPlanRepository } from './TravelPlanRepository'
-import type { TravelPlanSummary } from './TravelPlanSummary'
+import type { TravelPlanRepository } from '../domain/repositories/TravelPlanRepository'
+import type { TravelPlanSummary } from '../domain/TravelPlanSummary'
 
 export type TravelPlanListQuery = QueryOperation<readonly TravelPlanSummary[]>
 
