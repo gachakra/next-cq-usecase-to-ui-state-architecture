@@ -1,6 +1,6 @@
 # TravelPlan Context・Repository・Test Routingへの設計変遷
 
-> PR #14 のマージコミット `4394987c27b6c6719ca4932c952063408f04f316` を Before、PR #15 の実装を After とする。検証対象のコミットと結果は §6 に記録する。
+> PR #14 のマージコミット `4394987c27b6c6719ca4932c952063408f04f316` を Before、追加要求を反映した PR #15 の実装を After とする。初回レビュー時点の設計と、追加変更後の検証を §6 に記録する。
 
 ## 1. 何を改善するか
 
@@ -17,7 +17,8 @@ flowchart LR
   C --> D["PR #14 / merged\nUseCase Class + QueryExecution\nDevelopment Composition / Loading"]
   D --> E["ContextによるOwnership\nHTTP Repository / Server Fixture\nproxy経由のTest Page"]
   classDef done fill:#e7f2ec,stroke:#4f7963,color:#183b28
-  class A,B,C,D,E done
+  E --> F["PR #15 追加変更\nDomain 契約 / Page 単位の Repository DI\nコンポーネントと CSS の近接配置"]
+  class A,B,C,D,E,F done
 ```
 
 - **維持するもの:** HomeのJST選別・最大3件、Plan Listの更新時カード保持・失敗時の扱い、Retry/Refresh、Toast、Focus、Header操作、全幅Loading、SSR/Hydration、Abort、古いCompletionの無視、QueryExecutionのState semantics。
@@ -48,39 +49,42 @@ flowchart TD
 
 **観察:** `PlanListPreviewScenario`の値がPage→Preview Component→Composition→Repository→APIへ伝播している。`attempt`はRetryのApplication契約ではなく、Serverが「最初の503、次は200」等を判定するテスト用リクエスト番号である。`completedAttempts`のClosure寿命、Scenario切替、Strict ModeとAbortが検証負担になった。Previewという語も「Homeの旅行プレビュー」と「テスト応答選択」を二重に意味していた。
 
-## 3. After — 通常の取得と開発テストを分離する
+## 3. After — Page が取得元を選択する
+
+初回レビュー時点の `0831622` では、通常用とテスト用の各 Hook が Repository と UseCase を生成し、取得元ごとの UI Wrapper がそれらを呼んでいた。追加変更では Page が Provider を選び、共有 UI が同じ公開 Hook から Page 内の Repository を取得する。 [変更要求](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/15#issuecomment-7100617176)、[確定した設計](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/15#issuecomment-7100769033)
 
 ```mermaid
 flowchart TB
-  subgraph Normal["通常の取得 (DevelopmentではFixture、Productionは未接続)"]
-    NPage["/ または /travel-plans\nNormal Page"] --> NComp["Client Composition\nHTTP Repositoryを構成"]
-    NComp --> U["TravelPlanListUseCase"]
-    U --> RP["TravelPlanRepository Contract"]
-    NComp --> HTTP["TravelPlanHttpRepository"]
-    HTTP -. "同じ Port を実装" .-> RP
-    HTTP -->|GET /api/travel-plans| Route["Next Route Handler"]
-    Route -->|development| Fixture["src/server/fixtures\n通常のSample Data"]
-    Route -. "production: 未契約 / 404" .-> Guard["Production Guard"]
+  subgraph Normal["通常の取得（開発用 Fixture）"]
+    NPage["/ または /travel-plans"] --> NProvider["TravelPlanHttpApiProvider"]
+    NProvider --> Http["TravelPlanHttpApi"]
+    Http -->|GET /api/travel-plans| Route["Route Handler"]
+    Route --> Fixture["src/server/fixtures"]
   end
-  subgraph Test["開発用Browser Test Harness"]
-    URL["/?test=... または\n/travel-plans?test=..."] --> PX["src/proxy.ts\nDev限定のrewrite"]
-    PX --> TP["/__test/home または\n/__test/travel-plans"]
-    TP -->|"検証済みの Case 名"| TC["Client Test Composition\nFake を構成"]
-    TC --> Fake["TravelPlanFakeRepository\nテスト専用の応答順序"]
-    Fake -. "同じPort" .-> RP
+  subgraph Test["開発用 Browser Test"]
+    URL["公開 URL + ?test=..."] --> Proxy["src/proxy.ts"]
+    Proxy -->|Rewrite| TP["内部 Test Page"]
+    TP -->|"検証済みの Case 名"| TProvider["TravelPlanFakeDataSourceProvider"]
+    TProvider --> Fake["TravelPlanFakeDataSource"]
   end
-  NComp --> Q["同じuseQueryExecution"]
-  TC --> Q
-  Q --> U
-  Q --> UI["同じHomeJourney / PlanList\nLoading / Toast / Focus"]
+  NProvider -->|登録| Context["Page 内の Repository Context"]
+  TProvider -->|登録| Context
+  UI["共有 HomeJourney / PlanList"] --> Hook["公開 useTravelPlanListUseCase()"]
+  Hook -->|取得| Context
+  Hook -->|生成| Operation["非公開 TravelPlanListUseCase"]
+  UI --> Q["useQueryExecution"]
+  Q -->|実行| Operation
+  Operation --> Port["Domain の TravelPlanRepository"]
+  Http -. 実装 .-> Port
+  Fake -. 実装 .-> Port
 ```
 
-Client Composition の React Hook が `TravelPlanListUseCase` と各 Repository を生成し、画面の再レンダー間でインスタンスを保持する。内部 Test Page が Client Composition に渡すのは検証済みの Case 名だけ。`proxy.ts` は公開 URL の振り分けと内部 URL の直接アクセス拒否を担当する。
+Page は Client Provider に描画する子要素を渡す。内部 Test Page が提供するデータ引数は Case 名で、Provider がクライアント側の境界内で具象クラスを生成する。取得元は Provider のマウント単位で固定し、切り替え時は配下ごと再マウントする。公開 Hook が Context を読み、同じ `useTravelPlanListUseCase.ts` 内の非公開 Class を構成する。Class の Operation は、注入された Repository で一覧を取得し、取得前後の中断を処理する。ファイルの React 依存は Hook に集中する。 [Next.js の Context Provider](https://nextjs.org/docs/app/getting-started/server-and-client-components#context-providers)
 
-- **通常 Route** — 開発中の `TravelPlanHttpRepository` は引数のない `GET /api/travel-plans` を呼び、Route Handler が `src/server/fixtures/` の通常データを返す。
+- **通常 Route** — 開発中の `TravelPlanHttpApi` は `GET /api/travel-plans` を呼び、Route Handler が `src/server/fixtures/` の通常データを返す。
 - **Test Route** — 開発時の公開 URL に `test` があれば内部 `/__test/...` へ Rewrite する。Test Page で Rewrite 元と Case を検証し、Home では `empty` と `initial-error`、Plan List では加えて `refresh-error` を受け入れる。空値、重複、未定義の値は 404。開発時も内部 URL の直接アクセスを拒否する。
-- **本番 Guard** — Home は `?test` 付きでも「旅行プランは現在利用できません。」を表示する。Plan List、内部 Test Page、Fixture API は 404。開発時に限って Test Composition とサーバー Fixture を動的に読み込む。
-- **画面遷移** — Header と履歴には公開 URL を使う。テスト画面の Case が変わると React の `key` が変わり、取得元と画面の状態を作り直す。旧リクエストは QueryExecution の cleanup で中断する。
+- **本番 Guard** — Home は `?test` 付きでも「旅行プランは現在利用できません。」を表示する。Plan List、内部 Test Page、Fixture API は 404。開発時に限ってテスト用 Provider とサーバー Fixture を動的に読み込む。
+- **画面遷移** — Header と履歴には公開 URL を使う。テスト画面の Case が変わると Provider の `key` が変わり、取得元、UseCase、画面状態を作り直す。旧リクエストは QueryExecution の cleanup で中断する。
 - **応答順序** — Fake の各インスタンスが Case ごとの応答キューを持つ。中断された取得ではキューを進めず、最後の応答は以後も繰り返す。旧 API の Scenario と HTTP Attempt は廃止した。
 
 ## 4. ContextとRuntimeの別軸
@@ -98,20 +102,26 @@ src/
     TravelPlanner/
       kernel/
         TravelPlan/
-          usecases/
-            TravelPlanListUseCase.ts
-            TravelPlanRepository.ts
+          domain/
             TravelPlanSummary.ts
-          infrastructure/
-            repositories/
-              TravelPlanHttpRepository.ts
-              testing/TravelPlanFakeRepository.ts
+            repositories/TravelPlanRepository.ts
+          usecases/
+            useTravelPlanListUseCase.ts
+          infrastructure/repositories/
+            TravelPlanHttpApi.ts
+            testing/TravelPlanFakeDataSource.ts
+          providers/
+            TravelPlanRepositoryProvider.tsx
+            TravelPlanHttpApiProvider.tsx
+            testing/TravelPlanFakeDataSourceProvider.tsx
           presentation/
-            HomeJourney.tsx
-            PlanList.tsx
-            PlanCard.tsx
-            composition/
-            ...local CSS / presentation helpers
+            HomeJourneyShell.tsx
+            components/
+              HomeJourney/{HomeJourney.tsx,HomeJourney.module.css,selectHomeJourneyPlans.ts}
+              PlanList/{PlanList.tsx,PlanList.module.css}
+              PlanCard/{PlanCard.tsx,PlanCard.module.css,planCover.ts}
+              TravelPlanLoadingRegion/{TravelPlanLoadingRegion.tsx,TravelPlanLoadingRegion.module.css}
+              TravelPlanLoadingIndicator/{TravelPlanLoadingIndicator.tsx,TravelPlanLoadingIndicator.module.css}
   query/
     QueryExecution.ts
     QueryInvocationOptions.ts
@@ -123,18 +133,20 @@ src/
 ```
 
 - `contexts/TravelPlanner/kernel/TravelPlan`は**Domain MeaningのOwner**。この段階ではTravelPlanという一つのDomain単位だけを実装する。複数Domainの協調が必要になるまでCapabilityや空の階層を作らない。
-- `TravelPlanRepository.list(signal?)` の戻り値である `TravelPlanSummary` は一覧取得専用の Read Model。UseCase・Read Port・Read Model を `usecases/` で所有する。HTTP と Fake はこの契約を実装し、Presentation は一覧用の型を参照する。独立した Domain の実装がないため、`domain/` ディレクトリの追加は見送った。 [PR #15 の配置判断](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/15#issuecomment-7098256401)
+- `domain/` が `TravelPlanSummary` と `TravelPlanRepository.list(signal?)` の契約を所有する。具象データソース、UseCase、Presentation はこの一覧用 Read Model を参照する。Domain の依存は Domain 内で閉じ、HTTP 応答の検証と投影はデータソースが担う。
 - HTTP は `infrastructure/repositories/`、Fake は同ディレクトリの `testing/` に置く。Fake の成功応答は参照用 JSON の表示データを一覧用に投影する。Next.js が先頭をアンダースコアで始めるディレクトリを private folder として扱うため、ディレクトリ名 `%5F_test` で内部パス `/__test/` を定義する。
 - `src/server/`は**Server Runtime専用のFixture / Response生成処理**。NextのConventionによるHTTP入口は引き続き`src/app/**/route.ts`。Domain RepositoryのConcrete Classを`src/server/repositories`へ一律移動しない。Browserに`src/server`をImportしない。
 - `src/query`はContextの外側のUI-side取得mechanismとして維持。`framework/`への改称やExecutionの再設計は別検討。Server専用処理とClient境界を混ぜない。
-- `presentation/`の中で必要なときにComponent / Modelを分類する。`features/`や最上位`presentation/`を重ねない。`plan-list.tsx`などは`PlanList.tsx`へ、Named ComponentのPrimary ExportとFilenameを一致させる。Frameworkの予約名`page.tsx`等は維持。
-- `TravelPlanHttpRepository` は開発 API の応答を検証し、一覧用の項目へ投影する。非 2xx、JSON 解析エラー、不正な応答構造、中断を成功として返さない。サーバー Fixture は一覧の型を参照せず、開発 API のサンプル応答を所有する。
+- 専用 CSS は各コンポーネントと同居する。 `planCover` は PlanCard、`selectHomeJourneyPlans` は HomeJourney と同じディレクトリに置く。
+- `TravelPlanHttpApi` は開発 API の応答を検証し、一覧用の項目へ投影する。非 2xx、JSON 解析エラー、不正な応答構造、中断を成功として返さない。サーバー Fixture は一覧の型を参照せず、開発 API のサンプル応答を所有する。
 
 ## 5. 代替案と採否の理由
 
 | 案 | 判断 |
 |---|---|
-| `domain/repositories/` に一覧取得 Port を置く | 一覧専用の型を Domain に置くか UseCase 側へ逆依存するため、一覧取得を所有する `usecases/` にまとめた |
+| 一覧契約を `usecases/` に置く | 初回レビュー時点の構成。Domain に一覧用 Read Model と契約をまとめる追加判断を採用し、依存を Domain 内で完結させた |
+| 取得元ごとに UI Wrapper と生成 Hook を用意する | 初回レビュー時点の構成。Page による Provider の選択へ集約し、通常用とテスト用が同じ UI と公開 Hook を呼ぶ |
+| CSS を `presentation/styles/` に集約する | 編集時にコンポーネントと専用スタイルを対応付けやすいため、各 `components/<ComponentName>/` に同居させた |
 | Pageで`?preview=`を読み、各Componentに伝播 | 廃止。開発テスト用設定がPageとUIの責務に混ざる |
 | 全PageをReact ContextでTest Scenario共有 | 不採用。今回欲しいのはPage単位のテスト入口で、Cross-page Global Stateではない |
 | `proxy.ts`だけでAPI ResponseまでMockする | 不採用。ProxyはRoute選択に限定し、Fake Repositoryが応答を制御する |
@@ -147,6 +159,8 @@ src/
 
 ## 6. 実装コミットと検証結果
 
+### 初回レビューまで
+
 | コミット | 実装範囲 |
 |---|---|
 | [`d434dfc`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/d434dfcd2a2e3568217941e80f9480d2f85d2953) | Context への責務移行、命名、依存関係 |
@@ -157,6 +171,18 @@ src/
 - **開発用 Chrome 157** — 1440 / 390 / 320px で、通常画面の SSR と Hydration、JST の一覧選別と最大 3 件、5 つのテスト URL、再試行と復旧、連続失敗時の通知、短いビューポートと Reduced Motion の Overlay、通知表示中の更新操作、キーボードフォーカス、戻る操作、遷移時の HTTP 中断を確認した。公開 URL を保ち、ケース切り替えで以前の通知と状態を破棄した。
 - **HTTP と本番成果物** — 開発 API は通常 200、旧制御クエリを送ると 400、旧 API と無効な Case・内部 Test Page の直接アクセスは 404。本番で Home の利用不可表示と Plan List・内部 Test Page・Fixture API の 404 を確認した。本番の JavaScript・HTML・RSC を検索し、Fake の実装、テスト Case またはサンプルを示す検索語は検出されなかった。
 - **書式** — 対象差分を目視し、移動した JSX のテキストと CSS の差分を照合した。IntelliJ の自動整形は実行していない。
+
+### 追加要求への対応
+
+| コミット | 実装範囲 |
+|---|---|
+| [`a0954a6`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/a0954a694db150dd4ff39348568ded000ae29473) | Domain の契約とモデル、具象データソースの命名、コンポーネントと CSS の配置 |
+| [`ec37910`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/ec37910147c736f3ce73b98b572dc1d102acc4d8) | Page 単位の Provider、公開 Hook と非公開 UseCase、関連する依存境界と寿命のテスト |
+
+- **Node とビルド** — `npm ci`、lint、型検査、Node テスト 31 件、本番ビルド、差分チェックが成功。実際の Provider 経由で注入・取得結果・例外・中断を検証し、Strict Mode と同一画面の再レンダー、Case 変更時の既存リクエストの中断と新しい状態を確認した。
+- **Chrome 157** — 開発の 5 テスト URL、SSR / Hydration、RSC の Case 変更、戻る操作、再試行、通知、Focus、320px での更新、Reduced Motion、遷移時の HTTP 中断を再確認した。本番の Home 利用不可表示、一覧・内部 Test Page・Fixture API の 404 も確認した。
+- **表示差分と成果物** — 専用 CSS 5 ファイルは移動前後で同一。1440 / 390 / 320px の Home・一覧・Home の空状態・一覧の初回エラー状態を、Next.js の開発用インジケーターを隠した同条件で撮影し、12 枚すべてが変更前と一致した。本番の JavaScript・HTML・RSC に、検索対象の Fake の実装名、Case、サンプル ID は検出されなかった。
+- **書式** — 対象差分を目視し、IntelliJ の自動整形は実行していない。
 
 ## 7. 関連資料
 

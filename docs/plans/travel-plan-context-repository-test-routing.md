@@ -1,57 +1,54 @@
 # TravelPlan Context / Repository / Test Routing — 実装計画と受入契約
 
-> **Status: Proposed implementation / not yet executed.** Base: PR #14 Merge Commit `4394987c27b6c6719ca4932c952063408f04f316`。今回のPRの設計・レビュー対象。実装時には実際のHEADと正式なAgent/Coding Rulesを再確認する。
+> PR #15 の受入契約。基点は PR #14 のマージコミット `4394987c27b6c6719ca4932c952063408f04f316`。Domain の所有と Page 単位の Repository DI は追加指示で確定した。 [変更要求](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/15#issuecomment-7100617176)、[追補](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/15#issuecomment-7100769033)
 >
 > 背景とBefore/Afterの図は[設計変遷](../architecture-evolution/travel-plan-context-and-test-routing.md)を参照。製品挙動は現行[Home UI Reference](../ui-reference/home-journey/behavior.md)と[Plan List UI Reference](../ui-reference/plan-list/behavior.md)を優先する。
 
 ## 目的と制約
 
-**一つの意味あるVertical Sliceで**、TravelPlanを`contexts/TravelPlanner/kernel/TravelPlan`のOwnerへ移行し、Infrastructure Repository、Page Composition、Server Fixture、開発専用Browser Testを責務分離する。名寄せとImport更新も同じScopeで行うが、無関係な一括移動/Formatterはしない。
+TravelPlan を `contexts/TravelPlanner/kernel/TravelPlan` に移し、Domain 契約、データソース、Page 単位の Repository DI、開発用 Fixture と Browser Test を整理する。
 
 **今回の確定方向**
-- ContextがDomain Meaningを所有し、その下で必要な`domain/`・`usecases/`・`infrastructure/repositories/`・`presentation/`のみを使用する。Capabilityを先行生成しない。
-- `TravelPlanListUseCase`・`QueryExecution`・Home/Plan List UIの既存Behaviorは保持。
-- Concrete `TravelPlanHttpRepository`をClassで実装し、通常の開発用HTTP EndpointはFixtureの成功データを返す。`TravelPlanFakeRepository`は`infrastructure/repositories/testing/`でTest Caseの成功/空/失敗/再試行を再現する。
+
+- `domain/` が一覧データと Repository 契約を所有する。`providers/` が Page 単位の DI、`presentation/components/` がコンポーネントと専用 CSS を所有する。
+- 公開 `useTravelPlanListUseCase()` と非公開 `TravelPlanListUseCase` を同じモジュールに置く。Class の Operation は注入された Repository のみを使う。`QueryExecution` と Home / Plan List の既存挙動を維持する。
+- Concrete `TravelPlanHttpApi`をClassで実装し、通常の開発用HTTP EndpointはFixtureの成功データを返す。`TravelPlanFakeDataSource`は`infrastructure/repositories/testing/`でTest Caseの成功/空/失敗/再試行を再現する。
 - `?preview=`のPage解釈、Runtime `scenario`、HTTP `attempt` / `completedAttempts`を通常経路から撤去する。
-- Browserで直接Error等を再現する利便性は`?test=`へ置き換え、Next 16の`src/proxy.ts`で開発専用の内部Test PageへRewriteする。実装は`test`を通常Page・UseCase・HttpRepositoryへ渡さない。
+- Browserで直接Error等を再現する利便性は`?test=`へ置き換え、Next 16の`src/proxy.ts`で開発専用の内部Test PageへRewriteする。実装は`test`を通常Page・UseCase・TravelPlanHttpApiへ渡さない。
 - Server専用の通常Fixtureは`src/server/fixtures/`に配置し、Route Handlerは`src/app/**/route.ts`のNext Conventionを維持。Server専用Mutable Global Counter/Scenarioを作らない。
 - 本番Backend契約/認証/本番APIの完成を装わない。本番HomeのUnavailableとPlan List / Development Endpointの404を維持する。
 
 ## 1. 既存ファイルの移行マップ（主な例）
 
-| 現行 | 責務 / 新しいOwner |
+| 移行前 | 移行後と責務 |
 |---|---|
-| `src/features/travel-plans/TravelPlanListUseCase.ts` | `contexts/TravelPlanner/kernel/TravelPlan/usecases/` |
-| `src/features/travel-plans/TravelPlanRepository.ts` | Contract。`domain/repositories/`候補。ただしApplication専用Read Portの可能性は`TravelPlanSummary`の意味から検討 |
-| `src/dev/travel-plan-preview/infrastructure/createPlanListPreviewRepository.ts` | `infrastructure/repositories/TravelPlanHttpRepository.ts`へ通常HTTP処理を移す。Scenario/Attemptは持ち込まない |
-| `src/dev/travel-plan-preview/composition/*` | 通常Client Composition / Test Client Compositionへ整理。Scenario受渡しWrapperは廃止 |
+| `src/features/travel-plans/TravelPlanListUseCase.ts`、初回実装の公開 Class | `usecases/useTravelPlanListUseCase.ts` に公開 Hook と非公開の Operation Class を同居させる |
+| 初回実装の `usecases/TravelPlanRepository.ts` と `TravelPlanSummary.ts` | `domain/repositories/TravelPlanRepository.ts` と `domain/TravelPlanSummary.ts` |
+| 旧 `createPlanListPreviewRepository.ts`、初回実装の `TravelPlanHttpRepository.ts` | `infrastructure/repositories/TravelPlanHttpApi.ts` が通常 HTTP 取得を担当する |
+| 初回実装の `testing/TravelPlanFakeRepository.ts` | `infrastructure/repositories/testing/TravelPlanFakeDataSource.ts` がテストの応答順序を担当する |
+| 初回実装の `presentation/composition/*` | `providers/` の通常用・テスト用 Client Provider を Page で選択する。両経路で同じ UI と公開 Hook を使う |
 | `src/dev/travel-plan-preview/planListPreviewScenario.ts` | 通常Runtimeから削除。`test` Case選択は開発用Test Page側の独立Contract |
-| `src/features/travel-plans/HomeJourney.tsx`、`PlanCard.tsx`、`plan-list.tsx`、`TravelPlanLoading*.tsx` | Context内`presentation/`。`plan-list.tsx`は`PlanList.tsx`などSymbol/File名を揃える |
-| `src/features/travel-plans/selectHomeJourneyPlans.ts`、`plan-covers.ts` | 表示専用の選別・Fixture依存Illustrationを、意味に応じてPresentation所有へ。Serverでの本番Cover決定は今回未実装 |
-| `src/app/(endpoints)/api/dev/travel-plans/route.ts` | Test専用Queryを除去し、開発時の通常データを返すAPIへ整理。提案URLは`GET /api/travel-plans`、本番は未実装/404 |
+| HomeJourney、PlanList、PlanCard、TravelPlanLoadingRegion、TravelPlanLoadingIndicator と専用 CSS | `presentation/components/<ComponentName>/` に TSX と同名の CSS Module を置く |
+| `selectHomeJourneyPlans`、`planCover` | 利用する HomeJourney と PlanCard の各ディレクトリへ移す |
+| `src/app/(endpoints)/api/dev/travel-plans/route.ts` | `src/app/(endpoints)/api/travel-plans/route.ts` が開発時の通常データを返す。旧パスと本番は 404 |
 | `docs/ui-reference/plan-list/fixtures/sample-plans.json` | UI比較資料として維持。実行用通常サンプルデータのOwnerを`src/server/fixtures/travel-plans/`に分け、変更時の整合性を検証 |
 | `src/query/*`、`src/components/MichiHeader.tsx` | このScopeでは主要Contractを維持。Context外の共有UI/Execution機構のため機械的な移動をしない |
 
-`TravelPlanRepository`のInterface名とOutputを保つことを第一候補とするが、Outputが一覧Purpose固有であればPort所有はApplication側が自然になり得る。`domain/`→`presentation/` / `usecases/`という逆依存を実装しない。これを満たせない場合は最小の代案・その理由を実装前のPRコメントに記録して判断する。型を満たすための新規Domain Aggregateや架空のDTOは作らない。
+## 2. Page 単位の Repository DI と実行境界
 
-## 2. Page Composition / Runtime Boundary
-
-### Normal (no Test query)
+### 通常 Route
 
 ```text
-Home / Plan List Route
-  -> development: Client Compositionを構成
-     -> TravelPlanHttpRepository (Class、HTTP)
-     -> TravelPlanListUseCase (React independent)
-     -> useQueryExecution (既存Contract)
-     -> HomeJourney / PlanList (既存UI)
-  -> GET /api/travel-plans
-     -> Server Route Handler
-     -> src/server/fixtures/travel-plans の通常データ
-  -> production: 現行Guard（Home unavailable, Plan List 404）
+開発の Home / Plan List
+  -> TravelPlanHttpApiProvider が TravelPlanHttpApi を登録
+  -> useTravelPlanListUseCase() が Context の Repository で Operation を生成
+  -> 共有 UI の useQueryExecution が Operation を実行
+  -> GET /api/travel-plans -> Route Handler -> src/server/fixtures/travel-plans
+
+本番の Home は利用不可を表示。Plan List と Fixture API は 404。
 ```
 
-UseCase / RepositoryのInstanceは同じ画面の再Renderで不要に再生成しない。HookによるCompositionなら`useState`などで安定した寿命を持たせ、`useMemo`のキャッシュだけをSemantic Identityの保証に使わない。SSR/Client境界でClassをPropsへシリアライズしない。新しいReact Context Providerを必須としない。
+Repository と UseCase は同一画面の再レンダー間で保持する。Test Page は検証済み Case 名で Provider の `key` を切り替え、配下の Repository、UseCase と画面状態を作り直す。具象クラスは Client Provider が生成する。Server から Client へ渡す構成データはシリアライズ可能な値にする。
 
 ### Test (dev only)
 
@@ -61,14 +58,14 @@ Browser URL: /?test=initial-error  or  /travel-plans?test=refresh-error
      -> pathname / test query / NODE_ENV を判定
      -> NextResponse.rewrite("/__test/home" or "/__test/travel-plans")
   -> 内部 Test Page (Server entry; dev guard, Case validation)
-     -> serializable Case IDだけ Client Test Compositionへ
-     -> TravelPlanFakeRepository (Clientで構成)
-     -> 同じ TravelPlanListUseCase / useQueryExecution / UI
+     -> 検証済み Case 名で TravelPlanFakeDataSourceProvider を構成
+     -> Provider が Client 側で TravelPlanFakeDataSource を登録
+     -> 同じ useTravelPlanListUseCase() / useQueryExecution / UI
 ```
 
 - `test` Case IDは`empty`、`initial-error`、`refresh-error`を初期セットとする。`normal`は通常URLで確認する。HomeのRefresh操作の有無など画面の意味と合わないCaseは無理に共有しない。新規Caseは対象機能と目的で識別し、必要になれば`list.xxx`等のName Scopeを拡張できる。
 - `?test=`のない通常PageはテストCaseを一切認識しない。`?preview=`の互換Aliasは作らない（必要なら明示理由を提案）。
-- 不正・空値・重複した`test` Queryは、開発中も意図せずNormalへFallbackせず404等の明確な失敗にする。`/__test/...`への直接アクセスは少なくとも本番で確実に拒否。ProxyにClient/Server Database処理を持ち込まない。
+- 不正・空値・重複した `test` と、内部 `/__test/...` への直接アクセスは 404。Proxy は公開 URL の振り分けと内部 URL の直接アクセス拒否を担当する。
 - 参照先はBrowserに見せるURL`/travel-plans?test=...`等を維持し、内部`/__test`をHeader Link・Historyへ漏らさない。Test PageとNormal Pageで同じUIを使い、専用UIをコピーしない。
 - Test FakeはCallback/Response Sequence等を使って独立したInvocation単位のOutcomeを制御。Fakeの内部Counterは許すが、HTTPの`attempt`は廃止する。Request開始前のAbort、通信中Abort、Strict ModeのSetup/Cleanup時に「テストケース何回目」が崩れないよう明示的にテストする。
 - `server/fixtures`はServerのみで読み込む。ClientのTest Fakeが必要とする表示用SampleはServer専用ModuleをImportしない形で扱い、UI Ref fixtureを直接本番DTOと解釈しない。
@@ -90,25 +87,28 @@ Browser URL: /?test=initial-error  or  /travel-plans?test=refresh-error
 | 本番`/api/travel-plans` | Backend未接続のため404 | Fixtureを公開しない |
 | 旧`/api/dev/travel-plans?...` | 旧Scenario/Attempt endpoint廃止 | 少なくとも通常の用途で不通 |
 
-**Browser検証:** 320 / 390 / 1440px、SSR→Hydration、Refresh / Back / Header Navigation、Short Viewport、通常/Reduced Motion、KeyboardとFocus、Toast表示中の更新ボタンの実マウス操作、HeaderへのFocus移動と旧Request Abort。手動確認したものと自動化したものを区別する。
+**Browser検証:** 320 / 390 / 1440px、SSR→Hydration、Refresh / Back / Header Navigation、Short Viewport、通常/Reduced Motion、KeyboardとFocus、Toast表示中の更新ボタンの実マウス操作、HeaderへのFocus移動と旧Request Abort。CSS 移動前後の代表画面を同じ条件で比較する。手動確認したものと自動化したものを区別する。
 
 ## 4. テストと境界
 
-- **UseCase/Fake:** Normal、Empty、初回Error後Success、Refresh失敗連続後Success、Error Identity、Abort Signal、古いCompletion、Instance Lifetimeを検証。
-- **HttpRepository:** Scenario/Attemptを送らないこと、HTTP 200 / 非2xx / Network failure / Abort / Invalid JSON、必要なResponse VerificationとCause保持を検証する。Fakeを使うUnit TestだけでHTTP経路の検証が済んだとみなさない。
+- **公開 Hook と Fake** — Repository を Provider に注入し、Hook が返す Operation を経由して取得結果、失敗理由、Abort を検証する。Provider 配下の再レンダー、Strict Mode、Case 変更時の寿命と状態破棄も検証する。
+- **TravelPlanHttpApi:** Scenario/Attemptを送らないこと、HTTP 200 / 非2xx / Network failure / Abort / Invalid JSON、必要なResponse VerificationとCause保持を検証する。Fakeを使うUnit TestだけでHTTP経路の検証が済んだとみなさない。
 - **Proxy/Test Page:** Rewrites、Query検証、直接Test URL拒否、開発/本番差、RSC Client Navigation、Server/Client Props Serializationを検証。
 - **Server API:** HTTP通常応答、開発専用のFixture、Production 404、旧Endpoint/Query利用不可を検証。Fixtureの元データと公開Responseは同じ概念と限らない。
-- **Import Graph:** 通常`src/app/(pages)`と通常Context/Clientから`infrastructure/repositories/testing`、`src/server`、`/__test`の実行Moduleが推移的に混入しないこと。Server Route HandlerとClient Compositionの境界も検査。
+- **Import Graph** — Domain の依存は Domain 内で閉じる。Hook モジュールの React / Provider 依存を許容し、具象データソースの選択は Page と Provider で行う。通常 Page と Client の推移的な参照にテスト用 Provider、Fake、サーバー Fixture が含まれないことを検証する。
 - **QueryExecution回帰:** `data/error/isPending/isSuccess/isError/completedAt/failureId/refresh`の現行契約、同じErrorの個別失敗通知、Strict Mode、Abort、旧Completionの無視を維持。
 - **一般検証:** `npm ci`、`npm run lint`、`npm run typecheck`、`npm test`、`npm run build`、`git diff --check`。実行した結果だけ記録。Production Buildを起動してDev Test Routeの404とFixture流出防止を確認。
 
 ## 5. Commit構成とReview Gate
 
-1. **Context / Naming / Imports:** `src/features/travel-plans`の責務配置・TSX命名、既存Test更新。挙動変更を最小化。
-2. **Repository / Composition:** ClassのHttpRepositoryと通常Composition、API通信を整理。不要なPreview Wrapperを撤去。
+1. **初回の Context 移行と命名** — `src/features/travel-plans`の責務配置・TSX命名、既存Test更新。挙動変更を最小化。
+2. **初回の HTTP Repository と Composition** — HTTP 取得と通常用の生成処理を分離。旧 Preview Wrapper を撤去。
 3. **Server Fixture / API:** 通常のFixture応答と開発/本番Guard、Transport検証。既存のUI Ref fixtureは保存。
 4. **Browser Test Harness:** `src/proxy.ts`、Test Page、Fake Repository、`?test=`、Scenario/Attempt撤去、Browser Case回帰。
 5. **Documentation / Verification:** Architecture EvolutionのBefore/Afterを実装実態へ合わせ、Test/Browser結果、残件、Trade-offを記録。
+6. **追加の構造整理** — Domain の契約、具象データソースの命名、コンポーネントと CSS の近接配置。
+7. **追加の実行境界** — Page 単位の DI、公開 Hook と非公開 Class、既存 UI の回帰。
+8. **追加の設計記録** — 実装に合わせた図、移行表、追加検証の記録。最終 HEAD を独立レビューする。
 
 各段階は概念単位のCommitであり、修正・Reviewの必要性によって分けてよい。**PRは1つ、Squash禁止、Branchは維持、MergeはOwnerの明示承認が必要。** Initial Reviewable Deliverableが公開されたら最新`AGENTS.md` / `codex-orchestration.md`のReady規則を守り、重大Blockerと未検証項目を区別する。Ownerが明示したTask/PRの操作権限を超えない。
 
