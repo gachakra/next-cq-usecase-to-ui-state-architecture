@@ -6,7 +6,7 @@ import { type CloseButtonProps, ToastContainer, toast } from 'react-toastify'
 import { MichiHeader } from '@/components/MichiHeader'
 import shellStyles from '@/components/michi-shell.module.css'
 import { useQueryExecution } from '@/query/useQueryExecution'
-import type { TravelPlanListQuery } from '../../../usecases/TravelPlanListUseCase'
+import { useTravelPlanListUseCase } from '../../../usecases/useTravelPlanListUseCase'
 import { PlanCard } from '../PlanCard/PlanCard'
 import { TravelPlanLoadingContent, TravelPlanLoadingRegion } from '../TravelPlanLoadingRegion/TravelPlanLoadingRegion'
 import styles from './PlanList.module.css'
@@ -54,13 +54,8 @@ function NoticeClose({ closeToast, restoreFocus }:
   )
 }
 
-export function PlanList({
-  useCase,
-  currentHref,
-}: {
-  useCase: TravelPlanListQuery
-  currentHref: string
-}) {
+export function PlanList({ currentHref }: { currentHref: string }) {
+  const useCase = useTravelPlanListUseCase()
   const {
     data,
     isPending: loading,

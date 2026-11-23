@@ -9,14 +9,17 @@ const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url))
 const travelPlanSource = 'contexts/TravelPlanner/kernel/TravelPlan'
 const presentationComponents = `${travelPlanSource}/presentation/components`
 
-test('旅行プラン一覧の Application は Read 契約に依存し、React や開発用モジュールを参照しない', () => {
-  const { files, packages } = importGraph([`${travelPlanSource}/usecases/TravelPlanListUseCase.ts`])
+test('公開 UseCase Hook は React と共通 Provider を利用し、具象取得元に依存しない', () => {
+  const provider = `${travelPlanSource}/providers/TravelPlanRepositoryProvider.tsx`
+  const { files, packages } = importGraph([`${travelPlanSource}/usecases/useTravelPlanListUseCase.ts`])
 
+  assert.ok(files.has(provider))
   assert.ok(files.has(`${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`))
-  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)
+  assert.ok([...files].every((file) => file === provider
+      || file.startsWith(`${travelPlanSource}/domain/`)
       || file.startsWith(`${travelPlanSource}/usecases/`)
       || file.startsWith('query/')))
-  assert.deepEqual([...packages], [])
+  assert.deepEqual([...packages], ['react'])
 })
 
 test('Domain の Repository Contract と一覧データは Domain 内だけに依存する', () => {
@@ -27,13 +30,14 @@ test('Domain の Repository Contract と一覧データは Domain 内だけに�
   assert.deepEqual([...packages], [])
 })
 
-test('通常のページと Composition は HTTP Repository を使用し、テスト用やサーバー専用処理を含まない', () => {
+test('通常ページは HTTP Provider を使用し、テスト用やサーバー専用処理を含まない', () => {
   const { files } = importGraph([
     'app/(pages)/page.tsx',
     'app/(pages)/travel-plans/page.tsx',
   ])
 
   assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/TravelPlanHttpApi.ts`))
+  assert.ok(files.has(`${travelPlanSource}/providers/TravelPlanHttpApiProvider.tsx`))
   assert.equal([...files].some((file) => file.startsWith('dev/')
       || file.startsWith('server/')
       || file.startsWith('app/(test-pages)/')
@@ -54,6 +58,7 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
   ])
 
   assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/testing/TravelPlanFakeDataSource.ts`))
+  assert.ok(files.has(`${travelPlanSource}/providers/testing/TravelPlanFakeDataSourceProvider.tsx`))
   assert.ok(files.has(`${presentationComponents}/HomeJourney/HomeJourney.tsx`))
   assert.ok(files.has(`${presentationComponents}/PlanList/PlanList.tsx`))
   assert.ok(files.has('query/useQueryExecution.ts'))

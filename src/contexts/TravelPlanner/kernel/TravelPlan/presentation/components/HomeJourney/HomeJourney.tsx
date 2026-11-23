@@ -5,7 +5,9 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type Id, ToastContainer, toast } from 'react-toastify'
 import shellStyles from '@/components/michi-shell.module.css'
 import type { QueryExecution } from '@/query/QueryExecution'
+import { useQueryExecution } from '@/query/useQueryExecution'
 import type { TravelPlanSummary } from '../../../domain/TravelPlanSummary'
+import { useTravelPlanListUseCase } from '../../../usecases/useTravelPlanListUseCase'
 import styles from './HomeJourney.module.css'
 import { PlanCard } from '../PlanCard/PlanCard'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
@@ -13,7 +15,17 @@ import { TravelPlanLoadingContent, TravelPlanLoadingRegion } from '../TravelPlan
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
-export function HomeJourney({ execution }: { execution?: QueryExecution<readonly TravelPlanSummary[]> }) {
+export function HomeJourney() {
+  const useCase = useTravelPlanListUseCase()
+  const execution = useQueryExecution(useCase)
+  return <HomeJourneyContent execution={execution}/>
+}
+
+export function UnavailableHomeJourney() {
+  return <HomeJourneyContent/>
+}
+
+function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly TravelPlanSummary[]> }) {
   const {
     data,
     error,

@@ -1,14 +1,25 @@
+import { useState } from 'react'
 import type { QueryOperation } from '@/query/QueryExecution'
 import type { QueryInvocationOptions } from '@/query/QueryInvocationOptions'
 import type { TravelPlanRepository } from '../domain/repositories/TravelPlanRepository'
 import type { TravelPlanSummary } from '../domain/TravelPlanSummary'
+import { useTravelPlanRepository } from '../providers/TravelPlanRepositoryProvider'
 
-export type TravelPlanListQuery = QueryOperation<readonly TravelPlanSummary[]>
+type TravelPlanListQuery = QueryOperation<readonly TravelPlanSummary[]>
+
+/**
+ * ページの Provider が保持する取得元で一覧 UseCase を組み立てる。
+ */
+export function useTravelPlanListUseCase(): TravelPlanListQuery {
+  const repository = useTravelPlanRepository()
+  const [useCase] = useState(() => new TravelPlanListUseCase(repository))
+  return useCase
+}
 
 /**
  * 取得元へ中断を伝え、取得後に中断済みの一覧を返さない。
  */
-export class TravelPlanListUseCase implements TravelPlanListQuery {
+class TravelPlanListUseCase implements TravelPlanListQuery {
 
   readonly #repository: TravelPlanRepository
 

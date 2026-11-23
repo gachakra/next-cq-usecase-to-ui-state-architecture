@@ -1,13 +1,15 @@
-import { HomeJourney } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/components/HomeJourney/HomeJourney'
-import { HomeJourneyFromHttp } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/composition/HomeJourneyFromHttp'
+import { HomeJourney, UnavailableHomeJourney } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/components/HomeJourney/HomeJourney'
 import { HomeJourneyShell } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/HomeJourneyShell'
+import { TravelPlanHttpApiProvider } from '@/contexts/TravelPlanner/kernel/TravelPlan/providers/TravelPlanHttpApiProvider'
 
 export default function HomePage() {
-  const development = process.env.NODE_ENV === 'development'
+  const journey = process.env.NODE_ENV === 'development'
+      ? (
+          <TravelPlanHttpApiProvider>
+            <HomeJourney/>
+          </TravelPlanHttpApiProvider>
+      )
+      : <UnavailableHomeJourney/>
 
-  return (
-      <HomeJourneyShell>
-        {development ? <HomeJourneyFromHttp/> : <HomeJourney/>}
-      </HomeJourneyShell>
-  )
+  return <HomeJourneyShell>{journey}</HomeJourneyShell>
 }

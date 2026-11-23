@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { HomeJourney } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/components/HomeJourney/HomeJourney'
 import { HomeJourneyShell } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/HomeJourneyShell'
 import { requireTravelPlanTestCase } from '../../requireTravelPlanTestCase'
 
@@ -9,12 +10,14 @@ export default async function HomeTestPage({
 }) {
   if (process.env.NODE_ENV === 'development') {
     const testCase = await requireTravelPlanTestCase('/', (await searchParams).test)
-    const { HomeJourneyFromFake } = await import(
-        '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/composition/testing/HomeJourneyFromFake')
+    const { TravelPlanFakeDataSourceProvider } = await import(
+        '@/contexts/TravelPlanner/kernel/TravelPlan/providers/testing/TravelPlanFakeDataSourceProvider')
 
     return (
         <HomeJourneyShell>
-          <HomeJourneyFromFake key={testCase} testCase={testCase}/>
+          <TravelPlanFakeDataSourceProvider key={testCase} testCase={testCase}>
+            <HomeJourney/>
+          </TravelPlanFakeDataSourceProvider>
         </HomeJourneyShell>
     )
   }
