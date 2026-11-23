@@ -48,6 +48,19 @@ For every work request: examine the current checkout, branch, dirty state, lates
 - Do not include personal absolute local paths, raw session logs or secrets in GitHub commits, comments, PR bodies or artifacts.
 - Treat README wording and structure changes as user-approved only within a specifically requested scope; otherwise ask before modifying README.
 
+## Development task pull request lifecycle
+
+The Coordinator follows the full **first reviewable deliverable → Ready for review** contract in [Codex Coordination](docs/agent/codex-orchestration.md#automatic-ready-for-review-at-the-first-reviewable-deliverable). Task-associated PR operations use `scripts/cdx-develop-pr.sh` → `.github/workflows/cdx-develop.yml` and the authorized Developer Bot, not a Reviewer/Designer identity or an improvised publication route.
+
+- Supported named operations are `create`, `update-title`, `update-body`, `ready-for-review`, `convert-to-draft`, `close`, and `reopen`. New PRs can be created with `--draft`. A lifecycle operation does not grant code publication permission.
+- Confirm that the PR belongs to the task before acting. Check PR number, head/base repository, and expected head branch/ref and full SHA; preserve the helper/workflow's association, identity and SHA checks. PR authorship alone is insufficient. A `--ref` selecting the workflow revision is distinct from the expected PR head.
+- **Draft** is for work with no published reviewable deliverable yet, or preliminary discussion forming a proposal. Published concrete design or documentation proposals count as reviewable results even before implementation; open questions themselves are not grounds to remain Draft.
+- **At the first published reviewable implementation, document, configuration, or concrete design proposal, the Coordinator must run `ready-for-review` without another user request**, provided a Reviewer can meaningfully evaluate the PR. This is the start of review, not a promise that all issues are resolved, all tests pass, or merge has been approved.
+- Before Ready, verify the published deliverable, scope-specific checks and unverified work, and whether purpose, major review questions and unresolved decisions are apparent. Do not impose application tests/builds uniformly on documentation/design PRs. A decision intended for review can remain open while Ready.
+- **Remain Ready through normal review, fixes, and re-review.** Return to Draft only if a major blocker or substantive change makes the PR unreviewable, with an explained reason. Preserve Draft when there is no reviewable result or a genuine blocker, or the user explicitly says to keep Draft.
+- **Ready does not authorize commit, push, APPROVE, or merge.** Keep the existing task/PR publication permissions and approved Bot operation. Report the actual Ready outcome and PR HEAD SHA in the final report; do not claim success for workflow failure. `close`/`reopen` require an explicit request or clear task-lifecycle reason and do not imply branch deletion.
+- Consultation-only tasks never mutate PR lifecycle state.
+
 ## Pull request description and progress records
 
 A PR description documents **purpose, design rationale, scope, acceptance criteria and enduring decisions or limitations**. Do not rewrite the description merely because a commit was pushed, a workflow completed, a review was requested or received, a finding was fixed, or another round of verification finished. Temporary status such as "awaiting review", "latest HEAD SHA", "tests passing on current HEAD", "currently draft" or "not yet tested" must not become a continuously maintained PR-body checklist.

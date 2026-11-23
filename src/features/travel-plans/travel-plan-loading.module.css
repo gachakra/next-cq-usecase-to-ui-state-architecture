@@ -1,0 +1,45 @@
+.region {
+  position: relative;
+}
+
+.viewport {
+  flex: 1 0 auto;
+}
+
+.local[data-pending='true'] {
+  min-block-size: 12rem;
+}
+
+.overlay {
+  background: rgb(28 29 28 / 62%);
+  color: white;
+  inset: 0;
+  overflow: clip;
+  position: absolute;
+  z-index: 1;
+}
+
+.local .overlay {
+  border-radius: 12px;
+}
+
+.viewport .overlay[data-measured] {
+  block-size: var(--overlay-height);
+  inset: var(--overlay-top) 0 auto;
+  position: fixed;
+}
+
+.indicatorPlacement {
+  block-size: var(--indicator-height, 100%);
+  container-type: size;
+  display: grid;
+  grid-template-rows: minmax(0, 1.18fr) auto minmax(0, 1fr);
+  inset-block-start: var(--indicator-top, 0px);
+  inset-inline: 0;
+  justify-items: center;
+  position: absolute;
+}
+
+.indicatorPlacement > * {
+  grid-row: 2;
+}

@@ -1,0 +1,64 @@
+.indicator {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  gap: clamp(2px, 2cqh, 12px);
+  line-height: 1.6;
+  max-inline-size: 100%;
+  text-align: center;
+}
+
+.spinner {
+  aspect-ratio: 1;
+  display: grid;
+  inline-size: min(70cqw, clamp(0.75rem, 32cqh, 110px));
+  max-inline-size: 100%;
+  place-items: center;
+}
+
+.circles {
+  animation: spin 1.2s linear infinite;
+  aspect-ratio: 1;
+  inline-size: 50%;
+  position: relative;
+}
+
+.circles > span {
+  border: 2px solid #ef659d;
+  border-radius: 50%;
+  inset: 0;
+  position: absolute;
+}
+
+.circles > span:nth-child(2) { transform: translate(-36%, 20%); }
+.circles > span:nth-child(3) { transform: translate(-36%, -20%); }
+.circles > span:nth-child(4) { transform: translateY(-36%); }
+.circles > span:nth-child(5) { transform: translate(36%, -20%); }
+.circles > span:nth-child(6) { transform: translate(36%, 20%); }
+.circles > span:nth-child(7) { transform: translateY(36%); }
+
+@container (max-height: 100px) {
+  .circles > span { border-width: 1px; }
+}
+
+.label {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circles {
+    animation-name: pulse;
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}

@@ -1,121 +1,127 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type Id, ToastContainer, toast } from 'react-toastify'
+import shellStyles from '@/components/michi-shell.module.css'
+import type { QueryExecution } from '@/query/QueryExecution'
 import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
-import type { PlanListPreviewScenario } from './planListPreviewScenario'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
-import { usePlanPreviewLoader } from './usePlanPreviewLoader'
-import { useTravelPlanListRequest } from './useTravelPlanListRequest'
+import { TravelPlanLoadingContent, TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
+import type { TravelPlanSummary } from './TravelPlanSummary'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
-export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | null }) {
-  const readPlans = usePlanPreviewLoader(scenario ?? 'normal')
+export function HomeJourney({ execution }: { execution?: QueryExecution<readonly TravelPlanSummary[]> }) {
+  const {
+    data,
+    error,
+    isPending = false,
+    isSuccess = false,
+    isError = false,
+    completedAt,
+    failureId,
+    refresh,
+  } = execution ?? {}
+
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
   const restoreFocus = useRef(false)
   const noticeIdRef = useRef<Id | null>(null)
+  const notifiedFailure = useRef<symbol | undefined>(undefined)
   const headingId = useId()
   const notificationId = useId()
 
-  const attachRetryButton = useCallback((button: HTMLButtonElement | null) => {
-    if (button === null) {
+  useLayoutEffect(function restoreFocusAfterRetry() {
+    if (isPending || !restoreFocus.current) {
       return
     }
 
-    retryRef.current = button
-    return () => {
-      // DOM から外れる前に、消える再試行ボタンがフォーカスされているかを確認する。
-      restoreFocus.current = document.activeElement === button
-      retryRef.current = null
-    }
-  }, [])
-  const { state, refresh } = useTravelPlanListRequest(scenario === null ? null : readPlans)
-
-  useLayoutEffect(() => {
-    if (state.kind === 'loaded' && restoreFocus.current && document.activeElement === document.body) {
-      headingRef.current?.focus()
-    }
     restoreFocus.current = false
-  }, [state.kind])
+    // 読込中にナビゲーションなどへ移したフォーカスは維持する。
+    if (document.activeElement === document.body) {
+      const focusTarget = isSuccess ? headingRef.current : retryRef.current
+      focusTarget?.focus()
+    }
+  }, [isPending, isSuccess])
 
-  useEffect(() => {
-    if (state.kind !== 'failed') {
+  useEffect(function notifyHomeQueryFailure() {
+    if (failureId === undefined || notifiedFailure.current === failureId) {
       return
     }
 
+    notifiedFailure.current = failureId
     const noticeId = noticeIdRef.current
     if (noticeId !== null && toast.isActive(noticeId, notificationId)) {
       return
     }
 
     noticeIdRef.current = toast.error(errorNotice, { containerId: notificationId })
-  }, [state, notificationId])
+  }, [failureId, notificationId])
 
   function retry() {
-    if (state.kind === 'failed') {
-      refresh()
+    const hadFocus = document.activeElement === retryRef.current
+    if (isError && refresh?.()) {
+      restoreFocus.current = hadFocus
     }
   }
 
-  const loading = state.kind === 'loading' || state.kind === 'refreshing'
-  const showRetry = state.kind === 'failed' || state.kind === 'refreshing'
-  const noPlans = state.kind === 'loaded' && state.plans.length === 0
-  const plans = state.kind === 'loaded'
-      ? selectHomeJourneyPlans(state.plans, japanCalendarDate(new Date(state.completedAt)))
+  const showRetry = error !== undefined
+  const noPlans = isSuccess && data?.length === 0
+  const plans = isSuccess && data !== undefined && completedAt !== undefined
+      ? selectHomeJourneyPlans(data, japanCalendarDate(new Date(completedAt)))
       : []
 
   let status = ''
-  if (loading) {
-    status = '旅行プランを読み込み中…'
-  }
-  else if (noPlans) {
+  if (noPlans) {
     status = '旅行プランはまだありません。'
   }
-  else if (state.kind === 'loaded' && plans.length === 0) {
+  else if (isSuccess && plans.length === 0) {
     status = '旅行中またはこれから出発する旅行プランはありません。'
   }
-  else if (state.kind === 'unavailable') {
+  else if (execution === undefined) {
     status = '旅行プランは現在利用できません。'
   }
 
   return (
-      <>
-        {scenario !== null && (
-            <ToastContainer
-                containerId={notificationId}
-                aria-label="エラー通知"
-                className={styles.noticeContainer}
-                toastClassName={styles.notice}
-                role="alert"
-                position="top-right"
-                autoClose={false}
-                closeOnClick={false}
-                draggable={false}
-                hideProgressBar
-                closeButton={({ closeToast }) => (
-                    <button
-                        className={styles.noticeClose}
-                        type="button"
-                        aria-label="通知を閉じる"
-                        onClick={() => {
-                          closeToast(true)
-                          const focusTarget = retryRef.current ?? allPlansRef.current
-                          focusTarget?.focus()
-                        }}
-                    >
-                      <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>
-                        <path
-                            d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z"
-                        />
-                      </svg>
-                    </button>
-                )}
-            />
+      <TravelPlanLoadingRegion coverage="viewport" isPending={isPending}>
+        {execution !== undefined && (
+            <div className={shellStyles.notifications}>
+              <ToastContainer
+                  containerId={notificationId}
+                  aria-label="エラー通知"
+                  className={styles.noticeContainer}
+                  toastClassName={styles.notice}
+                  role="alert"
+                  position="top-right"
+                  autoClose={false}
+                  closeOnClick={false}
+                  draggable={false}
+                  hideProgressBar
+                  closeButton={({ closeToast }) => (
+                      <button
+                          className={styles.noticeClose}
+                          type="button"
+                          aria-label="通知を閉じる"
+                          onClick={() => {
+                            closeToast(true)
+                            // 通知を作った時点の状態ではなく、現在の操作先を確認する。
+                            const action = retryRef.current ?? allPlansRef.current
+                            const focusTarget = action?.closest('[inert]') ? headingRef.current : action
+                            focusTarget?.focus()
+                          }}
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>
+                          <path
+                              d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z"
+                          />
+                        </svg>
+                      </button>
+                  )}
+              />
+            </div>
         )}
 
         <main className={styles.page}>
@@ -132,15 +138,15 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
                 )}
               </div>
 
-              <div aria-busy={loading}>
+              <TravelPlanLoadingContent isPending={isPending}>
                 {showRetry && (
                     <div className={styles.error}>
-                      {state.kind === 'failed' && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
+                      {isError && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
                       <button
                           className={styles.action}
-                          ref={attachRetryButton}
+                          ref={retryRef}
                           type="button"
-                          aria-disabled={loading}
+                          aria-disabled={isPending}
                           onClick={retry}
                       >
                         再試行
@@ -162,14 +168,14 @@ export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | 
                       ))}
                     </ul>
                 )}
-              </div>
 
-              <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
-                すべてのプランを見る
-              </Link>
+                <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
+                  すべてのプランを見る
+                </Link>
+              </TravelPlanLoadingContent>
             </section>
           </div>
         </main>
-      </>
+      </TravelPlanLoadingRegion>
   )
 }
