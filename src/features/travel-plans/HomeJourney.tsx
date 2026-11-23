@@ -4,30 +4,15 @@ import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type Id, ToastContainer, toast } from 'react-toastify'
 import type { QueryExecution } from '@/query/QueryExecution'
-import { useQueryExecution } from '@/query/useQueryExecution'
 import styles from './home-journey.module.css'
 import { PlanCard } from './PlanCard'
-import type { PlanListPreviewScenario } from './planListPreviewScenario'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
 import { TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
 import type { TravelPlanSummary } from './TravelPlanSummary'
-import { useTravelPlanListUseCase } from './useTravelPlanListUseCase'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
-export function HomeJourney({ scenario }: { scenario: PlanListPreviewScenario | null }) {
-  return scenario === null
-      ? <HomeJourneyContent/>
-      : <HomeJourneyPreview scenario={scenario}/>
-}
-
-function HomeJourneyPreview({ scenario }: { scenario: PlanListPreviewScenario }) {
-  const useCase = useTravelPlanListUseCase(scenario)
-  const execution = useQueryExecution(useCase)
-  return <HomeJourneyContent execution={execution}/>
-}
-
-function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly TravelPlanSummary[]> }) {
+export function HomeJourney({ execution }: { execution?: QueryExecution<readonly TravelPlanSummary[]> }) {
   const {
     data,
     error,

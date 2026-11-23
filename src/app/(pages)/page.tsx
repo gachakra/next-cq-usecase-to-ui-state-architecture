@@ -1,7 +1,8 @@
 import { MichiHeader } from '@/components/MichiHeader'
 import shellStyles from '@/components/michi-shell.module.css'
+import { HomeJourneyPreview } from '@/dev/travel-plan-preview/composition/HomeJourneyPreview'
+import { isPlanListPreviewScenario } from '@/dev/travel-plan-preview/planListPreviewScenario'
 import { HomeJourney } from '@/features/travel-plans/HomeJourney'
-import { isPlanListPreviewScenario } from '@/features/travel-plans/planListPreviewScenario'
 
 export default async function HomePage({
   searchParams,
@@ -17,10 +18,9 @@ export default async function HomePage({
         <MichiHeader
             currentPage="home"
         />
-        <HomeJourney
-            key={scenario}
-            scenario={development ? scenario : null}
-        />
+        {development
+            ? <HomeJourneyPreview key={scenario} scenario={scenario}/>
+            : <HomeJourney/>}
       </div>
   )
 }

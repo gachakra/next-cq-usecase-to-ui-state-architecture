@@ -9,7 +9,7 @@ import { useQueryExecution } from '@/query/useQueryExecution'
 import { PlanCard } from './PlanCard'
 import { TravelPlanLoadingRegion } from './TravelPlanLoadingRegion'
 import styles from './plan-list.module.css'
-import type { TravelPlanListQuery } from './useTravelPlanListUseCase'
+import type { TravelPlanListQuery } from './TravelPlanListUseCase'
 
 const refreshLabel = '旅行プラン一覧を更新'
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'

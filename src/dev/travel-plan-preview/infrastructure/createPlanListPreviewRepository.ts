@@ -1,16 +1,17 @@
-import type { PlanListPreviewScenario } from './planListPreviewScenario'
-import type { TravelPlanSummary } from './TravelPlanSummary'
+import type { TravelPlanRepository } from '@/features/travel-plans/TravelPlanRepository'
+import type { TravelPlanSummary } from '@/features/travel-plans/TravelPlanSummary'
+import type { PlanListPreviewScenario } from '../planListPreviewScenario'
 
 /**
  * 開発用シナリオの試行回数を、この取得元のインスタンス内で保持する。
  */
-export function createPlanListPreviewDataSource(
+export function createPlanListPreviewRepository(
     scenario: PlanListPreviewScenario,
     fetchPreview: typeof fetch = fetch,
-) {
+): TravelPlanRepository {
   let completedAttempts = 0
 
-  return async (signal?: AbortSignal): Promise<readonly TravelPlanSummary[]> => {
+  async function list(signal?: AbortSignal): Promise<readonly TravelPlanSummary[]> {
 
     signal?.throwIfAborted()
     const attempt = completedAttempts + 1
@@ -30,4 +31,6 @@ export function createPlanListPreviewDataSource(
 
     return previewPlans
   }
+
+  return { list }
 }

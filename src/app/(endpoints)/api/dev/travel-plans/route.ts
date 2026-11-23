@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises'
-import { isPlanListPreviewScenario } from '@/features/travel-plans/planListPreviewScenario'
+import { isPlanListPreviewScenario } from '@/dev/travel-plan-preview/planListPreviewScenario'
 import type { TravelPlanSummary } from '@/features/travel-plans/TravelPlanSummary'
 
 const headers = { 'Cache-Control': 'no-store' }
