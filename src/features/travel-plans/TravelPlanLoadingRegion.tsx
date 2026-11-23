@@ -25,7 +25,9 @@ function LoadingIndicator() {
       <div className={styles.indicator}>
         <div className={styles.spinner} aria-hidden="true">
           <StyleSheetManager
-              sheet={typeof window === 'undefined' ? styleSheet.instance : undefined}
+              sheet={typeof window === 'undefined'
+                  ? styleSheet.instance
+                  : undefined}
               shouldForwardProp={forwardSpinnerProp}
           >
             <IntersectingCirclesSpinner size={110} color="#ef659d"/>

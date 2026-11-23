@@ -126,6 +126,7 @@ Readable vertical whitespace serves **conceptual boundaries**, not a line-count 
 - In longer functions, distinguish input normalization, dependency setup, derived values, actions/effects and returned public shape with blank lines. Blank lines usually communicate these ordinary phases more clearly than redundant section headers.
 - A named companion object that groups multiple meaningful concept operations may separate methods visually. A named constant set or ordinary object literal is a **value declaration**, not automatically a method collection; do not add an opening blank line to it.
 - Keep related short declarations together. Separate unrelated groups and longer independent derived computations. Do not insert blank lines between adjacent JSX attributes or trivial expression branches simply to add whitespace.
+- By default, place public functions before the private helpers that support them so readers see the public entry points first. Preserve the initialization order of runtime values and side effects when rearranging declarations.
 
 ```ts
 export interface PlanRepository {
@@ -194,6 +195,8 @@ Use line breaks to reveal **operations** and ownership rather than the length of
 
 In JSX, the **first attribute and attribute wrapping are separate choices**. A short element with one or two straightforward attributes may remain inline. For a long component or complex conditional/event handler, prefer multiple lines, preserving the order of JSX props. A line-broken opening tag usually places substantive children on following lines, but React JSX text whitespace and adjacent inline elements can change their rendered meaning: preserve them intentionally. Review accessibility labels and real DOM/text after formatting such expressions.
 
+Keep a ternary inside a JSX prop on one line when it is short and easy to read. Consider wrapping when the prop gets long or the branches are easier to scan on separate lines. When wrapping, prefer the standard four-space continuation indent for `?` and `:` relative to the start of the prop.
+
 ```tsx
 <Link href="/travel-plans">一覧を見る</Link>
 
@@ -202,6 +205,17 @@ In JSX, the **first attribute and attribute wrapping are separate choices**. A s
     eager={index === 0}
     heading="h3"
 />
+
+<Button label={isPending ? '読み込み中' : '更新'}/>
+
+<StyleSheetManager
+    sheet={typeof window === 'undefined'
+        ? styleSheet.instance
+        : undefined}
+    shouldForwardProp={forwardSpinnerProp}
+>
+  {children}
+</StyleSheetManager>
 ```
 
 Short CSS single-property rules may remain compact. Do not run a general CSS property reorder or selector restructuring as part of formatting; the cascade and specificity must be preserved. Roughly 120 columns is a **wrap consideration, not a hard maximum**. A coherent long import or expression can remain on one line if genuinely easier to read.

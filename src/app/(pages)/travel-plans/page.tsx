@@ -10,6 +10,7 @@ export default async function TravelPlansPage({
 }: {
   searchParams: Promise<{ preview?: string | string[] }>
 }) {
+
   if (process.env.NODE_ENV !== 'development') {
     notFound()
   }
@@ -24,5 +25,9 @@ export default async function TravelPlansPage({
       ? '/travel-plans'
       : `/travel-plans?preview=${scenario}`
 
-  return <PlanListPreview key={scenario} scenario={scenario} currentHref={currentHref}/>
+  return <PlanListPreview
+      key={scenario}
+      scenario={scenario}
+      currentHref={currentHref}
+  />
 }

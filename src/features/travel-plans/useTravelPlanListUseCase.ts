@@ -20,18 +20,14 @@ class TravelPlanListUseCase implements TravelPlanListQuery {
   }
 
   async execute(options?: QueryInvocationOptions): Promise<readonly TravelPlanSummary[]> {
+
     const signal = options?.signal
     signal?.throwIfAborted()
+
     const plans = await this.#readTravelPlans(signal)
     signal?.throwIfAborted()
-    return plans
-  }
-}
 
-function composeTravelPlanListUseCase(scenario: PlanListPreviewScenario) {
-  return {
-    scenario,
-    useCase: new TravelPlanListUseCase(createPlanListPreviewDataSource(scenario)),
+    return plans
   }
 }
 
@@ -39,12 +35,23 @@ function composeTravelPlanListUseCase(scenario: PlanListPreviewScenario) {
  * 同じシナリオの間は、試行回数を保持する取得元と UseCase を再利用する。
  */
 export function useTravelPlanListUseCase(scenario: PlanListPreviewScenario): TravelPlanListQuery {
-  const [composition, setComposition] = useState(() => composeTravelPlanListUseCase(scenario))
+
+  const [composition, setComposition] = useState(
+      () => composeTravelPlanListUseCase(scenario))
+
   if (composition.scenario !== scenario) {
     const nextComposition = composeTravelPlanListUseCase(scenario)
     setComposition(nextComposition)
+
     return nextComposition.useCase
   }
 
   return composition.useCase
+}
+
+function composeTravelPlanListUseCase(scenario: PlanListPreviewScenario) {
+  return {
+    scenario,
+    useCase: new TravelPlanListUseCase(createPlanListPreviewDataSource(scenario)),
+  }
 }

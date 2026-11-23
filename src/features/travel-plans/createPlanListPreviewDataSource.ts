@@ -11,6 +11,7 @@ export function createPlanListPreviewDataSource(
   let completedAttempts = 0
 
   return async (signal?: AbortSignal): Promise<readonly TravelPlanSummary[]> => {
+
     signal?.throwIfAborted()
     const attempt = completedAttempts + 1
     const params = new URLSearchParams({ scenario, attempt: String(attempt) })
