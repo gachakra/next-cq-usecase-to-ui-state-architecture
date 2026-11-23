@@ -17,14 +17,17 @@ test('旅行プラン一覧の Application は Read 契約に依存し、React �
   assert.deepEqual([...packages], [])
 })
 
-test('通常の Home、Plan List、Loading の依存に開発用モジュールを含まない', () => {
+test('通常のページと Composition は HTTP Repository を使用し、テスト用やサーバー専用処理を含まない', () => {
   const { files } = importGraph([
-    `${travelPlanSource}/presentation/HomeJourney.tsx`,
-    `${travelPlanSource}/presentation/PlanList.tsx`,
-    `${travelPlanSource}/presentation/TravelPlanLoadingRegion.tsx`,
+    'app/(pages)/page.tsx',
+    'app/(pages)/travel-plans/page.tsx',
   ])
 
-  assert.equal([...files].some((file) => file.startsWith('dev/')), false)
+  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/TravelPlanHttpRepository.ts`))
+  assert.equal([...files].some((file) => file.startsWith('dev/')
+      || file.startsWith('server/')
+      || file.startsWith('app/(test-pages)/')
+      || file.includes('/testing/')), false)
 })
 
 function importGraph(entries) {
