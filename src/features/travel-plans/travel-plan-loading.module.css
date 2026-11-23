@@ -30,13 +30,13 @@
 /* 回転を避けつつ、処理中であることを穏やかな明滅で伝える。 */
 @media (prefers-reduced-motion: reduce) {
   .spinner > :global(.intersecting-circles-spinner) > :global(.spinnerBlock) {
-    animation: loading-pulse 2.4s ease-in-out infinite;
+    animation: loading-pulse 1.2s ease-in-out infinite;
   }
 }
 
 @keyframes loading-pulse {
   0%, 100% {
-    opacity: 0.6;
+    opacity: 0.4;
   }
 
   50% {
