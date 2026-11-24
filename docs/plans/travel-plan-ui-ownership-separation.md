@@ -97,7 +97,7 @@ React HookやProviderは既存の選択（Page scope）を維持し、全機能�
 
 ## 実装と検証の進め方
 
-1. **Preflight:** PR #15のMerge状態、mainと対象HEAD、作業ブランチ、変更中の未Commitファイルを確認し、既存規則`AGENTS.md`・`docs/agent/coding-rules.md`・`DESIGN.md`を読む。PR #15がまだMergeされていれば**Code移行を開始しない**。このPlanは議論・レビューできる。
+1. **Preflight:** PR #15のMerge状態、mainと対象HEAD、作業ブランチ、変更中の未Commitファイルを確認し、既存規則`AGENTS.md`・`docs/agent/coding-rules.md`・`DESIGN.md`を読む。PR #15がまだMergeされていなければ**Code移行を開始しない**。このPlanは議論・レビューできる。
 2. **Responsibility分類:** PR #15時点の`presentation/components/`、`HomeJourneyShell`、Helper/Styles、共有HeaderのImport Graphを列挙し、移動表を更新。
 3. **Mechanical Move:** TSX/CSS Modulesを`src/ui/components/TravelPlan/`へCo-locateし、ImportとTest pathを更新。NextのConvention Fileは`app`に残す。不要なBarrelを追加しない。
 4. **Presentation Functions:** 選別/画像割当等のHelperについて、具体的な責務とImport方向で位置を決める。表示ルールの変更と移動を混ぜない。
