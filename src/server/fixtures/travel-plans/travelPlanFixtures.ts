@@ -1,7 +1,7 @@
 import 'server-only'
 
 /**
- * 開発時の通常取得で返すサンプル。日時と表示順は既存の画面動作を引き継ぐ。
+ * 開発と本番の通常 API が返す公開用サンプル。
  */
 export const travelPlanFixtures = [
   {

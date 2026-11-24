@@ -12,7 +12,7 @@ const plan = {
   visitNames: ['地中美術館'],
 }
 
-test('HTTP 取得は一覧の順序を保持し、開発用応答から一覧に必要なデータを取得する', async () => {
+test('HTTP 取得は一覧の順序を保持し、通常 API の応答から一覧に必要なデータを取得する', async () => {
   const { signal } = new AbortController()
   const second = { ...plan, id: 'second', ready: false, regions: [], visitNames: [] }
   const httpApi = new TravelPlanHttpApi(async (url, options) => {

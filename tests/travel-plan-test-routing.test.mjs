@@ -48,8 +48,15 @@ test('Proxy は開発時に公開 URL を維持したまま test Query を内部
     }
 
     process.env.NODE_ENV = 'production'
-    const production = proxy(new NextRequest('http://localhost/?test=empty'))
-    assert.equal(production.headers.get('x-middleware-rewrite'), null)
+    for (const pathname of ['/', '/travel-plans']) {
+      const production = proxy(new NextRequest(`http://localhost${pathname}?test=empty`))
+      assert.equal(production.headers.get('x-middleware-rewrite'), null)
+      assert.equal(production.headers.get('x-middleware-next'), '1')
+    }
+    for (const pathname of ['/__test/home', '/__test/travel-plans']) {
+      const direct = proxy(new NextRequest(`http://localhost${pathname}?test=empty`))
+      assert.equal(direct.status, 404)
+    }
   }
   finally {
     if (previousMode === undefined) {

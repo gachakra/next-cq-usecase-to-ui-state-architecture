@@ -4,9 +4,7 @@ import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { type Id, ToastContainer, toast } from 'react-toastify'
 import shellStyles from '@/components/michi-shell.module.css'
-import type { QueryExecution } from '@/query/QueryExecution'
 import { useQueryExecution } from '@/query/useQueryExecution'
-import type { TravelPlanSummary } from '../../../domain/TravelPlanSummary'
 import { useTravelPlanListUseCase } from '../../../usecases/useTravelPlanListUseCase'
 import styles from './HomeJourney.module.css'
 import { PlanCard } from '../PlanCard/PlanCard'
@@ -17,25 +15,16 @@ const errorNotice = '現在、一覧を読み込めません。少し時間を�
 
 export function HomeJourney() {
   const useCase = useTravelPlanListUseCase()
-  const execution = useQueryExecution(useCase)
-  return <HomeJourneyContent execution={execution}/>
-}
-
-export function UnavailableHomeJourney() {
-  return <HomeJourneyContent/>
-}
-
-function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly TravelPlanSummary[]> }) {
   const {
     data,
     error,
-    isPending = false,
-    isSuccess = false,
-    isError = false,
+    isPending,
+    isSuccess,
+    isError,
     completedAt,
     failureId,
     refresh,
-  } = execution ?? {}
+  } = useQueryExecution(useCase)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
@@ -75,7 +64,7 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
 
   function retry() {
     const hadFocus = document.activeElement === retryRef.current
-    if (isError && refresh?.()) {
+    if (isError && refresh()) {
       restoreFocus.current = hadFocus
     }
   }
@@ -93,48 +82,43 @@ function HomeJourneyContent({ execution }: { execution?: QueryExecution<readonly
   else if (isSuccess && plans.length === 0) {
     status = '旅行中またはこれから出発する旅行プランはありません。'
   }
-  else if (execution === undefined) {
-    status = '旅行プランは現在利用できません。'
-  }
 
   return (
       <TravelPlanLoadingRegion coverage="viewport" isPending={isPending}>
-        {execution !== undefined && (
-            <div className={shellStyles.notifications}>
-              <ToastContainer
-                  containerId={notificationId}
-                  aria-label="エラー通知"
-                  className={styles.noticeContainer}
-                  toastClassName={styles.notice}
-                  role="alert"
-                  position="top-right"
-                  autoClose={false}
-                  closeOnClick={false}
-                  draggable={false}
-                  hideProgressBar
-                  closeButton={({ closeToast }) => (
-                      <button
-                          className={styles.noticeClose}
-                          type="button"
-                          aria-label="通知を閉じる"
-                          onClick={() => {
-                            closeToast(true)
-                            // 通知を作った時点の状態ではなく、現在の操作先を確認する。
-                            const action = retryRef.current ?? allPlansRef.current
-                            const focusTarget = action?.closest('[inert]') ? headingRef.current : action
-                            focusTarget?.focus()
-                          }}
-                      >
-                        <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>
-                          <path
-                              d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z"
-                          />
-                        </svg>
-                      </button>
-                  )}
-              />
-            </div>
-        )}
+        <div className={shellStyles.notifications}>
+          <ToastContainer
+              containerId={notificationId}
+              aria-label="エラー通知"
+              className={styles.noticeContainer}
+              toastClassName={styles.notice}
+              role="alert"
+              position="top-right"
+              autoClose={false}
+              closeOnClick={false}
+              draggable={false}
+              hideProgressBar
+              closeButton={({ closeToast }) => (
+                  <button
+                      className={styles.noticeClose}
+                      type="button"
+                      aria-label="通知を閉じる"
+                      onClick={() => {
+                        closeToast(true)
+                        // 通知を作った時点の状態ではなく、現在の操作先を確認する。
+                        const action = retryRef.current ?? allPlansRef.current
+                        const focusTarget = action?.closest('[inert]') ? headingRef.current : action
+                        focusTarget?.focus()
+                      }}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>
+                      <path
+                          d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z"
+                      />
+                    </svg>
+                  </button>
+              )}
+          />
+        </div>
 
         <main className={styles.page}>
           <h1 className={styles.screenTitle}>ホーム</h1>

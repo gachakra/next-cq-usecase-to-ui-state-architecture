@@ -33,7 +33,7 @@ export class TravelPlanHttpApi implements TravelPlanRepository {
   }
 }
 
-// 開発用 API の応答から、一覧に必要な値だけを取り出す。
+// 通常 API の応答から、一覧に必要な値だけを取り出す。
 function projectTravelPlan(item: unknown): TravelPlanSummary {
   if (typeof item !== 'object' || item === null) {
     throw invalidResponse()
