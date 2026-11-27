@@ -1,6 +1,6 @@
 # UI Component Ownershipの独立 — Follow-up to PR #15
 
-> **Status: Implementation authorized / not yet started.** Ownerの2026-11-24の判断で、このPR #16のUI分離は**PR #15のMergeを待たずに開始してよい**。ただしPR #15で追加したComponent構造が前提なので、**PR #15を一時BaseとするStacked PR**として実装し、両PRは別々にReview・Mergeする。これはPR #15をMergeする許可ではない。
+> PR #15 は `ec8677c` で `main` に統合済み。PR #16 は既存の計画コミットを保持し、`5e580fd` でその `main` を作業ブランチに取り込んだ。PR の Base は `main`。 [確定した実装手順](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/16#issuecomment-7216735611)
 
 ## 設計判断
 
@@ -27,16 +27,14 @@ flowchart LR
   subgraph After["独立PR: 業務ConceptとReact UIを分離"]
     C2["contexts/TravelPlanner/kernel/TravelPlan"]
     C2 --> D2["domain / usecases / providers / infrastructure"]
-    C2 --> P2["presentation/\nPresenters / ViewModels / Display Functions\n(必要なもののみ)"]
     U["ui/components/TravelPlan/"]
     U --> UI["HomeJourney / PlanList / PlanCard / Loading\nTSX + CSS Module"]
     UI --> D2
-    UI -. "必要時のみ" .-> P2
     A["app/ Page Entry"] --> U
   end
 ```
 
-### 予定の移動
+### 移動後の配置
 
 ```text
 src/
@@ -46,20 +44,21 @@ src/
       usecases/...
       providers/...
       infrastructure/repositories/...
-      presentation/           # 必要なPresenter / ViewModel / display rulesのみ
   ui/
     components/
       TravelPlan/
         HomeJourney/
           HomeJourney.tsx
           HomeJourney.module.css
-          HomeJourneyShell.tsx  # 実際の表示Ownerを確認して配置
+          HomeJourneyShell.tsx
+          selectHomeJourneyPlans.ts
         PlanList/
           PlanList.tsx
           PlanList.module.css
         PlanCard/
           PlanCard.tsx
           PlanCard.module.css
+          planCover.ts
         TravelPlanLoadingRegion/
           TravelPlanLoadingRegion.tsx
           TravelPlanLoadingRegion.module.css
@@ -71,9 +70,9 @@ src/
     (test-pages)/...
 ```
 
-- **React Componentと専用CSS ModuleのCo-locationを維持**。このPRは前のCo-locationを無駄にするものではなく、OwnerをContext外へ引き上げる段階。
-- `HomeJourneyShell`等のWrapperはUI実装として移す。今の`src/components/MichiHeader`や共有`michi-shell.module.css`もUIに属するが、今回の移動で必須かは差分規模と再利用を見て判断し、無関係なUI全面整理を行わない。
-- `selectHomeJourneyPlans`や`planCover`等は、純粋な表示選別・Projectionか、UI-localの素材選択・Component補助なのか意味を確認し、Presenter/Display Functionへ置くかComponent近接に留める。**全部を機械的にPresentationへ移さない**。必要性がない`presenters/` / `view-models/` / `constants/`等の空Directoryを作らない。
+- React Component と専用 CSS Module は同じディレクトリに置いたまま、UI の責務を `src/ui/components/TravelPlan/` に移す。
+- `HomeJourneyShell` は Home のヘッダーと子要素を組み立てるため `HomeJourney/` に配置する。`MichiHeader` と `michi-shell.module.css` は Home と Plan List が共有するため `src/components/` から利用する。
+- `selectHomeJourneyPlans` の JST 選別と `planCover` の画像割り当ては、それぞれ HomeJourney と PlanCard が唯一のアプリ内利用元なので同じディレクトリに置く。移動で空になった Context 内の `presentation/` は取り除く。
 - 新たにDomain Entityを発明しない。既存`TravelPlanSummary`は`domain/TravelPlanSummary.ts`を維持する。将来、一覧特有のOutput Contractという判断に変わった場合は`usecases/outputs/`を別途評価するが**本PRでは移動しない**。
 - 現行のProvider DI、`useTravelPlanListUseCase`（公開Hook＋private Classの同居）、HTTP Data Source、Fake Data Source、`?test=` / Proxy、共通Fixture API、QueryExecutionを変更しない。
 
@@ -84,7 +83,6 @@ flowchart TD
   App["app/ Route Page"] --> UI["ui/components"]
   App --> Providers["contexts/.../providers"]
   UI --> UC["contexts/.../usecases"]
-  UI --> Present["contexts/.../presentation\n必要な場合"]
   UI --> D["contexts/.../domain\n表示型として必要な場合"]
   UC --> D
   Providers --> D
@@ -97,7 +95,7 @@ React HookやProviderは既存の選択（Page scope）を維持し、全機能�
 
 ## 実装と検証の進め方
 
-1. **Preflight and stacked baseline:** PR #15の最新HEAD、main、PR #16のHEADとWorktree/Dirty Stateを確認し、現行`AGENTS.md`・`docs/agent/codex-orchestration.md`・`docs/agent/coding-rules.md`・`DESIGN.md`を読む。PR #15が未Mergeでも、#16へ**#15のHEADを通常のMerge Commit（Squash/Rebase/Force-pushなし）で取り込み**、PR #16のBaseを#15のBranchへ一時変更することで、**#15依存のUI移動を今から進めてよい**。PR #16の既存Plan Commitsを保持し、#15の未Commit/未公開の修正と競合しないようCoordinator同士の分担を確認する。#15が後から更新されたら、差分を精査し、安全なMerge Commitで#16に取り込む。
+1. **Preflight と main の取り込み** — PR #16 のリモート HEAD、最新 `main`、作業ツリー、現行の実装規則を確認する。PR #16 の既存計画コミットを保持して `main` を作業ブランチへ Merge Commit で取り込む。PR #16 の Base は `main` とする。
 2. **Responsibility分類:** PR #15時点の`presentation/components/`、`HomeJourneyShell`、Helper/Styles、共有HeaderのImport Graphを列挙し、移動表を更新。
 3. **Mechanical Move:** TSX/CSS Modulesを`src/ui/components/TravelPlan/`へCo-locateし、ImportとTest pathを更新。NextのConvention Fileは`app`に残す。不要なBarrelを追加しない。
 4. **Presentation Functions:** 選別/画像割当等のHelperについて、具体的な責務とImport方向で位置を決める。表示ルールの変更と移動を混ぜない。
@@ -110,4 +108,4 @@ React HookやProviderは既存の選択（Page scope）を維持し、全機能�
 
 **Scope外:** 本番Backend仕様、Fixtureデータ/HTTP APIの意味変更、RepositoryとUseCaseの再設計、新しいViewModel/Presenterの先行作成、UIデザインの刷新、無関係な共通Componentの一括リネーム、READMEの変更。
 
-**本PRはPR #15を依存PRとするStacked PRとして今から実装可能。** #15がmainへMerge Commitで統合されたら、#16側に#15の最終HEADが取り込まれていることを確認し、PR #16のBaseをmainへ戻して**UI Ownership変更だけが差分になることを検証**する。PR #15のレビュー/修正・Mergeと、PR #16のMergeを混同しない。履歴は意味あるCommit単位に保ち、Squash/Rebase/Force-pushを禁止、Branchは削除しない。各PRのMergeにはOwnerの別途承認が必要。
+実装コミットと検証結果は設計変遷に記録する。PR #16 のマージ判断には Owner の別途承認が必要。 [設計変遷と検証結果](../architecture-evolution/travel-plan-context-and-test-routing.md#7-pr-16--react-ui-の責務を分離)
