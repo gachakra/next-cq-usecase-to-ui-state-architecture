@@ -6,23 +6,72 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url))
+const travelPlanSource = 'contexts/TravelPlanner/kernel/TravelPlan'
+const presentationComponents = `${travelPlanSource}/presentation/components`
 
-test('旅行プラン一覧の Application は Read 契約に依存し、React や開発用モジュールを参照しない', () => {
-  const { files, packages } = importGraph(['features/travel-plans/TravelPlanListUseCase.ts'])
+test('公開 UseCase Hook は React と共通 Provider を利用し、具象取得元に依存しない', () => {
+  const provider = `${travelPlanSource}/providers/TravelPlanRepositoryProvider.tsx`
+  const { files, packages } = importGraph([`${travelPlanSource}/usecases/useTravelPlanListUseCase.ts`])
 
-  assert.ok(files.has('features/travel-plans/TravelPlanRepository.ts'))
-  assert.deepEqual([...packages], [])
-  assert.equal([...files].some((file) => file.startsWith('dev/') || file.endsWith('.tsx')), false)
+  assert.ok(files.has(provider))
+  assert.ok(files.has(`${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`))
+  assert.ok([...files].every((file) => file === provider
+      || file.startsWith(`${travelPlanSource}/domain/`)
+      || file.startsWith(`${travelPlanSource}/usecases/`)
+      || file.startsWith('query/')))
+  assert.deepEqual([...packages], ['react'])
 })
 
-test('通常の Home、Plan List、Loading の依存に開発用モジュールを含まない', () => {
+test('Domain の Repository Contract と一覧データは Domain 内だけに依存する', () => {
+  const { files, packages } = importGraph([`${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`])
+
+  assert.ok(files.has(`${travelPlanSource}/domain/TravelPlanSummary.ts`))
+  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)))
+  assert.deepEqual([...packages], [])
+})
+
+test('通常ページは HTTP Provider を使用し、テスト用やサーバー専用処理を含まない', () => {
   const { files } = importGraph([
-    'features/travel-plans/HomeJourney.tsx',
-    'features/travel-plans/plan-list.tsx',
-    'features/travel-plans/TravelPlanLoadingRegion.tsx',
+    'app/(pages)/page.tsx',
+    'app/(pages)/travel-plans/page.tsx',
   ])
 
-  assert.equal([...files].some((file) => file.startsWith('dev/')), false)
+  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/TravelPlanHttpApi.ts`))
+  assert.ok(files.has(`${travelPlanSource}/providers/TravelPlanHttpApiProvider.tsx`))
+  assert.equal([...files].some((file) => file.startsWith('dev/')
+      || file.startsWith('server/')
+      || file.startsWith('app/(test-pages)/')
+      || file.includes('/testing/')), false)
+})
+
+test('Proxy からはルーティング用の情報だけを参照する', () => {
+  const { files, packages } = importGraph(['proxy.ts'])
+
+  assert.deepEqual([...files].sort(), ['app/(test-pages)/travelPlanTestRoutes.ts', 'proxy.ts'])
+  assert.deepEqual([...packages], ['next/server'])
+})
+
+test('テストページは Fake を使い、通常データのサーバー Fixture を参照せずに既存 UI を再利用する', () => {
+  const { files } = importGraph([
+    'app/(test-pages)/%5F_test/home/page.tsx',
+    'app/(test-pages)/%5F_test/travel-plans/page.tsx',
+  ])
+
+  assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/testing/TravelPlanFakeDataSource.ts`))
+  assert.ok(files.has(`${travelPlanSource}/providers/testing/TravelPlanFakeDataSourceProvider.tsx`))
+  assert.ok(files.has(`${presentationComponents}/HomeJourney/HomeJourney.tsx`))
+  assert.ok(files.has(`${presentationComponents}/PlanList/PlanList.tsx`))
+  assert.ok(files.has('query/useQueryExecution.ts'))
+  assert.equal([...files].some((file) => file.startsWith('server/')
+      || file.endsWith('/TravelPlanHttpApi.ts')), false)
+})
+
+test('通常 API はサーバー専用 Fixture を使用し、Context の一覧モデルに依存しない', () => {
+  const { files, packages } = importGraph(['app/(endpoints)/api/travel-plans/route.ts'])
+
+  assert.ok(files.has('server/fixtures/travel-plans/travelPlanFixtures.ts'))
+  assert.ok(packages.has('server-only'))
+  assert.equal([...files].some((file) => file.startsWith(`${travelPlanSource}/`)), false)
 })
 
 function importGraph(entries) {
