@@ -5,7 +5,9 @@ import { TravelPlanHttpApi } from '../infrastructure/repositories/TravelPlanHttp
 import { TravelPlanRepositoryProvider } from './TravelPlanRepositoryProvider'
 
 export function TravelPlanHttpApiProvider({ children }: { children: ReactNode }) {
+
   const [travelPlanHttpApi] = useState(() => new TravelPlanHttpApi())
+
   return (
       <TravelPlanRepositoryProvider repository={travelPlanHttpApi}>
         {children}

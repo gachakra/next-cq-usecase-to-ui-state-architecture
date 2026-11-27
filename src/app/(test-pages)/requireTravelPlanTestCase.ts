@@ -7,11 +7,14 @@ export async function requireTravelPlanTestCase(
     pathname: keyof typeof travelPlanTestPaths,
     value: string | string[] | undefined,
 ) {
+
   const requestHeaders = await headers()
   if (requestHeaders.get(travelPlanTestRouteHeader) !== pathname
       || !isTravelPlanTestCase(value)
       || (pathname === '/' && value === 'refresh-error')) {
+
     notFound()
   }
+
   return value
 }

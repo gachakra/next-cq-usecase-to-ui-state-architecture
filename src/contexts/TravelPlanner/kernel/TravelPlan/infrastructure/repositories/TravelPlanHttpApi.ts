@@ -47,6 +47,7 @@ function projectTravelPlan(item: unknown): TravelPlanSummary {
       || !isCalendarDate(endDate)
       || !isStringArray(regions)
       || !isStringArray(visitNames)) {
+
     throw invalidResponse()
   }
 

@@ -8,15 +8,6 @@ import { useTravelPlanRepository } from '../providers/TravelPlanRepositoryProvid
 type TravelPlanListQuery = QueryOperation<readonly TravelPlanSummary[]>
 
 /**
- * ページの Provider が保持する取得元で一覧 UseCase を組み立てる。
- */
-export function useTravelPlanListUseCase(): TravelPlanListQuery {
-  const repository = useTravelPlanRepository()
-  const [useCase] = useState(() => new TravelPlanListUseCase(repository))
-  return useCase
-}
-
-/**
  * 取得元へ中断を伝え、取得後に中断済みの一覧を返さない。
  */
 class TravelPlanListUseCase implements TravelPlanListQuery {
@@ -37,4 +28,14 @@ class TravelPlanListUseCase implements TravelPlanListQuery {
 
     return plans
   }
+}
+
+/**
+ * ページの Provider が保持する取得元で一覧 UseCase を組み立てる。
+ */
+export function useTravelPlanListUseCase(): TravelPlanListQuery {
+  const repository = useTravelPlanRepository()
+  const [useCase] = useState(() => new TravelPlanListUseCase(repository))
+
+  return useCase
 }
