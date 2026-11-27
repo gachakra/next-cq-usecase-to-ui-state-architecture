@@ -1,26 +1,13 @@
-import { MichiHeader } from '@/components/MichiHeader'
-import shellStyles from '@/components/michi-shell.module.css'
-import { HomeJourneyPreview } from '@/dev/travel-plan-preview/composition/HomeJourneyPreview'
-import { isPlanListPreviewScenario } from '@/dev/travel-plan-preview/planListPreviewScenario'
-import { HomeJourney } from '@/features/travel-plans/HomeJourney'
+import { HomeJourney } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/components/HomeJourney/HomeJourney'
+import { HomeJourneyShell } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/HomeJourneyShell'
+import { TravelPlanHttpApiProvider } from '@/contexts/TravelPlanner/kernel/TravelPlan/providers/TravelPlanHttpApiProvider'
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ preview?: string | string[] }>
-}) {
-  const development = process.env.NODE_ENV === 'development'
-  const preview = development ? (await searchParams).preview : undefined
-  const scenario = isPlanListPreviewScenario(preview) ? preview : 'normal'
-
+export default function HomePage() {
   return (
-      <div className={shellStyles.shell}>
-        <MichiHeader
-            currentPage="home"
-        />
-        {development
-            ? <HomeJourneyPreview key={scenario} scenario={scenario}/>
-            : <HomeJourney/>}
-      </div>
+      <HomeJourneyShell>
+        <TravelPlanHttpApiProvider>
+          <HomeJourney/>
+        </TravelPlanHttpApiProvider>
+      </HomeJourneyShell>
   )
 }

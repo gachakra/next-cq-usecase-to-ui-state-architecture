@@ -83,9 +83,9 @@ export function JourneyHeading() {
 
 This is the intended IntelliJ-formatted layout for the example. The exact line breaks of JSX attributes can also depend on TypeScript/JSX IDE formatting settings; `ij_html_*` properties are **not a guarantee** of TSX formatting. Inspect the actual IDE result before claiming equivalence.
 
-**Function and declaration bodies:** Separate substantial processing phases with blank lines. In a nontrivial function/class/interface with several independently meaningful steps or members, a blank line after the opening brace is permitted to visually separate the body. Do **not** add one mechanically to a short callback, early-return guard, single-member declaration, control-flow block or every JSX callback. Group related short declarations; distinguish unrelated phases with a blank line, without section comments that merely restate code.
+**Function and declaration bodies:** Separate substantial processing phases with blank lines. In a nontrivial function/class/interface with several independently meaningful steps or members, a blank line after the opening brace is permitted to visually separate the body. A blank line can also mark the start of the body after a multiline signature or a typed destructured parameter, even when the body is short. Keep simple declarations and short callbacks compact. Group related short declarations and use a blank line between distinct phases.
 
-**Conditions and ternaries:** A short readable ternary may stay on one line. For a longer ternary, start `?` and `:` on the continuation lines and keep each branch visually distinct. In a compound condition, prefer `&&` / `||` at the start of successive lines; keep parenthesization, evaluation order and short-circuit behavior unchanged. Avoid introducing blank lines into single-statement guards simply because the condition spans several lines.
+**Conditions and ternaries:** A short readable ternary may stay on one line. For a longer ternary, start `?` and `:` on the continuation lines and keep each branch visually distinct. In a compound condition, prefer `&&` / `||` at the start of successive lines. Preserve parenthesization, evaluation order and short-circuit behavior. A single blank line after the opening brace can separate a multiline compound condition from its guarded action, including a single `return` or `throw`. Keep guards with a short condition compact.
 
 ```ts
 const label = pending ? '読み込み中' : '再試行'
@@ -97,6 +97,7 @@ const nextLabel = currentPlan === undefined
 if (scenarioValues.length !== 1
     || !isKnownScenario(scenarioValues[0])
     || attempts.length !== 1) {
+
   return new Response(null, { status: 400 })
 }
 ```
@@ -123,10 +124,10 @@ Readable vertical whitespace serves **conceptual boundaries**, not a line-count 
 
 - A substantial named class or interface with multiple meaningful members can separate the opening brace from the first member and separate independently meaningful members with a blank line. A single-member type or compact interface need not acquire one.
 - A function or method with multiple phases can use a blank line after the opening brace; a short guard, callback, one-statement function, or a single top-level `try/catch` processing unit does not require one.
-- In longer functions, distinguish input normalization, dependency setup, derived values, actions/effects and returned public shape with blank lines. Blank lines usually communicate these ordinary phases more clearly than redundant section headers.
+- Use blank lines to separate distinct phases such as input normalization, dependency setup, derived values, actions and effects. Separate a final return from setup or validation when it marks a new phase, including in a short provider or hook.
 - A named companion object that groups multiple meaningful concept operations may separate methods visually. A named constant set or ordinary object literal is a **value declaration**, not automatically a method collection; do not add an opening blank line to it.
 - Keep related short declarations together. Separate unrelated groups and longer independent derived computations. Do not insert blank lines between adjacent JSX attributes or trivial expression branches simply to add whitespace.
-- By default, place public functions before the private helpers that support them so readers see the public entry points first. Preserve the initialization order of runtime values and side effects when rearranging declarations.
+- By default, place public functions before the private helpers that support them so readers see the public entry points first. When a module-private class owns an operation and a public hook in the same file only wires it to React, prefer placing the class before the hook. Preserve the initialization order of runtime values and side effects when rearranging declarations.
 
 ```ts
 export interface PlanRepository {

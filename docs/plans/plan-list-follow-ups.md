@@ -1,5 +1,9 @@
 # Travel Plans: Plan List / Home 後続Architecture・検証課題
 
+> **2026-11-23の現行状態と後続実装候補:** PR #11、#13、#14はいずれもMerge済み。`TravelPlanListUseCase` Class、`useQueryExecution`、Request/Abort/Completion、Development Composition、Preview Repository、共通LoadingはPR #14までに実装された。以下の`5～`7`等にある「未実装」「現状は旧Reader/Loader」等の記述は**当時の検討・Beforeの記録**であり、現在のmainを説明するものではない。
+>
+> **PR #15 の移行範囲** — TravelPlan の Context 移行、HTTP Repository、サーバー Fixture、`?test=` の Proxy と Fake、旧 Scenario と HTTP Attempt の廃止、命名統一を実装した。実 Backend、Cache、Cover の本番契約は後続の検討事項。 [移行計画](travel-plan-context-repository-test-routing.md)、[設計変遷と検証結果](../architecture-evolution/travel-plan-context-and-test-routing.md)
+
 ## 位置づけ
 
 PR #8（Plan Listの開発用UI / HTTP Preview）を起点とし、PR #11（Home「旅のつづき」＋Route Groups）の実装レビューで具体化した、**後続のArchitecture・検証課題**を記録する。PR #11は2026-11-21時点では未Merge。
