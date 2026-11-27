@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +7,15 @@ import ts from 'typescript'
 
 const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url))
 const travelPlanSource = 'contexts/TravelPlanner/kernel/TravelPlan'
-const presentationComponents = `${travelPlanSource}/presentation/components`
+const travelPlanUi = 'ui/components/TravelPlan'
+const travelPlanComponents = [
+  'HomeJourney/HomeJourney.tsx',
+  'HomeJourney/HomeJourneyShell.tsx',
+  'PlanList/PlanList.tsx',
+  'PlanCard/PlanCard.tsx',
+  'TravelPlanLoadingRegion/TravelPlanLoadingRegion.tsx',
+  'TravelPlanLoadingIndicator/TravelPlanLoadingIndicator.tsx',
+]
 
 test('公開 UseCase Hook は React と共通 Provider を利用し、具象取得元に依存しない', () => {
   const provider = `${travelPlanSource}/providers/TravelPlanRepositoryProvider.tsx`
@@ -30,6 +38,15 @@ test('Domain の Repository Contract と一覧データは Domain 内だけに�
   assert.deepEqual([...packages], [])
 })
 
+test('TravelPlan Context のモジュールから UI へ逆依存しない', () => {
+  const entries = readdirSync(resolve(sourceRoot, travelPlanSource), { recursive: true })
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => `${travelPlanSource}/${file}`)
+  const { files } = importGraph(entries)
+
+  assert.deepEqual([...files].filter((file) => file.startsWith('ui/')), [])
+})
+
 test('通常ページは HTTP Provider を使用し、テスト用やサーバー専用処理を含まない', () => {
   const { files } = importGraph([
     'app/(pages)/page.tsx',
@@ -38,6 +55,7 @@ test('通常ページは HTTP Provider を使用し、テスト用やサーバ�
 
   assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/TravelPlanHttpApi.ts`))
   assert.ok(files.has(`${travelPlanSource}/providers/TravelPlanHttpApiProvider.tsx`))
+  assert.ok(travelPlanComponents.every((file) => files.has(`${travelPlanUi}/${file}`)))
   assert.equal([...files].some((file) => file.startsWith('dev/')
       || file.startsWith('server/')
       || file.startsWith('app/(test-pages)/')
@@ -59,8 +77,7 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
 
   assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/testing/TravelPlanFakeDataSource.ts`))
   assert.ok(files.has(`${travelPlanSource}/providers/testing/TravelPlanFakeDataSourceProvider.tsx`))
-  assert.ok(files.has(`${presentationComponents}/HomeJourney/HomeJourney.tsx`))
-  assert.ok(files.has(`${presentationComponents}/PlanList/PlanList.tsx`))
+  assert.ok(travelPlanComponents.every((file) => files.has(`${travelPlanUi}/${file}`)))
   assert.ok(files.has('query/useQueryExecution.ts'))
   assert.equal([...files].some((file) => file.startsWith('server/')
       || file.endsWith('/TravelPlanHttpApi.ts')), false)

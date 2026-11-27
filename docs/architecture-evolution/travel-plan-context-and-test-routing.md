@@ -1,6 +1,6 @@
 # TravelPlan Context・Repository・Test Routingへの設計変遷
 
-> PR #14 のマージコミット `4394987c27b6c6719ca4932c952063408f04f316` を Before、追加要求を反映した PR #15 の実装を After とする。初回レビュー時点の設計と、追加変更後の検証を §6 に記録する。
+> PR #14 のマージコミット `4394987c27b6c6719ca4932c952063408f04f316` から、PR #15 の取得経路の整理と PR #16 の UI 責務分離までを記録する。PR #15 時点の配置と検証は §3–6、PR #16 の配置と検証は §7 に記録する。
 
 ## 1. 何を改善するか
 
@@ -19,7 +19,8 @@ flowchart LR
   classDef done fill:#e7f2ec,stroke:#4f7963,color:#183b28
   E --> F["PR #15 追加変更\nDomain 契約 / Page 単位の Repository DI\nコンポーネントと CSS の近接配置"]
   F --> G["開発・本番で通常 Page と Fixture API を共通化"]
-  class A,B,C,D,E,F,G done
+  G --> H["PR #16\nReact UI と CSS を src/ui へ移動"]
+  class A,B,C,D,E,F,G,H done
 ```
 
 - **維持するもの:** HomeのJST選別・最大3件、Plan Listの更新時カード保持・失敗時の扱い、Retry/Refresh、Toast、Focus、Header操作、全幅Loading、SSR/Hydration、Abort、古いCompletionの無視、QueryExecutionのState semantics。
@@ -200,7 +201,38 @@ src/
 - **表示と成果物** — 1440 / 390 / 320px の Home と一覧の画像は、両環境間と変更前後の開発環境で各6枚が一致した。比較時は Next.js の開発用インジケーターを隠した。本番の JavaScript・HTML・RSC で調べた Fake の識別文字列は検出されず、通常 Fixture のサンプル ID はサーバーバンドルにのみ存在した。
 - **書式** — 対象差分を手動で確認した。IntelliJ CLI の自動整形は未実施。
 
-## 7. 関連資料
+## 7. PR #16 — React UI の責務を分離
+
+PR #15 は、コンポーネントと専用 CSS Module を Context 内で同居させた。PR #16 では、一つの画面から複数の Context を利用できる構成に向け、同居を保ったまま React UI の配置を `src/ui/components/TravelPlan/` へ移した。PR #15 を含む `main` は二親のマージコミット `5e580fd` で PR #16 の作業ブランチに取り込んだ。 [PR #16 の実装指示](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/16#issuecomment-7216735611)
+
+```mermaid
+flowchart LR
+  App["app の通常 Page / Test Page"] --> UI["src/ui/components/TravelPlan\nTSX と専用 CSS Module"]
+  App --> Provider["TravelPlan Context の Provider"]
+  UI --> UC["TravelPlan Context の UseCase Hook"]
+  UI --> Model["TravelPlan Context の Domain 型"]
+  UI --> Query["src/query"]
+```
+
+| 移動した責務 | 移動先 |
+|---|---|
+| HomeJourney と専用 CSS、HomeJourneyShell、JST 選別 | `src/ui/components/TravelPlan/HomeJourney/` |
+| PlanList と専用 CSS | `src/ui/components/TravelPlan/PlanList/` |
+| PlanCard と専用 CSS、表紙画像の選択 | `src/ui/components/TravelPlan/PlanCard/` |
+| Loading の領域とインジケーター、各専用 CSS | `src/ui/components/TravelPlan/TravelPlanLoadingRegion/` と `TravelPlanLoadingIndicator/` |
+
+JST 選別と表紙画像の選択は、それぞれを使うコンポーネントのそばに置いた。共通の `MichiHeader` とシェル CSS は Home と一覧の両方から利用する。通常 Page と Test Page は移動した同じ UI を読み込み、TravelPlan Context から UI への依存は Import Graph テストで検査する。 [実装計画と受入条件](../plans/travel-plan-ui-ownership-separation.md)
+
+### 実装と検証
+
+- 二親のマージコミット [`5e580fd`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/5e580fd49fc217a20056ce712a99b0da81264067) と UI 移動のコミット [`3be645e`](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/3be645e2cf9bf5c64cbd3aee0cf27233d0bd6db5)。
+- **差分** — TSX 6ファイルと表示ヘルパー2ファイルは import を除いて同一。CSS Module 5ファイルはバイト単位で一致した。通常 Page と Test Page の4ファイルは UI の import だけを変更した。
+- **Node とビルド** — `npm ci`、lint、型検査、Node テスト34件、本番ビルド、差分チェックが成功。Import Graph で通常とテストの両経路が同じ移動先の UI を使うこと、TravelPlan Context が UI に依存しないことを確認した。
+- **HTTP** — 開発と本番で通常 API は 200 と同じ公開用サンプルを返した。応答本文は両環境と PR #15 の検証結果で一致。旧 API と内部テスト URL は404、本番の公開 URL の `?test=` は通常取得になった。本番成果物で検索した Fake の識別文字列は検出されず、通常 Fixture のサンプル ID はサーバーバンドルで確認した。
+- **Chrome 158** — 1440 / 390 / 320px の Home、一覧、Home の空状態、一覧の初回エラー状態を同条件で撮影し、移動前後で12枚すべて一致した。開発と本番の通常画面6枚も一致した。SSR / Hydration、開発の5ケース、再試行、Toast、キーボードの Focus、Reduced Motion、Loading Overlay、画面遷移による中断を検証した。
+- **書式** — 移動前後の対象差分と JSX・CSS の同一性を確認した。IntelliJ CLI の自動整形は未実施。
+
+## 8. 関連資料
 
 - [PR #14 / Merge Commit 4394987](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14)
 - [前段のQueryExecution設計変遷](travel-plan-query-execution.md)

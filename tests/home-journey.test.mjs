@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import {
   japanCalendarDate,
   selectHomeJourneyPlans,
-} from '../src/contexts/TravelPlanner/kernel/TravelPlan/presentation/components/HomeJourney/selectHomeJourneyPlans.ts'
+} from '../src/ui/components/TravelPlan/HomeJourney/selectHomeJourneyPlans.ts'
 
 function plan(id, startDate, endDate) {
   return { id, title: id, startDate, endDate, ready: false, regions: [], visitNames: [] }
