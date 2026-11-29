@@ -24,7 +24,7 @@ Role 固有の設定は `.codex/agents/`、運用上の境界は `docs/agent/cod
 
 **Coordinator の Preflight 報告は必須。** 実装開始・再開前に `docs/agent/codex-orchestration.md` の指定された見出し・項目名・順序で、実際の Worktree path、Branch、HEAD、同期状態、未コミット変更、タイトル対応を報告する。配下の実装 Agent は自身の Checkout を実測し、必要な情報を Coordinator へ内部共有する。各 Agent がユーザーへ定型報告を繰り返す必要はない。個人環境の絶対 Path を GitHub へ掲載しない。
 
-**チャットタイトル（全 Role 共通）：** 新規 Session で具体的な Task が判明したとき、担当 PR の追加・変更、Task 主題の実質的変更時には、利用可能な Client のタイトル変更機能を使い Agent 自身が `[Role] #PR番号 短いTask名` を実際に設定・更新する。ユーザーが明示的に設定・編集したタイトルは尊重する。変更機能が利用できない場合だけ理由と推奨タイトルを報告し、同じ Task の継続で推奨を繰り返さない。詳細は `docs/agent/codex-orchestration.md`。
+**チャットタイトル（全 Role 共通）：** 新規 Session で具体的な Task が判明したとき、担当 PR の追加・変更、Task 主題の実質的変更時には、利用可能な Client のタイトル変更機能を使い Agent 自身が `[Role] #PR番号 短いTask名` を実際に設定・更新する。同一Sessionで新たなPRを担当する場合は、完了・Merge済みの番号も保持し、重複なく担当開始順に追記する。ユーザーの明示指示なく既存番号を削除・置換しない。ユーザーが明示的に設定・編集したタイトルは尊重する。変更機能が利用できない場合だけ理由と推奨タイトルを報告し、同じ Task の継続で推奨を繰り返さない。詳細は `docs/agent/codex-orchestration.md`。
 
 ## Communication language
 
