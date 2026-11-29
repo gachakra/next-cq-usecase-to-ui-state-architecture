@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { michiHeaderId } from '@/components/michiHeaderId'
+import { michiHeaderId } from '@/ui/layouts/MichiShell/michiHeaderId'
 import { useQueryExecution } from '@/framework/query/useQueryExecution'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'

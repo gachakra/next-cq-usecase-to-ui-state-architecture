@@ -94,6 +94,18 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
 })
 
+test('App Router の共有 Layout は Michi Shell を一箇所で構成する', () => {
+  const shell = 'ui/layouts/MichiShell/'
+  const { files } = importGraph(['app/layout.tsx'])
+
+  assert.ok(files.has(`${shell}MichiShell.tsx`))
+  assert.ok(files.has(`${shell}MichiHeader.tsx`))
+  assert.ok(files.has(`${shell}michiHeaderId.ts`))
+  assert.ok(files.has(`${shell}michi-shell.module.css`))
+  assert.ok(files.has('ui/support/feedback/applicationToastContainerOptions.ts'))
+  assert.equal([...files].some((file) => file.startsWith('components/')), false)
+})
+
 test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {
   const { files, packages } = importGraph([loadingRegion])
 
