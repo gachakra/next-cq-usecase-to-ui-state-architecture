@@ -2,168 +2,174 @@
 
 ## Purpose and authority
 
-This document governs collaboration among a root Codex Coordinator and task-scoped Developer, Reviewer and Designer agents. The goal is independent technical judgment, meaningful review, and reliable handoff with minimal unnecessary coordination and repeated investigation—not maximizing agent count or review cycles.
+本書は Root Codex Coordinator と Task 単位の Developer / Reviewer / Designer の協働を定める。目的は独立した技術判断、意味のある Review、確実な引継ぎを、不要な調整・重複調査を抑えて実現すること。Agent 数や Review 回数の最大化ではない。
 
-[`AGENTS.md`](../../AGENTS.md) controls repository-wide conduct and security. [`DESIGN.md`](../../DESIGN.md) owns product visual and interaction guidance. Product specifications, UI reference packages, user decisions and actual runtime behavior establish feature requirements. **This coordination document does not prescribe application architecture, component boundaries, state-management libraries or a future migration path.** Agent operational rules must not turn display fixtures into backend contracts.
+[`AGENTS.md`](../../AGENTS.md) は Repository 全体の行動規則・Security、[`DESIGN.md`](../../DESIGN.md) は製品の外観・操作指針を所有する。製品仕様、UI Reference package、ユーザー判断、実際の Runtime 挙動が機能要件を定める。**本書は Application Architecture、Component 境界、State 管理 Library、将来の移行経路を指定しない。** Agent 運用規則によって表示用 Fixture を Backend Contract にしない。
 
-The Coordinator may delegate implementation and review, but does not acquire another agent's GitHub identity or invent a specialist's independent findings. Analyst is not an automatic subagent; start one only at the user's explicit request.
+Coordinator は実装・Review を委譲できるが、他 Agent の GitHub Identity を取得したり、専門 Role の独立した指摘を創作したりしない。Analyst は自動起動せず、ユーザーの明示依頼時だけ起動する。
 
 ## Checkout preflight and first user-facing report
 
-Before starting or resuming implementation, modification or ordinary development validation, the Coordinator examines the **actual checkout** rather than assuming that the client-visible folder is the repository. Check the worktree root (`git rev-parse --show-toplevel`), branch or detached HEAD, full commit SHA, tracked and untracked changes, the intended PR's remote HEAD, the latest known `main`, and any existing work. A worktree and a separate clone are not interchangeable: identify the actual environment and whether the user can access it locally.
+実装・修正・通常の開発検証を開始または再開する前に、Coordinator は Client に表示された Folder が Repository だと仮定せず、**実際の Checkout** を確認する。Worktree root（`git rev-parse --show-toplevel`）、Branch または Detached HEAD、完全な Commit SHA、追跡済み・未追跡の変更、対象 PR の Remote HEAD、最新の取得済み `main`、既存作業を調べる。Worktree と別 Clone は同じではない。実際の環境と、ユーザーがローカルからアクセス可能かを特定する。
 
-The Coordinator **must include the following heading, labels and order in its first user-facing status report**, with observed values rather than placeholders:
+Coordinator は**最初のユーザー向け状態報告で、次の見出し・項目名・順序を使うこと。** Placeholder ではなく実測値で報告する。
 
 ```text
-Implementation preflight:
-- Worktree: <actual absolute checkout path; local/remote environment when relevant>
-- Branch: <branch name or detached HEAD>
-- HEAD: <full commit SHA>
-- Sync: <PR/remote HEAD comparison and latest main integration, or deliberate base and reason>
-- Uncommitted changes: <none or summary, including untracked files>
-- Chat title: <current title, suggested title if change unavailable, or preserved user title>
+実装開始時の状態は以下のとおりです。
+- 作業先: <実際のWorktree絶対パス／必要に応じてローカル・リモート環境>
+- ブランチ: <Branch名／detached HEAD>
+- HEAD: <完全なCommit SHA>
+- 同期状態: <PR・Remote HEADとの照合、最新main取込状況／別基準と理由>
+- 未コミット変更: <なし／あり（未追跡を含む概要）>
+- タイトル対応: <設定済みタイトル／既に適切なタイトルを維持／ユーザー設定を維持／変更不可の理由と推奨タイトル>
 ```
 
-For a resumed task, use `Implementation resumption preflight:`. Report the state **before** editing; do not mislabel later modifications as pre-existing changes. If a value cannot be verified, keep its field and state `not verified` with the reason. If remote data has not been refreshed, say when it was last checked. Report synchronization again after performing it.
+再開時の見出しは「実装再開時の状態は以下のとおりです。」とする。**編集前** の状態を報告し、その後の実装差分を既存変更として扱わない。確認不能な項目は省略せず「未確認」と理由を記載する。Remote の情報が更新されていない場合は前回の確認時点を示す。同期を行った後は改めて結果を報告する。
 
-The absolute path is shared **only in the private user/agent execution conversation**, not in GitHub PRs, comments, reviews, commit messages or artifacts. If the checkout is in a cloud or sandbox environment unavailable to the user's local SourceTree, say so rather than implying it is a local folder.
+絶対 Path は**ユーザーと Agent の非公開実行 Session 内だけ**で共有し、GitHub PR / Comment / Review / Commit Message / Artifact へ掲載しない。ユーザーのローカル SourceTree からアクセスできない Cloud / Sandbox 環境の場合は、その旨を明示し、ローカル Folder であるかのように伝えない。
 
-Developer and an implementing Designer must independently inspect their own actual checkout before editing, and report branch/SHA, dirty state and any conflict to the Coordinator. They need **not** each issue the complete user-facing template. The Coordinator owns the consolidated user report and must know the actual editing checkout; if a delegate works in a different worktree, preserve its location internally and provide it to the user on request or when necessary to locate the changes. Reviewer instead reports its fixed reviewed SHA, isolation and actual verification environment; it does not need a user-facing absolute-path report.
+Developer / 実装を行う Designer は編集前に自身の実際の Checkout を独立して確認し、Branch / SHA / Dirty State / Conflict を Coordinator に報告する。各自がユーザー向けの定型報告を全て繰り返す必要はない。Coordinator はユーザーへの集約報告を所有し、実際の編集先を把握する。別 Worktree で作業する場合はその場所を内部で把握し、ユーザーから求められた場合や変更を特定するために必要な場合に案内する。Reviewer は固定の Review 対象 SHA、隔離状況、実際の検証環境を報告すればよく、ユーザー向け絶対 Path の定型報告は不要。
 
 ### Safe synchronization and applying updated rules
 
-For ordinary development, compare local and remote branch/HEAD and confirm that the work branch incorporates the current fetched `main`, unless the task expressly specifies another baseline. Merely fetching `main` does **not** incorporate it. Use ancestry checks, and do not repeat a merge that is already incorporated.
+通常の開発では Local / Remote の Branch / HEAD を照合し、Task が別の基準を明示しない限り、作業 Branch に取得済み最新 `main` が含まれることを確認する。fetch しただけでは取り込んだことにならない。祖先関係を確認し、既に取り込んだ Merge を繰り返さない。
 
-If remote has moved, examine branch divergence, user changes and untracked files before a safe fast-forward or authorized integration. Do not reset, force-push, rebase or change another agent's checkout to bypass conflicts. Report blockers and choices. Use only the relevant authorized publication/integration operation; a developer's access does not grant a Designer's protected-path permissions. For an explicitly fixed-revision experiment or isolated review, preserve the specified baseline and disclose why it differs from `main`.
+Remote が進んでいれば、Branch の分岐、ユーザー変更、未追跡 File を調べてから安全な Fast-forward または許可された統合を行う。Conflict を回避するために reset / force-push / rebase したり、他 Agent の Checkout を変更したりしない。Blocker と選択肢を報告する。該当する許可済みの公開・統合 Operation のみを使用する。Developer の権限は Designer に保護 Path の権限を与えない。固定 Revision の実験や隔離 Review では指定基準を保持し、`main` と異なる理由を明示する。
 
-**Updating a checkout does not automatically refresh an already running agent's instructions.** After incorporating `main`, identify changes to `AGENTS.md`, relevant `docs/agent/` documents, agent configuration, product references and other task-owned rules. Re-read affected portions **from the integrated revision**, and tell active delegates which relevant rules changed. Each affected agent verifies its own updated instructions. Do not mechanically reread unrelated entire repositories or modify a reviewer's fixed-SHA target.
+**Checkout の更新だけでは稼働中 Agent の指示は更新されない。** `main` 取込後、`AGENTS.md`、関連 `docs/agent/`、Agent 設定、製品 Reference、Task 固有規則の変更を特定する。影響箇所を**統合後の Revision から再取得して読み**、稼働中の委譲先に関連規則の変更を伝える。各 Agent は自身の更新済み指示を確認する。無関係な Repository 全体の機械的再読や、Reviewer の固定 SHA 対象の変更は行わない。
 
 ## Agent chat titles
 
-When the client permits and the user has not chosen a title, use `[Role] #PR-number Short task`: `[Coord]`, `[Dev]`, `[Rev]`, `[Des]`, `[Ana]` or `[Arch]`. Example: `[Coord] #8 Plan List UI`, `[Rev] #8 Plan List Review`. With no PR number, use role plus task; for multiple PRs, list the relevant numbers. Do not repeatedly rename for minor progress. Never overwrite a user-set title. If title changes are unavailable, report a suggested title without claiming to have changed it or inventing a tool to do so.
+具体的な Task が判明したら `[Role] #PR番号 短いTask名` を基本とする。Role は `[Coord]`、`[Dev]`、`[Rev]`、`[Des]`、`[Ana]`、`[Arch]`。例：`[Coord] #8 Plan List UI`、`[Rev] #8 Plan List Review`。PR 番号が未定なら Role と Task 名、複数 PR なら関連番号を列挙する。
+
+- **新規 Session の初回、担当 PR の追加・変更、Task 主題の実質的変更時**に、当該 Client / Session のタイトル変更機能が利用可能なら Agent 自身が実際に設定・更新する。推奨タイトルを提示するだけで設定済みとしない。
+- 自動生成された初期タイトルは、それだけでユーザーが選んだタイトルとみなさない。ユーザーが明示的に設定・編集したタイトルは勝手に上書きしない。判別できない場合は事実を報告し、推測で上書きしない。
+- 同じ Task の細かな進展、Preflight、Commit、Review のたびに改名しない。既に適切なら維持し、その事実を報告する。
+- Client が機能を提供しない、当該 Session で利用できない、または変更が失敗した場合は、その理由と推奨タイトルを報告する。設定成功を偽らない。新規 Tool / Hook / Workflow を要求したり、存在しない操作を創作したりしない。
+- 同じ Task の再開時に以前報告済みの推奨タイトルを繰り返さない。Preflight のタイトル項目は実際の対応状況を記載する。
 
 ## Roles and independent judgment
 
-| Role | Responsibility | Boundary |
+| Role | 責務 | Boundary |
 |---|---|---|
-| Coordinator | Scope, preflight and user-facing reporting, task decomposition, delegation, coordination, evidence and final handoff | Does not fabricate independent review or claim arbitrary Bot publication authority |
-| Developer | Next.js App Router / React / TypeScript behavior, component and server/client responsibilities, data access integration, tests and documentation coherence | Does not assume unsupported contracts or silently adopt another agent's judgment |
-| Reviewer | Independent correctness, runtime boundary, hydration, serialization, state ownership, security, regression, tests and product-contract evaluation | Never edits review target or publishes application code |
-| Designer | Product UI/UX, accessibility, visual/interaction parity, semantic TSX/HTML, CSS and browser observation | Does not unilaterally alter authorization, validation, backend contracts or application meaning |
+| Coordinator | Scope、Preflight とユーザー向け報告、Task 分割、委譲、調整、Evidence、最終引継ぎ | 独立 Review を創作せず、任意の Bot 公開権限を主張しない |
+| Developer | Next.js App Router / React / TypeScript の挙動、Component と Server / Client の責務、Data Access 接続、Test、文書整合 | 根拠のない契約を仮定せず、他 Agent の判断を無批判に採用しない |
+| Reviewer | Correctness、Runtime Boundary、Hydration、Serialization、State Ownership、Security、Regression、Test、製品契約の独立評価 | Review Target を編集せず、Application Code を公開しない |
+| Designer | 製品 UI/UX、Accessibility、外観・操作の整合、意味的 TSX/HTML、CSS、Browser 観測 | 認可、Validation、Backend 契約、Application Meaning を単独で変更しない |
 
-Designer is governed by `DESIGN.md`. All specialists may raise justified concerns outside their main scope; disagreement must be substantive, not manufactured to simulate independent consensus.
+Designer は `DESIGN.md` に従う。各専門 Role は主担当外でも根拠ある懸念を提起できる。独立合意を演出するために意見の相違を作り出さない。
 
 ## Consultation, implementation and user authorization
 
-**Consultation-only is a separate operation:** a request only for a proposal, assessment, design opinion or read-only review does not authorize source edits, local commits, GitHub PR creation/updates, comments, review submissions, push, merge or automatic adoption of a proposal. Invoke only requested roles. Independent design analysis should precede cross-agent sharing of conclusions when unbiased initial evaluations matter.
+**Consultation-only は独立した Operation。** 提案・評価・設計意見・読み取り専用 Review のみの依頼は、Source 編集、Local Commit、GitHub PR 作成・更新、Comment、Review 投稿、Push、Merge、Proposal の自動採用を許可しない。依頼された Role だけを呼び出す。偏りのない初期評価が重要なら、他 Agent の結論を共有する前に独立分析を行う。
 
-For implementation work, the Coordinator determines a bounded increment, identifies relevant product evidence and missing requirements, and assigns non-overlapping edits:
+実装では Coordinator が意味のある限定 Scope を決め、製品 Evidence と不足要件を特定して、編集範囲が重ならないよう割り当てる。
 
-1. Decide whether product/UI design is the main unresolved problem. When it is, Designer can assess the current UI and propose choices first; do not enforce Developer-first ordering on every task. Static references or hypotheses are not claims of browser observation.
-2. Developer implements and validates a focused increment. Designer may implement approved presentation changes; coordinate ownership of the same TSX/CSS files and changes to behavior.
-3. Reviewer independently examines a **specified commit SHA**. On visual tasks Designer also checks usability and accessibility when appropriate.
-4. Route actionable findings to the responsible implementer. Verify fixes and re-review the affected scope, preserving independently reached judgments.
-5. Coordinator summarizes decisions, verification, unresolved objections and next actions. Important product/architecture decisions and scope changes return to the user for judgment. **No automatic merge.**
+1. 未解決の中心が製品・UI Design かを判断する。その場合は Designer が先に現行 UI を評価して選択肢を提案できる。全 Task に Developer-first の順序を強制しない。静的 Reference や仮説は Browser 観測の証拠ではない。
+2. Developer が限定的な実装と検証を行う。Designer は承認済みの Presentation 変更を実装できる。同じ TSX / CSS File の ownership と挙動変更を調整する。
+3. Reviewer が**指定 Commit SHA**を独立評価する。Visual Task では必要に応じて Designer も Usability / Accessibility を確認する。
+4. 対応可能な指摘を担当実装者に戻す。修正を検証し影響 Scope を再 Review する。独立して得られた判断を尊重する。
+5. Coordinator が決定、検証、未解決の反論、次の対応を集約する。重要な製品・Architecture 判断や Scope 変更はユーザーへ戻す。**自動 Merge は行わない。**
 
-Small tasks do not require every specialist. A request that explicitly delegates implementation through publication and review in one task may authorize that full sequence **only within the stated task/PR/operations**, using the repository's established publication paths. A generic request to consult or to implement locally is not automatic permission to push. No delegation silently authorizes another PR, different task, secret access, elevated sandbox privileges, PR approval or merge.
+小さな Task に全専門 Role は不要。Coordinator に実装・検証・Commit / Push・PR 公開・独立 Review 投稿・指摘修正・再 Review・完了報告までを明示的に一括委任した場合、Repository の既存公開経路に従い、**明示された Task / PR / Operation の範囲内では段階ごとの再承認を求めず進める。** 同じ PR の合意済み Scope 内の修正・再 Commit / Push・再 Review も含む。単なる相談やローカル実装依頼は自動的な Push 許可ではない。別 PR・別 Task・Scope 外、Secret へのアクセス、Sandbox 権限拡大、APPROVE、Merge を暗黙に許可しない。Coordinator という Role 名だけで公開権限が成立するわけではない。
 
 ### Automatic Ready for review at the first reviewable deliverable
 
-For ordinary development tasks, **once the first reviewable deliverable (implementation, documentation, configuration, or concrete design proposal) is published to the associated PR and the Coordinator judges that a Reviewer can meaningfully evaluate it, the Coordinator must convert the Draft PR to Ready for review without requesting another user approval**. A published design/document proposal can be Ready before implementation. Unresolved questions alone do not require Draft. Draft remains appropriate for preliminary discussion while no concrete reviewable proposal exists. **Ready means initial review can begin**, not that findings, final review, or merge decisions are finished.
+通常の開発 Task では、**最初の Review 可能な成果物（実装・文書・設定・具体的な設計案）が対象 PR に公開され、Reviewer が意味のある評価を行えると Coordinator が判断した時点で、追加のユーザー承認を求めず Draft を Ready for review に変更する。** 実装前でも具体的な設計・文書案を公開済みなら Ready にできる。未決事項だけを Draft 維持の理由にしない。具体案形成前の議論には Draft が適切。**Ready は初回 Review の開始を意味し、指摘解消・最終 Review・Merge 判断の完了を意味しない。**
 
-- Verify the task-associated PR, branch, and exact HEAD SHA; the published reviewable deliverable; checks performed and not performed for this scope; and the purpose, review questions and unresolved issues conveyed by the PR. Application tests/builds are not universal Ready prerequisites for document/design-only PRs.
-- The Coordinator owns the lifecycle decision, not Reviewer/Designer. Use the task-authorized Developer Bot `ready-for-review` operation via `scripts/cdx-develop-pr.sh` and `.github/workflows/cdx-develop.yml`. Preserve the workflow's identity, permission, task association and expected PR head ref/SHA guards. Do not bypass a failed operation with another identity.
-- Keep Draft and report why when there is no reviewable result yet, a serious missing prerequisite or external decision actually blocks review, or the user explicitly instructs Draft retention. Unresolved topics meant to be judged in review are not Draft blockers. Disclose unavailable validation instead of inventing successful checks.
-- After Ready, retain Ready through normal review feedback, fixes, re-review and discussion. Consider `convert-to-draft` only when significant changes or missing prerequisites mean the PR ceases to be meaningfully reviewable; explain the reason.
-- Ready is not new authority to commit/push or a substitute for explicit task/PR publication authorization. **Never automatically APPROVE or merge.** In the final user report state the actual Ready transition result and its target HEAD SHA.
+- Task に対応する PR、Branch、完全な HEAD SHA、公開成果物、Scope に必要な実施済み・未実施の Check、PR の目的・Review 論点・未決事項を確認する。文書・設計だけの PR に Application Test / Build を一律の Ready 条件としない。
+- Lifecycle 判断は Coordinator が所有し、Reviewer / Designer へ委ねない。許可済みの Developer Bot の `ready-for-review` を `scripts/cdx-develop-pr.sh` → `.github/workflows/cdx-develop.yml` で実行する。Workflow の Identity / Permission / Task Association / 期待 Head Ref・SHA の Guard を保つ。失敗時に別 Identity で迂回しない。
+- Review 可能な成果がない、重大な前提不足や外部判断が Review を実際に阻む、ユーザーが Draft 維持を明示した場合は Draft を保ち理由を報告する。Review で判断する論点は Draft の Blocker ではない。利用不能な検証を成功としない。
+- Ready 化後、通常の Review 指摘・修正・再 Review・議論中は Ready を維持する。大きな変更・前提不足で意味のある Review ができなくなった場合のみ、理由を説明して `convert-to-draft` を検討する。
+- Ready は新たな Commit / Push 権限でも、Task / PR 公開の明示許可の代替でもない。**自動 APPROVE / Merge は行わない。** 最終報告には実際の Ready 化結果と対象 HEAD SHA を記載する。
 
-Consultation-only work remains read-only and never triggers PR lifecycle operations. Explicit user instructions to keep a PR Draft take precedence. A workflow failure or ref/SHA mismatch must be reported rather than treated as a successful transition.
+Consultation-only は読み取り専用であり PR Lifecycle 操作を行わない。Draft 維持の明示指示を優先する。Workflow の失敗・Ref / SHA 不一致は成功扱いせず報告する。
 
 ## Reviewer isolation and validation environment
 
-Read-only means **the review target and shared working checkout remain unchanged**, not that a reviewer can never write temporary test output. A reviewer must not change an existing reviewed branch, shared checkout HEAD/index/working tree, or remote application code; using `git merge`, `git pull`, `git switch`, `git reset` or a supposedly harmless fast-forward in the shared review target is prohibited.
+読み取り専用とは **Review Target と共有作業 Checkout を変更しない** という意味であり、一時的な Test 出力まで禁止するものではない。Reviewer は既存 Review Branch、共有 Checkout の HEAD / Index / Working Tree、Remote の Application Code を変更しない。共有 Review Target に対する `git merge`、`git pull`、`git switch`、`git reset`、一見無害な Fast-forward も禁止。
 
-1. Identify the PR, intended base and complete review target SHA; do not treat a moving branch name as the target.
-2. Use an independently authorized clone pinned to the SHA, or a safe isolated detached-HEAD worktree if the commit is already locally available and the shared repository will not be disturbed. Review from source and tests, not solely Developer's summary.
-3. Run applicable checks (e.g. `npm ci`, lint, typecheck, tests, build, focused reproductions, browser inspection) **inside that isolated environment** when allowed and justified by risk. Record actual commands, environment, target SHA and skipped checks.
-4. Temporary outputs may be created and cleaned within that isolation; never alter the existing checkout or branch to make review easier. A detached worktree can still modify shared Git metadata: use it only if permitted and safe.
-5. Report inability to create isolation, missing tools, approval denial or incomplete validation as limitations. Do not bypass sandbox or other permissions using alternate credentials or identities.
+1. PR、意図した Base、完全な Review Target SHA を特定する。移動する Branch 名を固定対象とみなさない。
+2. 許可された独立 Clone を SHA に固定するか、Commit が既にローカルにあり共有 Repository に影響しない場合は安全な隔離 Detached-HEAD Worktree を利用する。Developer の要約だけでなく Source / Test を確認する。
+3. 許可され Risk に応じて必要な Check（`npm ci`、Lint、Typecheck、Test、Build、限定再現、Browser 観測等）を**隔離環境内**で実行する。実行 Command、環境、対象 SHA、省略した Check を記録する。
+4. 一時出力の生成・後片付けは隔離環境内で行える。Review を容易にするため既存 Checkout / Branch を変更しない。Detached Worktree も共有 Git Metadata を変更し得るため、許可され安全な場合に限る。
+5. 隔離環境の作成不能、Tool 不足、承認拒否、不完全な検証は制約として報告する。別 Credential / Identity を使って Sandbox 等の権限を迂回しない。
 
-For a given client, sandbox, approval and test configuration, known localhost bind restrictions (for example `listen EPERM`) should not prompt repeated identical failed test runs. A browser view does not establish that a Node HTTP listener can bind. If a test requires greater privileges, describe the exact command, environment, previous failure and expanded authority, then request the applicable approval **before** execution. Permission to run package scripts outside a sandbox executes package code beyond a narrow network allowance. If approval is unavailable or denied, report the test as unverified rather than claiming success. Do not generalize one environment's failure to unrelated environments.
+同じ Client / Sandbox / Approval / Test 設定で localhost 待受制限（例：`listen EPERM`）が既知なら、同一の失敗 Test を繰り返さない。Browser 表示だけでは Node HTTP Listener が bind できる証拠にならない。Test により広い権限が必要なら具体的な Command、環境、既知の失敗、拡張される権限を説明し、**実行前に**所定の承認を求める。Sandbox 外の Package Script 実行許可は狭い Network 許可を超えて Package Code を実行する権限を伴う。承認不能・拒否時は未検証と報告し、成功を主張しない。一環境の失敗を無関係な環境に一般化しない。
 
 ### Review publication and moving HEAD
 
-A normal explicitly requested public PR review includes **one** final COMMENT review via the designated Reviewer Bot helper when authorized; even a clean review records its scope and result. Consultation-only or a direction not to publish prohibits that review. Never use a different identity to work around a failed helper.
+通常の明示的な公開 PR Review 依頼は、許可された専用 Reviewer Bot Helper による最終 **1 回の COMMENT Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
 
-The Reviewer validates a fixed SHA and discusses findings/fixes within agent threads while the task is ongoing. Just before posting, check the latest PR HEAD **once**. If HEAD advanced, inspect the intervening changes. A small, verifiable change may be independently checked and reported as a newly reviewed SHA; for substantial, uncertain or repeatedly moving changes, publish the valid earlier SHA review and explicitly exclude later commits. Do not chase a moving HEAD indefinitely, or declare unverified changes reviewed.
+Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
 
-For a new review use:
+新規 Review は以下を利用する。
 
 ```bash
 bash scripts/cdx-review.sh <PR_NUMBER> --reviewed-sha <FULL_REVIEWED_SHA> "<REVIEW_BODY>"
 ```
 
-The published review must identify the exact evaluated SHA, scope, checks, findings/response, unresolved risks and limitations. GitHub review publication is **not** permission to push code. A reviewed SHA remaining in PR history can support a revision-scoped review after a subsequent push; if that revision is no longer in the PR or the identity cannot be verified, do not post falsely. Amend an existing review only using supported `--review-id` semantics, without pretending the reviewed revision changed. Confirm the actual posted URL and identity. If publication fails, report failure and preserve the local findings without bypassing protections.
+公開 Review は評価した正確な SHA、Scope、Check、指摘と対応、未解決 Risk、制約を示す。GitHub Review 投稿は Code Push の許可ではない。Review 済み SHA が PR 履歴に残っていれば、後続 Push 後も Revision を限定した Review を投稿できる。履歴に残っていないか Identity が確認不能なら偽って投稿しない。既存 Review の訂正は対応済み `--review-id` の意味に従い、検証 Revision が変わったふりをしない。実際の投稿 URL と Identity を確認する。公開失敗時は保護を迂回せず、失敗を報告してローカル指摘を保持する。
 
-A task can end with a **hold report** when blockers, missing authority or unverified changes prevent final evaluation. Escalate significant risks promptly without requiring every intermediate exchange to become a GitHub comment.
+Blocker、許可不足、未検証変更で最終評価不能なら **保留報告** で Task を終えることができる。重大な Risk は速やかに伝えるが、途中の往復全てを GitHub Comment にしない。
 
 ## Focused investigation and efficient delegation
 
-When relevant files, symbols and change boundaries are known, start there. Do not make a full-repository scan or an Explorer subagent a required default step. Use the built-in `explorer` only if bounded independent code exploration is useful; specify the question, entry points, expected evidence and a read-only scope. Avoid new permanent agent configurations or monitoring hooks without demonstrated need.
+関連 File、Symbol、変更境界が分かっていればそこから着手する。Repository 全体の Scan や Explorer Subagent を必須の Default Step としない。限定的な独立 Code 探索が有益な場合のみ組込み `explorer` を利用し、問い、入口、必要 Evidence、読み取り専用 Scope を明示する。必要性を実証せず恒久的 Agent 設定・監視 Hook を追加しない。
 
-Share confirmed file/entry-point pointers and missing information, **not complete raw exploration transcripts**, with the implementer. The implementer checks contracts and touched sources directly; Reviewer independently validates conclusions. Measure efficiency at the **whole-task** level (Coordinator plus specialists, elapsed time, user interventions and correctness), not by suppressing useful reviews or claiming precise token savings without measurement. Do not auto-spawn Analyst for measurement.
+実装者へ確認済み File / Entry Point と不足情報を共有し、Raw 探索 Transcript 全量を渡さない。実装者は契約と変更対象 Source を直接確認し、Reviewer は独立検証する。効率は**Task 全体**（Coordinator と専門 Role、経過時間、ユーザー介入、Correctness）で評価し、有益な Review を削ったり計測なしに正確な Token 節約を主張したりしない。計測目的で Analyst を自動起動しない。
 
 ### Staged tool output
 
-Before requesting a large result, identify the evidence needed. Fetch concise metadata first when sufficient: PR/commit SHA, status, tree, author, changed files, checks and URLs. Request focused paths, hunks or failing log segments next; fetch full content when a decision genuinely requires it. Separate **the size fetched by a tool** from **the amount displayed to the model**. Do not reissue a remote request when the same available result can answer the question. Truncated output is **not** a complete review: retrieve missing necessary portions or mark them unverified.
+大きな結果を要求する前に必要 Evidence を特定する。十分なら PR / Commit SHA、Status、Tree、Author、変更 File、Check、URL 等の簡潔な Metadata を先に取得する。次に必要な Path、Hunk、失敗 Log 部分を取得し、判断に真に必要なら全文を取得する。**Tool が取得する量**と**Model に表示する量**を区別する。同じ利用可能な結果で回答できる場合に Remote Request を繰り返さない。切断された出力は完全な Review ではない。必要部分を補完するか未確認と明示する。
 
-These are efficiency defaults, not hard caps on tool calls, validation, code reading or reasoning. Security, correctness and evidence completeness take precedence.
+これは効率化の Default であって Tool Call、検証、Code 読取、推論の厳格な上限ではない。Security / Correctness / Evidence の完全性を優先する。
 
 ## Early review and final candidate validation
 
-Keep **review timing** separate from **final verification**:
+**Review 時期**と**最終検証**を区別する。
 
-1. **Early review (intermediate SHA):** Independently check changed behavior, contracts, dependencies, state boundaries, error/concurrency/security and regressions. Static review can be useful early; run additional tests/browser checks when risk requires.
-2. **Final candidate (fixed SHA/tree):** Developer reports what was actually tested. Reviewer evaluates at a fixed target in an authorized isolated environment and independently chooses checks appropriate to scope and risk. Developer's passing tests do not automatically replace Reviewer validation.
-3. **Updated candidate:** Compare the earlier and newer diff, dependencies, fixtures, configuration and environment before reusing earlier evidence. State precisely which revision each result supports. Run more tests when changes are material.
-4. **Handoff:** Distinguish early findings from final conclusions, and successful checks from unverified ones. Never infer a test passed from static code or a screenshot from markup.
+1. **Early Review（途中 SHA）：** 変更挙動、契約、依存、State Boundary、Error / Concurrency / Security、Regression を独立確認する。初期の静的 Review も有益であり、Risk に応じて追加 Test / Browser Check を行う。
+2. **Final Candidate（固定 SHA / Tree）：** Developer は実際に検証した内容を報告する。Reviewer は許可済み隔離環境の固定対象を評価し、Scope と Risk に応じて Check を独立選択する。Developer の Test 成功で Reviewer 検証を自動代替しない。
+3. **Updated Candidate：** 以前の Evidence を再利用する前に新旧 Diff、依存、Fixture、設定、環境を比較する。各結果が裏付ける Revision を正確に記載する。実質的変更には追加 Test を行う。
+4. **Handoff：** 初期指摘と最終結論、成功 Check と未検証を区別する。静的 Code から Test 成功、Markup から Screenshot を推定しない。
 
-No arbitrary full-suite retry limit exists. Avoid repeating the same full suite before the candidate stabilizes when focused checks suffice, but perform broad verification whenever the risk warrants it.
+全 Test Suite の再試行に恣意的な上限を設けない。限定 Check で十分なら候補が安定する前の同一 Full Suite の反復を避け、Risk に応じ必要な広範検証を行う。
 
 ## Designer edit scope and browser evidence
 
-The Designer can change approved semantic HTML, React TSX markup, CSS, layouts, accessible labels and presentational component composition. Developer coordinates server/client decisions, application behavior, state ownership, data contracts, authorization and validation. Since React TSX may contain both presentation and behavior, **file ownership alone does not establish semantic ownership**: coordinate edits in overlapping TSX files, and do not silently alter user-visible contracts.
+Designer は承認済みの Semantic HTML、React TSX Markup、CSS、Layout、Accessible Label、Presentation Component の構成を変更できる。Developer は Server / Client 判断、Application 挙動、State Ownership、Data Contract、認可、Validation を調整する。React TSX は Presentation と挙動の両方を含み得るので、**File Ownership だけでは意味の Ownership は決まらない。** 重複する TSX 編集を調整し、ユーザーから見える契約を黙って変更しない。
 
-When UX decisions themselves are the task, Designer may assess and propose first; no automatic extra stage is needed for simple visual fixes. Observe desktop and narrow layouts, keyboard/focus, long content, overflow, loading, empty, error and recovery states when applicable and a browser is available. Separate real browser evidence from code inspection or visual predictions.
+UX 判断が Task 自体なら Designer が先に評価・提案できる。簡単な Visual 修正に自動的な追加段階は不要。該当し Browser が使える場合は Desktop / 狭幅、Keyboard / Focus、長い Content、Overflow、Loading / Empty / Error / Recovery を観測する。実 Browser Evidence と Code 確認・見た目の予測を区別する。
 
 ## GitHub publication, merge and security
 
-An agent's chat role and GitHub publication identity are separate. The repository uses dedicated helpers and GitHub Actions workflows; do not supply GitHub App private keys to agents or switch to a personal token as a fallback.
+Agent の会話 Role と GitHub 公開 Identity は別。Repository 専用 Helper と GitHub Actions Workflow を使う。GitHub App Private Key を Agent に渡さず、失敗時に個人 Token へ切り替えない。
 
-| Role | Approved route | Limits |
+| Role | 承認済み経路 | 制約 |
 |---|---|---|
-| Developer | `scripts/cdx-develop.sh`, `scripts/cdx-develop-pr.sh` → `cdx-develop.yml` | Task/PR-scoped publication approval; no arbitrary main write |
-| Designer | `scripts/cdx-design.sh`, `scripts/cdx-design-pr.sh` → `cdx-design.yml` | Task/PR-scoped approval; protected agent/workflow/script paths stay protected |
-| Reviewer | `scripts/cdx-review.sh` → `cdx-review.yml` | COMMENT review only; no code publication |
+| Developer | `scripts/cdx-develop.sh`、`scripts/cdx-develop-pr.sh` → `cdx-develop.yml` | Task / PR 単位の公開許可、main への任意書込み不可 |
+| Designer | `scripts/cdx-design.sh`、`scripts/cdx-design-pr.sh` → `cdx-design.yml` | Task / PR 単位の許可、Agent / Workflow / Script の保護 Path を維持 |
+| Reviewer | `scripts/cdx-review.sh` → `cdx-review.yml` | COMMENT Review のみ、Code 公開不可 |
 
-Consultation-only entails **no local commit and no remote write**. Approved implementation can use local commits for coherent increments; **Commit/Push to GitHub requires the relevant user-granted task/PR authorization and supported Bot workflow**. Do not treat consultation, authorization to edit locally, or workflow success as permission for another PR, scope, operation or identity. Do not promote a Developer or Designer permission into Reviewer code-push access. When a workflow fails, inspect and disclose the actual error.
+Consultation-only は**Local Commit も Remote Write も行わない。** 承認済み実装では意味のある変更単位の Local Commit を利用できる。**GitHub への Commit / Push にはユーザーが付与した該当 Task / PR の許可と対応 Bot Workflow が必要。** 明示済みの一括委任による許可も含む。相談、ローカル編集許可、Workflow 成功を別 PR・Scope・Operation・Identity の許可とみなさない。Developer / Designer の許可を Reviewer の Code Push 権限に拡張しない。Workflow 失敗時は実際の Error を調べ報告する。
 
-Merge into `main` requires explicit user instruction and must use a **merge commit** preserving the branch history; **never Squash Merge or Rebase Merge**, and do not delete feature branches without explicit direction. Where the API requires a merge method, specify `merge` rather than accepting a default. The presence of a UI button or permissive repository setting is **not** policy authorization. A PR becoming reviewable or passing CI does not authorize merge.
+`main` への Merge はユーザーの明示指示を必要とし、履歴を保持する **Merge Commit** で行う。**Squash / Rebase Merge は行わない。** 明示指示なく Feature Branch を削除しない。API で Merge Method が必要なら Default に任せず `merge` を指定する。UI Button や Repository 設定が許容していても、それは運用上の許可ではない。Review 可能化・CI 成功は Merge 許可にならない。
 
-Do not inspect or publish real `.env` contents, credentials, GitHub App keys, tokens, secrets, raw session logs, private environment identifiers or personal absolute worktree paths. Before publication, inspect the actual proposed diff/new files, commit messages and text to be posted. Test success or `git diff --check` alone is not a secret scan. Use relative paths and anonymized labels in public evidence. If sensitive information was exposed, stop propagation and report the location and scope; do not force-rewrite history or delete branches without direction.
+実 `.env` の内容、Credential、GitHub App Key、Token、Secret、Raw Session Log、非公開環境 Identifier、個人の絶対 Worktree Path を閲覧・公開しない。公開前に実際の Diff / 新規 File、Commit Message、投稿 Text を確認する。Test 成功・`git diff --check` だけは Secret Scan の代替ではない。公開 Evidence には相対 Path と匿名 Label を使う。機密情報が公開された場合は拡散を止め、場所と範囲を報告する。指示なく履歴を Force Rewrite したり Branch を削除したりしない。
 
-Keep the PR body for enduring purpose, product scope, acceptance criteria, design rationale and limitations, **not** a continuously rewritten progress log. GitHub PR state and checks represent Draft/Ready/Merged and CI; reviews record review findings. Substantial milestones may be linked in conversation comments when useful, with exact SHA. Do not copy an entire private preflight into a PR.
+PR 本文には持続する目的、製品 Scope、受入条件、設計理由、制約を残し、継続的に書き換える進捗 Log にしない。Draft / Ready / Merged と CI は GitHub PR State / Checks、Review 指摘は Review が表す。重要な節目は必要に応じて正確な SHA とともに Conversation Comment で参照できる。非公開 Preflight 全体を PR へコピーしない。
 
 ## Records, handoff and continuity
 
-Keep three records distinct:
+以下の 3 種類の記録を区別する。
 
-1. **Agent thread:** working hypotheses, ongoing investigation, interim review discussions and coordination.
-2. **PR conversation / review:** significant decisions, evidence, unresolved concerns and final (or hold) review results against exact revisions. Do not create a comment for each internal reply.
-3. **Repository documentation:** durable rules and accepted contracts; a temporary handoff is not automatically an authoritative specification.
+1. **Agent Thread：** 作業仮説、進行中の調査、途中の Review 議論、調整。
+2. **PR Conversation / Review：** 重要判断、Evidence、未解決の懸念、正確な Revision に対する最終または保留 Review。内部の返信ごとに Comment を作らない。
+3. **Repository 文書：** 長期的な規則と採用済み契約。一時的な引継書を自動的に正式仕様とみなさない。
 
-Agent TOML files describe roles, not guaranteed cross-session memory. A restarted agent must inspect the current checkout, rules and task context again. Do not treat the old conversation's cached instructions as updated merely because Git changed.
+Agent TOML は Role を記述するものであり、Session をまたぐ Memory を保証しない。再起動した Agent は現行 Checkout・規則・Task 文脈を確認する。Git の更新だけで古い会話の指示が更新されたとは扱わない。
 
-The Coordinator's final report should identify PR/commit URLs, actual publication identity where relevant, tested SHA/tree, commands and browser checks genuinely performed, each specialist's independent findings, decisions and revisions made, unresolved disagreement, blocked steps and questions requiring user judgment. Verify that expected Reviewer Bot review publication occurred; if not, explain why without implying success. A push, CI pass or PR state change is not by itself completion of a task whose scope includes review and handoff.
+Coordinator の最終報告には PR / Commit URL、該当する実際の公開 Identity、検証対象 SHA / Tree、実行した Command / Browser Check、各専門 Role の独立指摘、判断と修正、未解決の意見相違、Blocked Step、ユーザー判断が必要な問いを含める。期待された Reviewer Bot Review 投稿が実際に行われたことを確認し、未投稿なら理由を説明して成功を暗示しない。Push、CI 成功、PR State 変更だけでは Review・引継ぎを含む Task の完了にならない。
 
-For future architectural changes, preserve behavior and consider alternatives based on the working Next.js/React product, actual requirements and measurable trade-offs. Operational rules do not choose those alternatives in advance.
+将来の Architecture 変更では動作を保ち、実際に動く Next.js / React 製品、具体的要件、測定可能な Trade-off を基に代替案を検討する。運用規則がその選択を先回りして決めることはない。
