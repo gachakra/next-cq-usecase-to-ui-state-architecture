@@ -1,6 +1,6 @@
-import styles from './TravelPlanLoadingIndicator.module.css'
+import styles from './LoadingIndicator.module.css'
 
-export function TravelPlanLoadingIndicator() {
+export function LoadingIndicator({ label }: { label: string }) {
   return (
       <div className={styles.indicator}>
         <div className={styles.spinner} aria-hidden="true">
@@ -14,7 +14,7 @@ export function TravelPlanLoadingIndicator() {
             <span/>
           </div>
         </div>
-        <span className={styles.label}>旅行プランを読み込んでいます…</span>
+        <span className={styles.label}>{label}</span>
       </div>
   )
 }

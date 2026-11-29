@@ -9,6 +9,7 @@
   --moss: #526d5c;
   --moss-dark: #334b3e;
   --line: rgb(33 49 43 / 16%);
+  --slate: #5f6e84;
   --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   background: var(--paper);
   color: var(--ink);
@@ -26,24 +27,33 @@
   text-decoration: none;
 }
 
-.notifications {
-  position: relative;
-  z-index: 2;
+.header {
+  background: var(--paper);
+  inset-block-start: 0;
+  position: sticky;
+  z-index: 3;
 }
 
-.header {
+.headerContent,
+.footer {
   margin-inline: auto;
+  max-width: 1240px;
   width: calc(100% - 48px);
 }
 
-.header {
+.headerContent {
   align-items: center;
   border-bottom: 1px solid var(--line);
   display: flex;
   gap: 8px 16px;
   justify-content: space-between;
-  max-width: 1240px;
   padding: 24px 0 20px;
+}
+
+.identity {
+  align-items: center;
+  display: flex;
+  gap: 16px;
 }
 
 .brand {
@@ -65,23 +75,43 @@
   justify-content: center;
 }
 
-.brand strong,
-.brand small {
-  display: block;
+.brandName {
+  align-items: baseline;
+  display: flex;
+  font-size: 1.25rem;
+  gap: 0.35em;
+  line-height: 1.2;
 }
 
-.brand strong {
+.brandName strong {
   font-family: var(--serif);
-  font-size: 1.25rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
+}
+
+.brandTag {
+  color: var(--slate);
+  font-size: 0.82em;
+  font-weight: 500;
 }
 
 .brand small {
   color: var(--ink-soft);
+  display: block;
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   margin-top: 1px;
+}
+
+.prototypeLabel {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 8px 12px;
 }
 
 .nav {
@@ -117,11 +147,26 @@
   outline-offset: 3px;
 }
 
-@media (max-width: 560px) {
-  .header {
-    flex-wrap: wrap;
-    width: calc(100% - 28px);
-  }
+.footer {
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  gap: 8px 24px;
+  justify-content: space-between;
+  margin-block-start: auto;
+  padding-block: 18px 24px;
+}
 
+@media (max-width: 760px) {
+  .prototypeLabel { display: none; }
+}
+
+@media (max-width: 560px) {
+  .headerContent,
+  .footer { width: calc(100% - 28px); }
+
+  .headerContent { flex-wrap: wrap; }
   .nav { flex-basis: 100%; }
 }

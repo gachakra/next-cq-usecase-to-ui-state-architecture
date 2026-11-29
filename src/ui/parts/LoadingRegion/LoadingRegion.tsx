@@ -1,24 +1,30 @@
 'use client'
 
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
-import { TravelPlanLoadingIndicator } from '../TravelPlanLoadingIndicator/TravelPlanLoadingIndicator'
-import styles from './TravelPlanLoadingRegion.module.css'
+import { LoadingIndicator } from '../LoadingIndicator/LoadingIndicator'
+import styles from './LoadingRegion.module.css'
 
 type LoadingContentProps = {
   isPending: boolean
   children: ReactNode
 }
 
+type LoadingRegionProps = LoadingContentProps & { label: string } & (
+    | { coverage?: 'local'; anchorId?: never }
+    | { coverage: 'viewport'; anchorId: string }
+)
+
 /**
- * viewport はシェル内のヘッダー直後に置く。操作制限の対象は画面側で指定する。
+ * viewport では基準要素の下端から表示領域の下端まで覆う。
+ * 操作制限の対象は画面側で LoadingContent などを使って指定する。
  */
-export function TravelPlanLoadingRegion({
+export function LoadingRegion({
   isPending,
   coverage = 'local',
+  anchorId,
+  label,
   children,
-}: LoadingContentProps & {
-  coverage?: 'local' | 'viewport'
-}) {
+}: LoadingRegionProps) {
 
   const regionRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -31,7 +37,7 @@ export function TravelPlanLoadingRegion({
     }
 
     const viewport = window.visualViewport
-    const header = coverage === 'viewport' ? region.previousElementSibling : null
+    const anchor = anchorId === undefined ? null : document.getElementById(anchorId)
 
     const updateGeometry = () => {
       const regionRect = region.getBoundingClientRect()
@@ -39,8 +45,8 @@ export function TravelPlanLoadingRegion({
       const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight)
 
       if (coverage === 'viewport') {
-        const headerBottom = header?.getBoundingClientRect().bottom ?? regionRect.top
-        const top = Math.max(viewportTop, headerBottom)
+        const anchorBottom = anchor?.getBoundingClientRect().bottom ?? regionRect.top
+        const top = Math.max(viewportTop, anchorBottom)
         overlay.style.setProperty('--overlay-top', `${top}px`)
         overlay.style.setProperty('--overlay-height', `${Math.max(0, viewportBottom - top)}px`)
         overlay.dataset.measured = 'true'
@@ -58,8 +64,8 @@ export function TravelPlanLoadingRegion({
 
     const observer = new ResizeObserver(updateGeometry)
     observer.observe(region)
-    if (header) {
-      observer.observe(header)
+    if (anchor) {
+      observer.observe(anchor)
     }
     window.addEventListener('resize', updateGeometry)
     window.addEventListener('scroll', updateGeometry, { capture: true, passive: true })
@@ -78,7 +84,7 @@ export function TravelPlanLoadingRegion({
       overlay.style.removeProperty('--indicator-top')
       overlay.style.removeProperty('--indicator-height')
     }
-  }, [coverage, isPending])
+  }, [anchorId, coverage, isPending])
 
   return (
       <div
@@ -87,12 +93,12 @@ export function TravelPlanLoadingRegion({
           ref={regionRef}
       >
         {coverage === 'local'
-            ? <TravelPlanLoadingContent isPending={isPending}>{children}</TravelPlanLoadingContent>
+            ? <LoadingContent isPending={isPending}>{children}</LoadingContent>
             : children}
         <div className={isPending ? styles.overlay : undefined} role="status" ref={overlayRef}>
           {isPending && (
               <div className={styles.indicatorPlacement}>
-                <TravelPlanLoadingIndicator/>
+                <LoadingIndicator label={label}/>
               </div>
           )}
         </div>
@@ -100,7 +106,7 @@ export function TravelPlanLoadingRegion({
   )
 }
 
-export function TravelPlanLoadingContent({ isPending, children }: LoadingContentProps) {
+export function LoadingContent({ isPending, children }: LoadingContentProps) {
   return (
       <div aria-busy={isPending}>
         <div inert={isPending}>{children}</div>

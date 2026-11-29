@@ -10,12 +10,11 @@ const travelPlanSource = 'contexts/TravelPlanner/kernel/TravelPlan'
 const travelPlanUi = 'ui/components/TravelPlan'
 const travelPlanComponents = [
   'HomeJourney/HomeJourney.tsx',
-  'HomeJourney/HomeJourneyShell.tsx',
   'PlanList/PlanList.tsx',
   'PlanCard/PlanCard.tsx',
-  'TravelPlanLoadingRegion/TravelPlanLoadingRegion.tsx',
-  'TravelPlanLoadingIndicator/TravelPlanLoadingIndicator.tsx',
 ]
+const loadingRegion = 'ui/parts/LoadingRegion/LoadingRegion.tsx'
+const loadingIndicator = 'ui/parts/LoadingIndicator/LoadingIndicator.tsx'
 
 test('公開 UseCase Hook は React と共通 Provider を利用し、具象取得元に依存しない', () => {
   const provider = `${travelPlanSource}/providers/TravelPlanRepositoryProvider.tsx`
@@ -56,6 +55,7 @@ test('通常ページは HTTP Provider を使用し、テスト用やサーバ�
   assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/TravelPlanHttpApi.ts`))
   assert.ok(files.has(`${travelPlanSource}/providers/TravelPlanHttpApiProvider.tsx`))
   assert.ok(travelPlanComponents.every((file) => files.has(`${travelPlanUi}/${file}`)))
+  assert.ok(files.has(loadingRegion))
   assert.equal([...files].some((file) => file.startsWith('dev/')
       || file.startsWith('server/')
       || file.startsWith('app/(test-pages)/')
@@ -78,9 +78,18 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
   assert.ok(files.has(`${travelPlanSource}/infrastructure/repositories/testing/TravelPlanFakeDataSource.ts`))
   assert.ok(files.has(`${travelPlanSource}/providers/testing/TravelPlanFakeDataSourceProvider.tsx`))
   assert.ok(travelPlanComponents.every((file) => files.has(`${travelPlanUi}/${file}`)))
+  assert.ok(files.has(loadingRegion))
   assert.ok(files.has('query/useQueryExecution.ts'))
   assert.equal([...files].some((file) => file.startsWith('server/')
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
+})
+
+test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {
+  const { files, packages } = importGraph([loadingRegion])
+
+  assert.ok(files.has(loadingIndicator))
+  assert.ok([...files].every((file) => file.startsWith('ui/parts/')))
+  assert.deepEqual([...packages], ['react'])
 })
 
 test('通常 API はサーバー専用 Fixture を使用し、Context の一覧モデルに依存しない', () => {
