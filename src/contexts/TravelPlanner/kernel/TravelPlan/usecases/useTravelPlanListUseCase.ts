@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { QueryOperation } from '@/query/QueryExecution'
-import type { QueryInvocationOptions } from '@/query/QueryInvocationOptions'
+import type { QueryOperation } from '@/framework/query/QueryExecution'
+import type { QueryInvocationOptions } from '@/framework/query/QueryInvocationOptions'
 import type { TravelPlanRepository } from '../domain/repositories/TravelPlanRepository'
 import type { TravelPlanSummary } from '../domain/TravelPlanSummary'
 import { useTravelPlanRepository } from '../providers/TravelPlanRepositoryProvider'

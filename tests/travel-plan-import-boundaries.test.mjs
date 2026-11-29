@@ -25,7 +25,17 @@ test('公開 UseCase Hook は React と共通 Provider を利用し、具象取�
   assert.ok([...files].every((file) => file === provider
       || file.startsWith(`${travelPlanSource}/domain/`)
       || file.startsWith(`${travelPlanSource}/usecases/`)
-      || file.startsWith('query/')))
+      || file.startsWith('framework/query/')))
+  assert.deepEqual([...packages], ['react'])
+})
+
+test('Query Execution は特定の Context や UI へ依存しない', () => {
+  const queryRoot = 'framework/query/'
+  const { files, packages } = importGraph([`${queryRoot}useQueryExecution.ts`])
+
+  assert.ok(files.has(`${queryRoot}QueryExecution.ts`))
+  assert.ok(files.has(`${queryRoot}QueryInvocationOptions.ts`))
+  assert.ok([...files].every((file) => file.startsWith(queryRoot)))
   assert.deepEqual([...packages], ['react'])
 })
 
@@ -79,7 +89,7 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
   assert.ok(files.has(`${travelPlanSource}/providers/testing/TravelPlanFakeDataSourceProvider.tsx`))
   assert.ok(travelPlanComponents.every((file) => files.has(`${travelPlanUi}/${file}`)))
   assert.ok(files.has(loadingRegion))
-  assert.ok(files.has('query/useQueryExecution.ts'))
+  assert.ok(files.has('framework/query/useQueryExecution.ts'))
   assert.equal([...files].some((file) => file.startsWith('server/')
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
 })

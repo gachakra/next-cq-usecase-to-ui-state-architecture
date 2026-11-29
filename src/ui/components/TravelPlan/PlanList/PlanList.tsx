@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { michiHeaderId } from '@/components/michiHeaderId'
-import { useQueryExecution } from '@/query/useQueryExecution'
+import { useQueryExecution } from '@/framework/query/useQueryExecution'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { notifyError } from '@/ui/support/feedback/notifyError'
