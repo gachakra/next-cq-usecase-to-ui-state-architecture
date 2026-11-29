@@ -2,73 +2,77 @@
 
 ## Purpose and source of requirements
 
-This repository implements the Michi travel-planning product with **Next.js App Router, React and TypeScript**. The product's observable behavior, content, visual identity and accessibility requirements are defined by the supplied product specifications, UI reference packages and user decisions.
+この Repository は **Next.js App Router / React / TypeScript** で旅行計画アプリ Michi を実装する。ユーザーから見える挙動、コンテンツ、Visual Identity、Accessibility の要件は、提供された製品仕様・UI Reference package・ユーザー判断で定まる。
 
-**Product reference is not an implementation template.** Its screenshots, static HTML/CSS, artwork and fixture projections define what users should see or be able to do; they do not prescribe component boundaries, server/client ownership, data access, state management, directory layout or application architecture.
+**Product Reference は実装 Template ではない。** Screenshot、静的 HTML/CSS、Artwork、表示用 Fixture は利用者が何を見て何をできるべきかを定めるものであり、Component 境界、Server / Client の ownership、Data Access、State 管理、Directory 構成、Application Architecture を指定しない。
 
-Choose the initial implementation based on concrete requirements, the Next.js/React runtime model and demonstrated trade-offs. Favor a small, working vertical slice and introduce abstractions or dependencies when their responsibilities are justified. Do not assume a preselected architectural pattern or a future refactoring roadmap.
+具体的な要件、Next.js / React の Runtime Model、実証された Trade-off に基づいて初期実装を選ぶ。動作する小さな Vertical Slice を優先し、責務を説明できる段階で抽象化・依存を導入する。あらかじめ特定の Architecture Pattern や将来の Refactoring Roadmap を前提としない。
 
-When new requirements justify revisiting the design, preserve working behavior and compare concrete alternatives using the actual code, tests and runtime constraints. Record evidence and trade-offs, not a predetermined conclusion.
+新たな要件で設計を見直す場合も、動作済みの挙動を保ち、実際の Code / Test / Runtime 制約から具体的な代替案を比較する。予定された結論ではなく、Evidence と Trade-off を記録する。
 
-If a feature's product contract or integration boundary is missing, report the gap. Do not invent backend APIs, validation rules or product behavior, or treat display fixtures as transport DTOs.
+機能の製品契約・Integration Boundary が不足していれば報告する。Backend API、Validation Rule、製品挙動を創作せず、表示用 Fixture を Transport DTO とみなさない。
 
 ## Agent responsibilities
 
-- Root **Coordinator**: scope and steps, worktree preflight, task-based delegation, coordination and evidence.
-- **Developer**: Next app behavior, React/TSX, server/client interactions, tests; independent technical judgment.
-- **Reviewer**: independent fixed-SHA review without modifying review target.
-- **Designer**: visual/interaction parity, TSX/CSS, accessibility, and browser checks; coordinate code edits.
-- Analyst is not an automatic subagent. Spawn only if the user explicitly requests it.
+- Root **Coordinator**：Scope と手順、Worktree Preflight、Task 単位の委譲、調整、Evidence を担当する。
+- **Developer**：Next App の挙動、React / TSX、Server / Client の連携、Test を担当し、独立した技術判断を行う。
+- **Reviewer**：Review Target を変更せず、固定 SHA に対して独立 Review を行う。
+- **Designer**：外観・操作の製品要件との整合、TSX / CSS、Accessibility、Browser 確認を担当し、Code 編集の責務を調整する。
+- Analyst は自動起動しない。ユーザーが明示的に依頼した場合だけ spawn する。
 
-Specific role configuration lives under `.codex/agents/`. Operational boundaries are in `docs/agent/codex-orchestration.md`. Visual goals and responsibilities are in `DESIGN.md`.
+Role 固有の設定は `.codex/agents/`、運用上の境界は `docs/agent/codex-orchestration.md`、Visual Design の目的と責務は `DESIGN.md` を参照する。
 
-**Coordinator preflight reporting is mandatory:** before implementation or resumption, the Coordinator must use the exact first-report headings, labels and sequence specified in `docs/agent/codex-orchestration.md`, including the actual worktree path, branch, HEAD, sync and dirty state. Implementing subagents check their own checkout and report relevant facts internally to the Coordinator rather than repeating the full user-facing template. Do not publish personal absolute paths to GitHub.
+**Coordinator の Preflight 報告は必須。** 実装開始・再開前に `docs/agent/codex-orchestration.md` の指定された見出し・項目名・順序で、実際の Worktree path、Branch、HEAD、同期状態、未コミット変更、タイトル対応を報告する。配下の実装 Agent は自身の Checkout を実測し、必要な情報を Coordinator へ内部共有する。各 Agent がユーザーへ定型報告を繰り返す必要はない。個人環境の絶対 Path を GitHub へ掲載しない。
+
+**チャットタイトル（全 Role 共通）：** 新規 Session で具体的な Task が判明したとき、担当 PR の追加・変更、Task 主題の実質的変更時には、利用可能な Client のタイトル変更機能を使い Agent 自身が `[Role] #PR番号 短いTask名` を実際に設定・更新する。ユーザーが明示的に設定・編集したタイトルは尊重する。変更機能が利用できない場合だけ理由と推奨タイトルを報告し、同じ Task の継続で推奨を繰り返さない。詳細は `docs/agent/codex-orchestration.md`。
 
 ## Communication language
 
-- **User-facing Codex conversations are in Japanese by default:** questions, progress updates, implementation explanations, design discussions, handoffs and final reports. This includes Coordinator, Developer, Reviewer and Designer when addressing the user.
-- **Source-code comments and explanatory JSDoc/TSDoc are in Japanese by default.** Keep code identifiers, types, API names and standard technical terms in their original language. Do not translate existing unrelated comments merely for uniformity.
-- **GitHub communication is in Japanese by default:** PR descriptions, issue and PR conversation comments, and published review bodies. **PR titles and commit messages use English.** Technical commands, log output, existing identifiers and quoted external references may retain their original language. Do not rewrite existing historical comments solely to change their language.
-- Internal agent-to-agent working messages may use whichever language is most effective, but a final user-facing synthesis follows the Japanese rule.
+- **ユーザー向け Codex 会話は原則日本語。** 質問、進捗、実装説明、設計議論、引継ぎ、最終報告を含む。Coordinator / Developer / Reviewer / Designer がユーザーへ話す際も同様。
+- **Source Code の説明コメント・JSDoc / TSDoc の説明文は原則日本語。** Identifier、型、API 名、標準的な技術用語は本来の表記を保つ。統一のためだけに無関係な既存コメントを翻訳しない。
+- **GitHub 上の会話は原則日本語。** PR 本文、Issue / PR Conversation Comment、公開 Review 本文が対象。**PR Title と Commit Message は英語。** 技術 Command、Log、既存 Identifier、外部 Reference の引用は原文を維持してよい。過去のコメントを言語だけの理由で書き換えない。
+- Agent 同士の内部作業メッセージは効率的な言語を選んでよい。最終的なユーザー向け報告は日本語とする。
+- Agent 運用文書（`AGENTS.md` と `docs/agent/`）の説明文は原則日本語とする。技術用語、Command、Code、既存リンクの Anchor は必要に応じて原表記を保持する。
 
 ## Coding and verification
 
-Use TypeScript, React, the Next.js App Router and explicit imports. Respect server-only vs client-safe modules, serialization boundaries and SSR/hydration semantics. Keep UI-form drafts distinct from server snapshots; do not duplicate existing display state without an independent meaning. Avoid premature generic architecture.
+TypeScript / React / Next.js App Router と明示 Import を利用する。Server-only と Client-safe の Module、Serialization Boundary、SSR / Hydration の意味を守る。UI Form の編集中 Draft と Server Snapshot を区別し、独立した意味のない表示 State を重複保持しない。先回りした汎用 Architecture を避ける。
 
-Before editing implementation code, **read the relevant portions of** [`docs/agent/coding-rules.md`](docs/agent/coding-rules.md), rather than relying only on this summary. Its conventions cover naming, responsibility, TSX/JSX continuation indent, control-flow braces, multiline expressions, comments and task-scoped formatting. They apply to new or materially changed code; they do not prescribe application architecture or authorize unrelated refactors. Before publication and review, inspect the affected diff for those conventions; CI lint success is not proof that IntelliJ-specific formatting rules were applied. When a formatter is appropriate, consider targeted IntelliJ CLI formatting even for a single file if available; otherwise use a scoped alternative and report limitations. Apply the exact-file scope, unrelated-change protection and post-format diff checks from the Coding Rules. Do not turn stylistic disagreement into an architectural requirement.
+実装 Code の編集前に、概要だけで判断せず [Coding Rules](docs/agent/coding-rules.md) の関連箇所を読む。命名、責務、TSX / JSX の継続行、制御構文の Brace、複数行 Expression、Comment、Task に限定した Formatting が対象。新規・実質的に変更する Code に適用し、Application Architecture や無関係な Refactoring を指示するものではない。公開・Review 前は対象 Diff を規則と照合する。CI lint の成功を IntelliJ 固有の整形規則の適用証拠としない。Formatter が有益なら単一 File でも対象を限定した IntelliJ CLI の利用を検討し、利用できなければ Scope を限定した代替と制約を報告する。対象 File の厳密な指定、無関係な変更の保護、整形後の Diff 確認は Coding Rules に従う。Style 上の意見の違いを Architecture 要件にしない。
 
-For every work request: examine the current checkout, branch, dirty state, latest base, relevant PR and affected files before editing. Run relevant format/lint/typecheck/tests/build when available; report exact successful and skipped checks. Never claim browser validation unless actually performed. Do not modify unrelated user changes or override other agents' work.
+各作業依頼では、編集前に実際の Checkout / Branch / Dirty State / 最新 Base / 対象 PR / 影響 File を確認する。必要かつ実行可能な Format / Lint / Typecheck / Test / Build を行い、成功した Check と省略した Check を具体的に報告する。実施していない Browser 検証を主張しない。無関係なユーザー変更や他 Agent の作業を変更・上書きしない。
 
 ## GitHub and security
 
-- A consultation-only instruction is read-only: no GitHub review/comment/commit/PR changes.
-- Developer/Designer Bot publication requires explicit task/PR-scoped permission and the dedicated repo `scripts/cdx-*` → GitHub Actions workflow. Do not substitute a personal token or another Bot identity on failure. Main merges require explicit user direction and must use a **merge commit**, never squash or rebase merge. Do not delete branches without explicit permission.
-- Reviewer cannot publish code, merge or alter reviewed branches; can perform independent verification in an authorized isolated checkout.
-- Do not inspect or disclose `.env`, real Action Secrets, GitHub App private keys, installation tokens, or credentials. Public names are enough to configure workflows.
-- Do not include personal absolute local paths, raw session logs or secrets in GitHub commits, comments, PR bodies or artifacts.
-- Treat README wording and structure changes as user-approved only within a specifically requested scope; otherwise ask before modifying README.
+- Consultation-only は読み取り専用。GitHub Review / Comment / Commit / PR の変更を行わない。
+- Developer / Designer Bot による公開には Task / PR 単位の明示許可と Repository の専用 `scripts/cdx-*` → GitHub Actions Workflow が必要。失敗時に個人 Token や別 Bot Identity で迂回しない。main への Merge はユーザーの明示指示を必要とし、**Merge Commit** で行う。Squash / Rebase Merge は行わず、明示許可なく Branch を削除しない。
+- Coordinator へ対象 Task の実装・検証・Commit / Push・PR 公開・Review 投稿・指摘修正・再 Review まで明示的に一括委任された場合は、その Task / PR / Operation の範囲で段階ごとの再承認を求めない。単なる実装・相談の依頼から公開許可を推定しない。別 Task・追加 PR・Scope 外へ許可を持ち越さない。詳細は Codex Orchestration に従う。
+- 通常の明示的な公開 PR Review 依頼は Reviewer Bot の最終 `COMMENT` Review 投稿までを含む。Consultation-only や投稿禁止の指示は優先する。Reviewer は Code 公開・Merge・Review 対象 Branch の変更を行わず、許可された隔離 Checkout で独立検証できる。
+- `.env` の実値、Actions Secrets、GitHub App Private Key、Installation Token、Credential を閲覧・開示しない。Workflow の設定には公開可能な名前で足りる。
+- 個人環境の絶対 Path、Raw Session Log、Secret を GitHub Commit / Comment / PR Body / Artifact に含めない。
+- README の文言・構成の変更はユーザーが具体的に依頼した Scope に限って承認済みとし、それ以外は変更前に確認する。
 
 ## Development task pull request lifecycle
 
-The Coordinator follows the full **first reviewable deliverable → Ready for review** contract in [Codex Coordination](docs/agent/codex-orchestration.md#automatic-ready-for-review-at-the-first-reviewable-deliverable). Task-associated PR operations use `scripts/cdx-develop-pr.sh` → `.github/workflows/cdx-develop.yml` and the authorized Developer Bot, not a Reviewer/Designer identity or an improvised publication route.
+Coordinator は [Codex Coordination](docs/agent/codex-orchestration.md#automatic-ready-for-review-at-the-first-reviewable-deliverable) の **最初の Review 可能な成果物 → Ready for review** 契約に従う。対象 Task の PR 操作は許可された Developer Bot の `scripts/cdx-develop-pr.sh` → `.github/workflows/cdx-develop.yml` を使用し、Reviewer / Designer Identity や独自経路で代替しない。
 
-- Supported named operations are `create`, `update-title`, `update-body`, `ready-for-review`, `convert-to-draft`, `close`, and `reopen`. New PRs can be created with `--draft`. A lifecycle operation does not grant code publication permission.
-- Confirm that the PR belongs to the task before acting. Check PR number, head/base repository, and expected head branch/ref and full SHA; preserve the helper/workflow's association, identity and SHA checks. PR authorship alone is insufficient. A `--ref` selecting the workflow revision is distinct from the expected PR head.
-- **Draft** is for work with no published reviewable deliverable yet, or preliminary discussion forming a proposal. Published concrete design or documentation proposals count as reviewable results even before implementation; open questions themselves are not grounds to remain Draft.
-- **At the first published reviewable implementation, document, configuration, or concrete design proposal, the Coordinator must run `ready-for-review` without another user request**, provided a Reviewer can meaningfully evaluate the PR. This is the start of review, not a promise that all issues are resolved, all tests pass, or merge has been approved.
-- Before Ready, verify the published deliverable, scope-specific checks and unverified work, and whether purpose, major review questions and unresolved decisions are apparent. Do not impose application tests/builds uniformly on documentation/design PRs. A decision intended for review can remain open while Ready.
-- **Remain Ready through normal review, fixes, and re-review.** Return to Draft only if a major blocker or substantive change makes the PR unreviewable, with an explained reason. Preserve Draft when there is no reviewable result or a genuine blocker, or the user explicitly says to keep Draft.
-- **Ready does not authorize commit, push, APPROVE, or merge.** Keep the existing task/PR publication permissions and approved Bot operation. Report the actual Ready outcome and PR HEAD SHA in the final report; do not claim success for workflow failure. `close`/`reopen` require an explicit request or clear task-lifecycle reason and do not imply branch deletion.
-- Consultation-only tasks never mutate PR lifecycle state.
+- 対応する Named Operation は `create`、`update-title`、`update-body`、`ready-for-review`、`convert-to-draft`、`close`、`reopen`。新規 PR は `--draft` で作成できる。Lifecycle 操作は Code 公開許可を付与しない。
+- 操作前に対象 PR と Task の対応を確認する。PR 番号、Head / Base Repository、期待する Head Branch / Ref と完全な SHA を確認し、Helper / Workflow の Association / Identity / SHA Check を保つ。PR Author が同じだけでは不十分。Workflow Revision を選ぶ `--ref` と期待する PR HEAD は別。
+- **Draft** は Review 可能な成果物がまだ公開されていない作業、Proposal 形成前の議論に用いる。実装前でも具体的な設計・文書案を公開済みなら Review 可能な成果物となる。未決事項だけを Draft 維持の理由にしない。
+- **最初の Review 可能な実装・文書・設定・具体的設計案が公開され、Reviewer が意味ある評価を行える段階で、Coordinator は追加のユーザー依頼を待たず `ready-for-review` を実行する。** Ready は Review の開始を意味し、指摘解消、全 Test 成功、Merge 承認を意味しない。
+- Ready 化前に公開成果物、Scope 固有の Check と未検証事項、PR の目的・主要 Review 論点・未決事項の明示を確認する。文書・設計のみの PR に Application Test / Build を一律に課さない。Review で判断する論点は Ready のまま残せる。
+- **通常の Review / 修正 / 再 Review 中は Ready を維持する。** 重大な Blocker や実質的な変更で Review 不能になった場合のみ理由を示して Draft 化を検討する。Review 可能な成果物がない、真の Blocker がある、ユーザーが Draft 維持を指定した場合は Draft を保つ。
+- **Ready は Commit / Push / APPROVE / Merge の許可ではない。** 既存 Task / PR の公開許可と承認済み Bot Operation を維持する。最終報告には実際の Ready 化結果と対象 HEAD SHA を記載し、Workflow 失敗を成功扱いしない。`close` / `reopen` には明示依頼または明確な Task Lifecycle 上の理由が必要であり、Branch 削除を含まない。
+- Consultation-only では PR Lifecycle State を変更しない。
 
 ## Pull request description and progress records
 
-A PR description documents **purpose, design rationale, scope, acceptance criteria and enduring decisions or limitations**. Do not rewrite the description merely because a commit was pushed, a workflow completed, a review was requested or received, a finding was fixed, or another round of verification finished. Temporary status such as "awaiting review", "latest HEAD SHA", "tests passing on current HEAD", "currently draft" or "not yet tested" must not become a continuously maintained PR-body checklist.
+PR 本文は **目的・設計理由・Scope・受入条件・長期的な決定や制約** を記録する。Commit の Push、Workflow 完了、Review 依頼・受領、指摘修正、再検証だけを理由に本文を書き換えない。「Review 待ち」「最新 HEAD SHA」「現 HEAD の Test 成功」「Draft 中」「未検証」等の一時状態を本文の継続更新 Checklist にしない。
 
-- Edit the description only when the PR's purpose, intended behavior, scope, acceptance criteria or durable constraints materially change, or to correct an inaccurate enduring statement.
-- GitHub PR state and Checks are the canonical surfaces for Draft/Ready/Merged and CI status; reviews own reviewer findings and conclusions.
-- Record significant implementation or verification milestones **when useful**, with the relevant commit SHA, in a PR conversation comment or review. Routine progress updates do not require a GitHub comment.
-- Link to an existing review or conversation record from the PR description only when it materially helps readers; avoid duplicating temporary status in the description.
-- This rule applies both at PR creation and on subsequent PR-body updates. It does not prohibit editing the body to repair an outdated statement or document a lasting design decision.
+- 本文は目的、意図した挙動、Scope、受入条件、継続的な制約が実質的に変わる場合、または恒久的記述の誤りを修正する場合のみ編集する。
+- Draft / Ready / Merged と CI 状態の正本は GitHub PR State / Checks。Reviewer の指摘・結論は Review が所有する。
+- 重要な実装・検証の節目は、有益な場合に限り対象 Commit SHA とともに PR Conversation Comment または Review に残す。日常の進捗報告に GitHub Comment は不要。
+- 既存 Review / Conversation の Link は読者に実質的な価値がある場合のみ本文に記載する。一時状態を本文に重複させない。
+- PR 作成時・その後の本文更新の両方に適用する。古い記述の訂正や長期的な設計判断の記録は禁止しない。
 
-GitHub Bot roles and credentials are scoped to this repository's existing Actions configuration and operating permissions.
+GitHub Bot の Role と Credential はこの Repository の既存 Actions 設定・運用許可に限定される。
