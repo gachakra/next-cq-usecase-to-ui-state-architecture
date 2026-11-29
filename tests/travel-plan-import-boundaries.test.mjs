@@ -94,7 +94,7 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
 })
 
-test('App Router の共有 Layout は Michi Shell を一箇所で構成する', () => {
+test('App Router の共有 Layout は Michi Shell と共有 feedback を利用する', () => {
   const shell = 'ui/layouts/MichiShell/'
   const { files } = importGraph(['app/layout.tsx'])
 
