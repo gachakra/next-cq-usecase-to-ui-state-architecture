@@ -49,7 +49,7 @@ Form の Dirty / Baseline、保存可否、未保存離脱確認と保存後の�
 
 - Headerの生成HTMLは Brand Group（Brand Link と Architecture prototype）・Navigation の2群を基本とする。Brandは左、3メニューは右。Brand Link内は円形「路」、Michiと技術タグのbaseline、下段TRAVEL NOTES。既存のRoute判定、リンク、Accessibility、計測等は保持する。Framework固有のコンポーネント構造・CSS Module等は独立に判断する。
 - Headerは幅 max 1240px、左右24px（560px以下14px）、通常上下18px / 16px、44px以上のリンク操作領域、狭幅でメニューを次行に。820px以下は補助Labelを非表示、短いViewportでは縦余白を縮める。実測Header下端をOverlay・Toast・scroll-paddingへ反映する。既存の狭幅での重なり・Focus修正を回帰させない。
-- Architecture prototypeは上側のBrand Name/Tagと下側TRAVEL NOTESの中間付近に中心線が来るように少し下げ、0.7rem / weight 600 / letter-spacing 0.2em / uppercase / 999px radius / padding 5px 10px / line-height 1.3とする。背景・文字色は「路」の Brand Mark と同じ Ink / Paper とし、境界線も Ink にする。縦位置は6px下げる（2026-12-01調整）。
+- Architecture prototypeは上側のBrand Name/Tagと下側TRAVEL NOTESの中間付近に中心線が来るように少し下げ、0.62rem / weight 600 / letter-spacing 0.2em / uppercase / 999px radius / padding 5px 10px / line-height 1.3とする。背景・文字色は「路」の Brand Mark と同じ Ink / Paper とし、境界線も Ink にする。縦位置は4.8px下げる（2026-12-01調整）。
 - Footerは技術表記の意味を保持しつつ、0.7rem / letter-spacing 0.08em / uppercase / padding 24px 0 36px / 狭幅縦並びの共通外観にする。
 - HomeのBrowser titleは `Michi #next — Travel plan prototype`、個別Pageは `Page title — Michi #next`。正常ルート・開発用表示のSSR / hydrationでも整合させる。
 
