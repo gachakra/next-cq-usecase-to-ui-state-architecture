@@ -45,8 +45,8 @@ TypeScript / React / Next.js App Router と明示 Import を利用する。Serve
 ## GitHub and security
 
 - Consultation-only は読み取り専用。GitHub Review / Comment / Commit / PR の変更を行わない。
-- Developer / Designer Bot による公開には Task / PR 単位の明示許可と Repository の専用 `scripts/cdx-*` → GitHub Actions Workflow が必要。失敗時に個人 Token や別 Bot Identity で迂回しない。main への Merge はユーザーの明示指示を必要とし、**Merge Commit** で行う。Squash / Rebase Merge は行わず、明示許可なく Branch を削除しない。
-- Coordinator へ対象 Task の実装・検証・Commit / Push・PR 公開・Review 投稿・指摘修正・再 Review まで明示的に一括委任された場合は、その Task / PR / Operation の範囲で段階ごとの再承認を求めない。単なる実装・相談の依頼から公開許可を推定しない。別 Task・追加 PR・Scope 外へ許可を持ち越さない。詳細は Codex Orchestration に従う。
+- Developer / Designer Bot による公開には Task / PR 単位のユーザー許可（通常の Coordinator 実装依頼による一括委任を含む）と Repository の専用 `scripts/cdx-*` → GitHub Actions Workflow が必要。失敗時に個人 Token や別 Bot Identity で迂回しない。main への Merge はユーザーの明示指示を必要とし、**Merge Commit** で行う。Squash / Rebase Merge は行わず、明示許可なく Branch を削除しない。
+- **Coordinator への対象 Task・既存 PR を特定した通常の実装・修正依頼は、その PR の通常の開発 Lifecycle の一括委任・公開許可を含む。** 実装・検証、Commit / Push、PR 公開・必要な更新・Ready 化、Developer 本人の完了 Comment、Independent Review と Reviewer 本人の最終 `COMMENT` Review 投稿、指摘修正・再 Commit / Push・再 Review、完了報告まで、操作の列挙や段階ごとの再承認を求めない。**ユーザーの明示的な制限（ローカル作業限定、Commit / Push 禁止、投稿禁止、事前確認、Draft 維持等）はその適用範囲で優先し、明示的な解除指示があるまで守る。** 独立 Developer / Designer への通常の実装・修正依頼のみでは公開を許可せず、段階的な確認を維持する。単なる相談・対象不明の実装依頼・Role 名だけから公開許可を推定しない。別 Task・追加 PR・Scope 外・Merge・APPROVE・権限拡大へ許可を持ち越さない。詳細は Codex Orchestration に従う。
 - 通常の明示的な公開 PR Review 依頼は Reviewer Bot の最終 `COMMENT` Review 投稿までを含む。Consultation-only や投稿禁止の指示は優先する。Reviewer は Code 公開・Merge・Review 対象 Branch の変更を行わず、許可された隔離 Checkout で独立検証できる。
 - `.env` の実値、Actions Secrets、GitHub App Private Key、Installation Token、Credential を閲覧・開示しない。Workflow の設定には公開可能な名前で足りる。
 - 個人環境の絶対 Path、Raw Session Log、Secret を GitHub Commit / Comment / PR Body / Artifact に含めない。
