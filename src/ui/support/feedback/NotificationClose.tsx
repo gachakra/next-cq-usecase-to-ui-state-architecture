@@ -14,11 +14,17 @@ export function NotificationClose({ closeToast, restoreFocus, canFocusOnReveal }
   useEffect(function revealLatestNotice() {
     const closeButton = closeRef.current
     const stack = closeButton?.closest(`.${styles.container}`)
+    const focusedElement = document.activeElement
     if (stack) {
-      stack.scrollTop = 0
+      if (focusedElement && stack.contains(focusedElement)) {
+        focusedElement.scrollIntoView({ block: 'nearest' })
+      }
+      else {
+        stack.scrollTop = 0
+      }
     }
 
-    if (document.activeElement === document.body && canFocusOnReveal?.()) {
+    if (focusedElement === document.body && canFocusOnReveal?.()) {
       focusAndReveal(closeButton)
     }
   }, [canFocusOnReveal])

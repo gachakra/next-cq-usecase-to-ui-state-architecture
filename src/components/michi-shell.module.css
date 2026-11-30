@@ -9,7 +9,6 @@
   --moss: #526d5c;
   --moss-dark: #334b3e;
   --line: rgb(33 49 43 / 16%);
-  --slate: #5f6e84;
   --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   background: var(--paper);
   color: var(--ink);
@@ -47,13 +46,14 @@
   display: flex;
   gap: 8px 16px;
   justify-content: space-between;
-  padding: 24px 0 20px;
+  padding: 18px 0 16px;
 }
 
 .identity {
   align-items: center;
   display: flex;
   gap: 16px;
+  min-width: 0;
 }
 
 .brand {
@@ -79,8 +79,9 @@
   align-items: baseline;
   display: flex;
   font-size: 1.25rem;
-  gap: 0.35em;
+  gap: 0.32em;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .brandName strong {
@@ -90,7 +91,7 @@
 }
 
 .brandTag {
-  color: var(--slate);
+  color: #4f46e5;
   font-size: 0.82em;
   font-weight: 500;
 }
@@ -107,11 +108,15 @@
 .prototypeLabel {
   border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--ink-soft);
-  font-size: 0.66rem;
+  color: var(--ink);
+  font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  padding: 8px 12px;
+  letter-spacing: 0.2em;
+  line-height: 1.3;
+  padding: 5px 10px;
+  text-transform: uppercase;
+  transform: translateY(2px);
+  white-space: nowrap;
 }
 
 .nav {
@@ -125,6 +130,7 @@
   border-radius: 8px;
   color: var(--ink-soft);
   display: inline-flex;
+  font-size: 1rem;
   font-weight: 600;
   min-height: 44px;
   padding: 4px clamp(6px, 1.2vw, 14px);
@@ -141,6 +147,12 @@
   text-underline-offset: 0.22em;
 }
 
+.brand,
+.nav a {
+  /* 本文のフォーカス用の余白をヘッダー内のリンクには適用しない。 */
+  scroll-margin-block-start: calc(-1 * var(--michi-scroll-inset));
+}
+
 .brand:focus-visible,
 .nav a:focus-visible {
   outline: 2px solid var(--moss-dark);
@@ -152,14 +164,16 @@
   color: var(--ink-soft);
   display: flex;
   flex-wrap: wrap;
-  font-size: 0.78rem;
-  gap: 8px 24px;
+  font-size: 0.7rem;
+  gap: 8px 16px;
   justify-content: space-between;
+  letter-spacing: 0.08em;
   margin-block-start: auto;
-  padding-block: 18px 24px;
+  padding-block: 24px 36px;
+  text-transform: uppercase;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .prototypeLabel { display: none; }
 }
 
@@ -167,6 +181,26 @@
   .headerContent,
   .footer { width: calc(100% - 28px); }
 
-  .headerContent { flex-wrap: wrap; }
+  .headerContent {
+    flex-wrap: wrap;
+    padding-block: 12px 10px;
+  }
+
   .nav { flex-basis: 100%; }
+  .footer { flex-direction: column; }
+}
+
+@media (max-height: 400px) {
+  .headerContent { padding-block: 8px; }
+}
+
+@media (max-width: 560px) and (max-height: 158px) {
+  /* 2 行の操作領域を維持しながら、ヘッダーの下に通知を閉じる高さを確保する。 */
+  .headerContent {
+    padding-block: 1px;
+    row-gap: 2px;
+  }
+
+  .brand:focus-visible,
+  .nav a:focus-visible { outline-offset: -2px; }
 }

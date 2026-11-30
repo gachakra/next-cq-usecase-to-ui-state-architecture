@@ -1,5 +1,8 @@
 :root { color-scheme: light; font-family: system-ui, sans-serif; }
-html { scroll-padding-block-start: calc(var(--michi-header-height, 0px) + 8px); }
+html {
+  --michi-scroll-inset: calc(var(--michi-header-height, 0px) + 8px);
+  scroll-padding-block-start: var(--michi-scroll-inset);
+}
 * { box-sizing: border-box; }
 body { margin: 0; color: #24332d; background: #f7f7f2; }
 .page { max-width: 56rem; margin: 5rem auto; padding: 1.5rem; }
