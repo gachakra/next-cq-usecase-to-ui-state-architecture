@@ -90,6 +90,8 @@ export function HomeJourney() {
     status = '旅行中またはこれから出発する旅行プランはありません。'
   }
 
+  const resultAnnouncement = plans.length > 0 ? `旅行プランを${plans.length}件表示しました。` : status
+
   return (
       <main className={styles.page}>
         <h1 className={styles.screenTitle}>ホーム</h1>
@@ -98,17 +100,13 @@ export function HomeJourney() {
             <h2 className={styles.heading} id={headingId} ref={headingRef} tabIndex={-1}>
               旅のつづき
             </h2>
+            <div className={styles.screenTitle} role="status">{resultAnnouncement}</div>
             <LoadingRegion
                 anchorId={michiHeaderId}
                 isPending={isPending}
                 label="旅行プランを読み込んでいます…"
             >
-              <div role="status">
-                {status && <p className={styles.status}>{status}</p>}
-                {plans.length > 0 && (
-                    <span className={styles.screenTitle}>旅行プランを{plans.length}件表示しました。</span>
-                )}
-              </div>
+              {status && <p className={styles.status} aria-hidden="true">{status}</p>}
 
               {showRetry && (
                   <div className={styles.error}>
