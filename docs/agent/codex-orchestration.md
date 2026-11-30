@@ -64,6 +64,8 @@ Designer は `DESIGN.md` に従う。各専門 Role は主担当外でも根拠�
 
 ## Consultation, implementation and user authorization
 
+**Coordinator は委任型、独立 Developer / Designer は対話型。** Coordinator は合意済み Task の開発 Lifecycle を完遂するための運用であり、独立実装者はユーザーが実装の各区切りで差分・検証結果を確認し、必要な設計判断や修正指示を行うための運用である。
+
 **Consultation-only は独立した Operation。** 提案・評価・設計意見・読み取り専用 Review のみの依頼は、Source 編集、Local Commit、GitHub PR 作成・更新、Comment、Review 投稿、Push、Merge、Proposal の自動採用を許可しない。依頼された Role だけを呼び出す。偏りのない初期評価が重要なら、他 Agent の結論を共有する前に独立分析を行う。
 
 実装では Coordinator が意味のある限定 Scope を決め、製品 Evidence と不足要件を特定して、編集範囲が重ならないよう割り当てる。
@@ -76,11 +78,11 @@ Designer は `DESIGN.md` に従う。各専門 Role は主担当外でも根拠�
 
 小さな Task に全専門 Role は不要。
 
-**Coordinator への対象 Task・既存 PR を特定した通常の実装・修正依頼（例：「PR #17 の実装を開始してください」）は、それ自体を当該 PR の通常の開発 Lifecycle の一括委任・公開許可とする。** 実装・検証、Commit / Push、PR 公開・必要な更新・Ready 化、実装を担当した Developer / Designer 本人による Role 別の承認済み経路での完了 Comment、Independent Review と Reviewer 本人の最終 `COMMENT` Review 投稿、指摘修正・再 Commit / Push・再 Review、完了報告を含む。Repository の既存の Role 別公開経路に従い、操作の列挙や段階ごとの再承認を要求しない。Coordinator は実行する Agent を明示し、対象 Task・PR・許可範囲・ユーザーの制限を委譲先へ伝える。Coordinator 自身に新たな Write Identity を付与しない。Designer が単独で実装を担当した Task では、本人が Designer の承認済み経路で完了 Comment を投稿する。報告だけのために Developer を起動しない。既存の PR Lifecycle 担当・Role 権限・独立 Reviewer の評価は変更しない。
+**Coordinator への対象 Task・既存 PR を特定した通常の実装・修正依頼（例：「PR #17 の実装を開始してください」）は、それ自体を当該 PR の通常の開発 Lifecycle の一括委任・公開許可とする。** 実装・検証、必要に応じた Local Commit、Remote Commit / Push、PR 公開・必要な更新・Ready 化、実装を担当した Developer / Designer 本人による Role 別の承認済み経路での完了 Comment、Independent Review と Reviewer 本人の最終 `COMMENT` Review 投稿、指摘修正・再 Commit / Push・再 Review、完了報告を含む。Repository の既存の Role 別公開経路に従い、操作の列挙や段階ごとの再承認を要求しない。Coordinator は実行する Agent を明示し、対象 Task・PR・許可範囲・ユーザーの制限を委譲先へ伝える。Coordinator 自身に新たな Write Identity を付与しない。Designer が単独で実装を担当した Task では、本人が Designer の承認済み経路で完了 Comment を投稿する。報告だけのために Developer を起動しない。既存の PR Lifecycle 担当・Role 権限・独立 Reviewer の評価は変更しない。
 
 **ユーザーの明示的な制限は通常の一括委任に優先する。** 「ローカルでのみ実装」「Commit / Push しない」「Review を投稿しない」「公開前に確認」「Draft を維持」等は指定された操作・期間・Scope に適用し、後続の実装・Review・Ready 化を制限解除の根拠にしない。Consultation-only は読み取り専用のまま。制限の適用範囲が不明なら当該操作を保留して確認し、制限のない許可済み作業まで機械的に停止しない。継続中の制限の解除にはユーザーの明示指示が必要。明確に指定された期間・終了条件の満了は解除と区別し、満了後の Operation の許可が既に成立していれば追加承認を求めない。例えば「Local Review の段階では投稿しない」と「今回の Review 結果は投稿しない」は区別する。Push / Ready 化 / CI 成功だけを継続中の制限の解除や新たな許可の根拠にしない。
 
-単なる相談・評価、対象 Task / PR 不明の実装依頼、Coordinator という Role 名だけでは公開許可は成立しない。独立 Developer / Designer への通常の実装・修正依頼のみでは公開を許可せず、差分・検証結果の提示後に許可を得る。Coordinator 配下で一括委任による許可が成立している Agent は個別の再承認を求めない。対象 PR が未定の場合は、同じ Task で最初に作成する PR の公開まで明示した一括委任を必要とする。別 PR・別 Task・Scope 外、Secret へのアクセス、Sandbox 権限拡大、APPROVE、Merge は含めない。同じチャット・Branch・タイトルの PR 番号だけで権限を拡張しない。
+単なる相談・評価、対象 Task / PR 不明の実装依頼、Coordinator という Role 名だけでは公開許可は成立しない。独立 Developer / Designer への通常の実装・修正依頼のみでは Local Commit も Remote Publication も許可しない。Coordinator 配下で一括委任による許可が成立している Agent は個別の再承認を求めない。対象 PR が未定の場合は、同じ Task で最初に作成する PR の公開まで明示した一括委任を必要とする。別 PR・別 Task・Scope 外、Secret へのアクセス、Sandbox 権限拡大、APPROVE、Merge は含めない。同じチャット・Branch・タイトルの PR 番号だけで権限を拡張しない。
 
 ### Automatic Ready for review at the first reviewable deliverable
 
@@ -161,7 +163,11 @@ Agent の会話 Role と GitHub 公開 Identity は別。Repository 専用 Helpe
 | Designer | `scripts/cdx-design.sh`、`scripts/cdx-design-pr.sh` → `cdx-design.yml` | Task / PR 単位の許可、Agent / Workflow / Script の保護 Path を維持 |
 | Reviewer | `scripts/cdx-review.sh` → `cdx-review.yml` | COMMENT Review のみ、Code 公開不可 |
 
-Consultation-only は**Local Commit も Remote Write も行わない。** 承認済み実装では意味のある変更単位の Local Commit を利用できる。**GitHub への Commit / Push にはユーザーが付与した該当 Task / PR の許可と対応 Bot Workflow が必要。** 対象 Task・既存 PR を特定した通常の Coordinator 実装依頼、または最初の PR の公開まで明示した一括委任による許可も含む。ユーザーの明示制限を優先する。相談、ローカル編集許可、Workflow 成功を別 PR・Scope・Operation・Identity の許可とみなさない。Developer / Designer の許可を Reviewer の Code Push 権限に拡張しない。Workflow 失敗時は実際の Error を調べ報告する。
+独立 Developer / Designer への通常の実装・修正依頼は編集・検証までを許可する。実装・修正の一区切りごとに差分と検証結果を会話内で提示し、ユーザーが確認・判断できる状態を維持する。許可されていない Local Commit や Remote Publication を先行しない。既に明示的に許可された対象変更・Operation については、その許可範囲と確認条件に従う。
+
+Local Commit（ローカル履歴の変更）と Remote Publication（GitHub 上の Commit / Push、Code 公開に伴う PR 作成・更新等）は異なる Operation であり、それぞれユーザーの許可を必要とする。Local Commit の許可だけでは Remote Publication を許可しない。Remote Publication の許可だけで Local Commit を必須工程としたり、未許可の Local Commit を行ったりしない。両者を一括して明示許可する指示は有効とする。Coordinator の一括委任はその範囲内の両 Operation を含む。Local Commit は任意であり、既存の Role 別 Bot / Workflow の公開経路・同期契約を維持する。別途許可された質問・議論・通常の対象 PR Review 等の投稿契約は変更しない。Consultation-only では Source 編集・Local Commit・Remote Write を行わず、ユーザーの明示制限を優先する。許可を他者の変更の無断取り込み、履歴の書き換え、別 Task、Bot 経路の迂回へ拡張しない。
+
+**GitHub への Code Publication には対象 Task / PR / Operation の許可と対応 Bot Workflow が必要。** 対象 Task・既存 PR を特定した通常の Coordinator 実装依頼、または最初の PR の公開まで明示した一括委任による許可も含む。相談、ローカル編集許可、Workflow 成功を別 PR・Scope・Operation・Identity の許可とみなさない。Developer / Designer の許可を Reviewer の Code Push 権限に拡張しない。Workflow 失敗時は実際の Error を調べ報告する。
 
 `main` への Merge はユーザーの明示指示を必要とし、履歴を保持する **Merge Commit** で行う。**Squash / Rebase Merge は行わない。** 明示指示なく Feature Branch を削除しない。API で Merge Method が必要なら Default に任せず `merge` を指定する。UI Button や Repository 設定が許容していても、それは運用上の許可ではない。Review 可能化・CI 成功は Merge 許可にならない。
 
