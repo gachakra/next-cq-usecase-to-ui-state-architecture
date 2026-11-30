@@ -20,7 +20,7 @@
 
 - 全 Call Site を開かなくても対象・Operation・Purpose を識別できる名前を付ける。複数 Operation を扱う Scope では明示的に区別し、意味が曖昧になる `data`、`result`、`isLoading` 等を避ける。
 - 各 Domain Object に対応 ViewModel が必要と仮定せず、UI Model は用途と実際の利用目的で命名する。
-- Named Class / Interface / Type が中心の File は、Exported Concept と一致する `PascalCase.ts` を優先する。Component 以外で Function が中心の Module は Primary Function と一致する `camelCase.ts`、React Component は `PascalCase.tsx` を利用できる。既存の局所 Convention が異なる場合はそれに従う。
+- Named Class / Interface / Type が中心の File は、Exported Concept と一致する `PascalCase.ts` を優先する。Component 以外で Function が中心の Module は Primary Function と一致する `camelCase.ts` を優先する。React Component Module では `PascalCase.tsx` を利用してよい。既存の局所 Convention が異なる場合はそれに従う。
 - 1 Export 1 File を強制しない。**1 coherent responsibility per file（File ごとに一貫した責務）** を優先し、関連する Private Helper は Primary Responsibility と同居してよい。
 - File 数削減だけを目的に無関係な State Ownership、Transport、Formatting、Navigation、Domain Behavior を同一 Module に集めない。意味のある責務境界がある場合に分離する。
 - 汎用 `utils`、`hooks`、`services` を雑多な処理の置き場として新設しない。Function / Hook は実際に役立つ Feature / Responsibility の近くに置く。Hook 自体は禁止せず、抽出も必須ではない。

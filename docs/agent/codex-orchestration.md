@@ -76,9 +76,9 @@ Designer は `DESIGN.md` に従う。各専門 Role は主担当外でも根拠�
 
 小さな Task に全専門 Role は不要。
 
-**Coordinator への対象 Task・既存 PR を特定した通常の実装・修正依頼（例：「PR #17 の実装を開始してください」）は、それ自体を当該 PR の通常の開発 Lifecycle の一括委任・公開許可とする。** 実装・検証、Commit / Push、PR 公開・必要な更新・Ready 化、Developer 本人の完了 Comment、Independent Review と Reviewer 本人の最終 `COMMENT` Review 投稿、指摘修正・再 Commit / Push・再 Review、完了報告を含む。Repository の既存の Role 別公開経路に従い、操作の列挙や段階ごとの再承認を要求しない。Coordinator は実行する Agent を明示し、対象 Task・PR・許可範囲・ユーザーの制限を委譲先へ伝える。Coordinator 自身に新たな Write Identity を付与しない。
+**Coordinator への対象 Task・既存 PR を特定した通常の実装・修正依頼（例：「PR #17 の実装を開始してください」）は、それ自体を当該 PR の通常の開発 Lifecycle の一括委任・公開許可とする。** 実装・検証、Commit / Push、PR 公開・必要な更新・Ready 化、実装を担当した Developer / Designer 本人による Role 別の承認済み経路での完了 Comment、Independent Review と Reviewer 本人の最終 `COMMENT` Review 投稿、指摘修正・再 Commit / Push・再 Review、完了報告を含む。Repository の既存の Role 別公開経路に従い、操作の列挙や段階ごとの再承認を要求しない。Coordinator は実行する Agent を明示し、対象 Task・PR・許可範囲・ユーザーの制限を委譲先へ伝える。Coordinator 自身に新たな Write Identity を付与しない。Designer が単独で実装を担当した Task では、本人が Designer の承認済み経路で完了 Comment を投稿する。報告だけのために Developer を起動しない。既存の PR Lifecycle 担当・Role 権限・独立 Reviewer の評価は変更しない。
 
-**ユーザーの明示的な制限は通常の一括委任に優先する。** 「ローカルでのみ実装」「Commit / Push しない」「Review を投稿しない」「公開前に確認」「Draft を維持」等は指定された操作・期間・Scope に適用し、後続の実装・Review・Ready 化を制限解除の根拠にしない。Consultation-only は読み取り専用のまま。制限の適用範囲が不明なら当該操作を保留して確認し、制限のない許可済み作業まで機械的に停止しない。制限の解除にはユーザーの明示指示が必要。
+**ユーザーの明示的な制限は通常の一括委任に優先する。** 「ローカルでのみ実装」「Commit / Push しない」「Review を投稿しない」「公開前に確認」「Draft を維持」等は指定された操作・期間・Scope に適用し、後続の実装・Review・Ready 化を制限解除の根拠にしない。Consultation-only は読み取り専用のまま。制限の適用範囲が不明なら当該操作を保留して確認し、制限のない許可済み作業まで機械的に停止しない。継続中の制限の解除にはユーザーの明示指示が必要。明確に指定された期間・終了条件の満了は解除と区別し、満了後の Operation の許可が既に成立していれば追加承認を求めない。例えば「Local Review の段階では投稿しない」と「今回の Review 結果は投稿しない」は区別する。Push / Ready 化 / CI 成功だけを継続中の制限の解除や新たな許可の根拠にしない。
 
 単なる相談・評価、対象 Task / PR 不明の実装依頼、Coordinator という Role 名だけでは公開許可は成立しない。独立 Developer / Designer への通常の実装・修正依頼のみでは公開を許可せず、差分・検証結果の提示後に許可を得る。Coordinator 配下で一括委任による許可が成立している Agent は個別の再承認を求めない。対象 PR が未定の場合は、同じ Task で最初に作成する PR の公開まで明示した一括委任を必要とする。別 PR・別 Task・Scope 外、Secret へのアクセス、Sandbox 権限拡大、APPROVE、Merge は含めない。同じチャット・Branch・タイトルの PR 番号だけで権限を拡張しない。
 
@@ -108,7 +108,7 @@ Consultation-only は読み取り専用であり PR Lifecycle 操作を行わな
 
 ### Review publication and moving HEAD
 
-通常の明示的な公開 PR Review 依頼は、許可された専用 Reviewer Bot Helper による最終 **1 回の COMMENT Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
+通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の COMMENT Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
 
 Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
 
