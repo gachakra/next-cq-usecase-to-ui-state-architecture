@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { CloseButtonProps } from 'react-toastify'
+import { focusAndReveal } from './focusAndReveal'
 import styles from './ApplicationToast.module.css'
 
 type NotificationCloseProps = Pick<CloseButtonProps, 'closeToast'> & {
@@ -18,7 +19,7 @@ export function NotificationClose({ closeToast, restoreFocus, canFocusOnReveal }
     }
 
     if (document.activeElement === document.body && canFocusOnReveal?.()) {
-      closeButton?.focus({ preventScroll: true })
+      focusAndReveal(closeButton)
     }
   }, [canFocusOnReveal])
 
@@ -50,5 +51,5 @@ function focusRemainingNotice(closedButton: HTMLButtonElement) {
   const stack = closedButton.closest(`.${styles.container}`)
   const buttons = stack?.querySelectorAll<HTMLButtonElement>(`[role="alert"] .${styles.close}`)
   const nextButton = Array.from(buttons ?? []).find((button) => button !== closedButton)
-  nextButton?.focus()
+  focusAndReveal(nextButton)
 }
