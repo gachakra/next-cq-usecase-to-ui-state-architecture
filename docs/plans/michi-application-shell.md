@@ -49,14 +49,14 @@ Form の Dirty / Baseline、保存可否、未保存離脱確認と保存後の�
 
 - Headerの生成HTMLは Brand Group（Brand Link と Architecture prototype）・Navigation の2群を基本とする。Brandは左、3メニューは右。Brand Link内は円形「路」、Michiと技術タグのbaseline、下段TRAVEL NOTES。既存のRoute判定、リンク、Accessibility、計測等は保持する。Framework固有のコンポーネント構造・CSS Module等は独立に判断する。
 - Headerは幅 max 1240px、左右24px（560px以下14px）、通常上下18px / 16px、44px以上のリンク操作領域、狭幅でメニューを次行に。820px以下は補助Labelを非表示、短いViewportでは縦余白を縮める。実測Header下端をOverlay・Toast・scroll-paddingへ反映する。既存の狭幅での重なり・Focus修正を回帰させない。
-- Architecture prototypeは上側のBrand Name/Tagと下側TRAVEL NOTESの中間付近に中心線が来るように少し下げ、0.62rem / weight 600 / letter-spacing 0.2em / uppercase / 999px radius / padding 5px 10px / line-height 1.3を出発点に小型化する。縦位置は2px程度を目安に実画面で微調整する。
+- Architecture prototypeは上側のBrand Name/Tagと下側TRAVEL NOTESの中間付近に中心線が来るように少し下げ、0.7rem / weight 600 / letter-spacing 0.2em / uppercase / 999px radius / padding 5px 10px / line-height 1.3とする。縦位置は5px下げる（2026-12-01調整）。
 - Footerは技術表記の意味を保持しつつ、0.7rem / letter-spacing 0.08em / uppercase / padding 24px 0 36px / 狭幅縦並びの共通外観にする。
 - HomeのBrowser titleは `Michi #next — Travel plan prototype`、個別Pageは `Page title — Michi #next`。正常ルート・開発用表示のSSR / hydrationでも整合させる。
 
 ### Loading / Toast
 
 - Home「旅のつづき」は**一覧のデータ依存領域だけの局所Loading**にする。既存のHero・新規旅の入力/開始操作（存在する場合）、Header、Footer、全一覧へのLinkは引き続き操作可能。ページScrollは許可。見出しを維持し、カード・関連Error/Retry・状態依存操作は適切に制限し、初回でカードがない場合もLoading表示に必要な高さを確保する。実装されていないHome機能は追加しない。
-- 局所Loadingは現在の62%より薄い黒ベール36%を出発点とし、既存Indicatorの形状を保ち、必要に応じ小型化・色/Status背景を調整してコントラストを確保する。薄いベールが他の既存Loading Coverageや保存中の全画面抑止へ無条件に波及しないようにする。Loadingの状態は既存Queryから導出し、追加のRequest/State機構を作らない。
+- 局所Loadingは現在の62%より薄い黒ベール36%を出発点とし、既存Indicatorの形状を保ち、局所Spinnerは最大70px・深いローズ `#681938`、文言は Ink `#21312b` とし、Statusの背景Boxを設けずベール上へ直接表示する。背景の変化に対する視認性も確認する（2026-12-01調整）。薄いベールが他の既存Loading Coverageや保存中の全画面抑止へ無条件に波及しないようにする。Loadingの状態は既存Queryから導出し、追加のRequest/State機構を作らない。
 - 一覧・詳細等でページ全体を覆うQuery LoadingはHeader下端からViewport下端まで62%のベール、本文操作とDocument Scrollを抑止し、HeaderのPointer/Tab/NavigationとToastの操作は許可する。Scroll位置を不必要に変えず、正常終了・失敗・Route離脱で確実に解除する。小さいViewportや内容の折返しでIndicator/Labelが見切れないようにする。保存中は従来どおり全画面抑止を優先し、追加確認Modalは重ねない。保存機能が未実装なら先行追加しない。
 - Toastは本文の通常Flowから外した**Header下の固定浮遊レイヤー**に統一する。通知の出現・消滅で本文を押し下げず、Scroll時もHeader実測下端より下に置く。Desktopは右寄せ320pxのContainerを目安とし、480px以下では全幅、複数通知はViewportの残り高さに収め内部スクロール可能とする。Overlayより手前、Headerを覆わず、Close操作領域44px以上。極端に短いViewportでも閉じる操作とFocusが隠れないこと。エラー通知の持続・閉じる・再試行、SPA遷移後の通知、Page離脱後のFocus非干渉、既存の通知Identity/発行契約を保持する。通知が存在しない時に表示用の高さを占有しない。未実装の成功操作や汎用通知Storeを追加しない。
 - 既存のreduced-motion方針はこの変更だけを理由に上書きしない。実装間の追加の挙動差が見つかった場合は報告し、無関係な契約変更は行わない。

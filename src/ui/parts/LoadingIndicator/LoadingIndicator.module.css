@@ -1,7 +1,5 @@
 .indicator {
   align-items: center;
-  background: var(--loading-indicator-background, transparent);
-  border-radius: 12px;
   display: flex;
   flex-direction: column;
   font-weight: 600;
@@ -15,6 +13,7 @@
 .spinner {
   aspect-ratio: 1;
   display: grid;
+  filter: var(--loading-indicator-shadow, none);
   flex: none;
   inline-size: min(70cqw, clamp(0.75rem, 32cqh, var(--loading-indicator-max-spinner, 110px)));
   max-inline-size: 100%;
