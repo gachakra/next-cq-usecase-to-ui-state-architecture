@@ -167,6 +167,8 @@ Agent の会話 Role と GitHub 公開 Identity は別。Repository 専用 Helpe
 
 Local Commit（ローカル履歴の変更）と Remote Publication（GitHub 上の Commit / Push、Code 公開に伴う PR 作成・更新等）は異なる Operation であり、それぞれユーザーの許可を必要とする。Local Commit の許可だけでは Remote Publication を許可しない。Remote Publication の許可だけで Local Commit を必須工程としたり、未許可の Local Commit を行ったりしない。両者を一括して明示許可する指示は有効とする。Coordinator の一括委任はその範囲内の両 Operation を含む。Local Commit は任意であり、既存の Role 別 Bot / Workflow の公開経路・同期契約を維持する。別途許可された質問・議論・通常の対象 PR Review 等の投稿契約は変更しない。Consultation-only では Source 編集・Local Commit・Remote Write を行わず、ユーザーの明示制限を優先する。許可を他者の変更の無断取り込み、履歴の書き換え、別 Task、Bot 経路の迂回へ拡張しない。
 
+**認可と Patch Publication の実行可能性は別である。** 通常の Bot Patch Publication（`scripts/cdx-develop.sh` / `scripts/cdx-design.sh`）は現在の HEAD を `source_sha` とし、HEAD に対する Working Tree の差分を送信して Remote で Bot 名義の Commit を生成する。通常経路で公開する予定なら、Remote から取得可能で既存の対象 Branch HEAD と一致する等、Workflow の source SHA 条件を満たす HEAD を保持し、公開対象を未 Commit の差分として Helper に渡すことを原則とする。両 Operation が許可済みでも Local Commit を先行させる必要はない。未公開 Local Commit がある場合は履歴・差分を保護し、適切な許可済み既存公開経路の有無を確認する。未対応なら Blocker として報告し、無断の reset / rebase / force-push、個人 Token や別 Identity、Workflow の迂回で解決しない。既存の Main Merge 等の専用経路・検証条件は維持し、新しい公開権限や追加承認段階を導入しない。
+
 **GitHub への Code Publication には対象 Task / PR / Operation の許可と対応 Bot Workflow が必要。** 対象 Task・既存 PR を特定した通常の Coordinator 実装依頼、または最初の PR の公開まで明示した一括委任による許可も含む。相談、ローカル編集許可、Workflow 成功を別 PR・Scope・Operation・Identity の許可とみなさない。Developer / Designer の許可を Reviewer の Code Push 権限に拡張しない。Workflow 失敗時は実際の Error を調べ報告する。
 
 `main` への Merge はユーザーの明示指示を必要とし、履歴を保持する **Merge Commit** で行う。**Squash / Rebase Merge は行わない。** 明示指示なく Feature Branch を削除しない。API で Merge Method が必要なら Default に任せず `merge` を指定する。UI Button や Repository 設定が許容していても、それは運用上の許可ではない。Review 可能化・CI 成功は Merge 許可にならない。
