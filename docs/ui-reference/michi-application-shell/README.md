@@ -8,7 +8,7 @@
 
 HTMLを直接ブラウザで開ける。初期表示は部分Loadingの例。HTMLのbody属性 `data-example` を `normal` / `partial` / `query` に変更すると通常・部分・画面全体Queryの外観を確認できる。 `data-toast="error"` で固定Error Toastの例を表示する。保存中の全画面Modalは挙動仕様で定め、この静的例では実装しない。
 
-**静的な設計資料であり、実装Template・動作するApplication・検証済みScreenshotではない。** サンプル本文、リンク、通知Close、Spinner、固定Header高さは表示確認用。実アプリでは実測Header高さ、実際のRoute・State・Focus・アクセシビリティ・各環境の既存契約を用いる。局所Overlayは36%、小型Spinnerは深いローズ、文言はInkとし、Status背景Boxを設けない。Prototypeは0.62rem・4.8px下方向の調整とし、Brand Mark と同じ Ink 背景 / Paper 文字色にする。実画面で視認性・収まりを確認する。ブランド色は確定。外部Fontが取得できない場合はFallbackを使う。画像やBrowser測定ログは同梱しない。
+**静的な設計資料であり、実装Template・動作するApplication・検証済みScreenshotではない。** サンプル本文、リンク、通知Close、Spinner、固定Header高さは表示確認用。実アプリでは実測Header高さ、実際のRoute・State・Focus・アクセシビリティ・各環境の既存契約を用いる。局所Overlayは36%、小型Spinnerは深いローズ、文言はInkとし、Status背景Boxを設けない。Prototypeは0.62rem・4.9px下方向の調整とし、Brand Mark と同じ Ink 背景 / Paper 文字色にする。実画面で視認性・収まりを確認する。ブランド色は確定。外部Fontが取得できない場合はFallbackを使う。画像やBrowser測定ログは同梱しない。
 
 実装対象と受入条件は [実装計画](../../plans/michi-application-shell.md) を参照する。製品として要求する見た目・操作を伝えるもので、Framework内部のComponent境界、State管理、Routing、通知ライブラリ、CSSの所有単位は指定しない。
 
