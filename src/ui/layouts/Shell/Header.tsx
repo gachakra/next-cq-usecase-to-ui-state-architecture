@@ -53,4 +53,3 @@ export function Header({ navigation }: { navigation: ReactNode }) {
       </header>
   )
 }
-
