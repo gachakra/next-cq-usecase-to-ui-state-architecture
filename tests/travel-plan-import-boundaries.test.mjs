@@ -102,21 +102,38 @@ test('App Router の共有 Layout は Michi Shell と共有 feedback を利用�
   assert.ok(files.has(`${shell}MichiHeader.tsx`))
   assert.ok(files.has(`${shell}michiHeaderId.ts`))
   assert.ok(files.has(`${shell}michi-shell.module.css`))
+  assert.ok(files.has(`${shell}Navigation.tsx`))
+  assert.ok(files.has('app/_composition/createNavigation.tsx'))
   assert.ok(files.has('ui/support/feedback/applicationToastContainerOptions.ts'))
   assert.equal([...files].some((file) => file.startsWith('components/')), false)
 })
 
-test('共有 Header のナビゲーションは開発用 Test Harness に依存しない', () => {
+test('共有 Header / Shell と通常 Navigation は開発用 Test Harness に依存しない', () => {
   const shell = 'ui/layouts/MichiShell/'
   const header = `${shell}MichiHeader.tsx`
-  const { files, packages } = importGraph([header])
+  const { files } = importGraph([`${shell}MichiShell.tsx`, `${shell}Navigation.tsx`])
 
-  assert.ok([...files].every((file) => file.startsWith(shell)))
-  assert.deepEqual([...packages].sort(), ['next/link', 'next/navigation', 'react'])
+  assert.ok(files.has(header))
+  assert.ok(files.has(`${shell}NavigationLinks.tsx`))
+  assert.ok([...files].every((file) => file.startsWith(shell) || file.startsWith('ui/support/feedback/')))
 
-  const source = readFileSync(resolve(sourceRoot, header), 'utf8')
-  assert.doesNotMatch(source, /process\.env|useSearchParams|__test|[?&]test=/)
-  assert.match(source, /href="\/travel-plans"/)
+  for (const file of [header, `${shell}MichiShell.tsx`, `${shell}Navigation.tsx`, `${shell}NavigationLinks.tsx`]) {
+    const source = readFileSync(resolve(sourceRoot, file), 'utf8')
+    assert.doesNotMatch(source, /process\.env|useSearchParams|__test|[?&]test=/)
+  }
+
+  const links = readFileSync(resolve(sourceRoot, `${shell}NavigationLinks.tsx`), 'utf8')
+  assert.match(links, /href="\/travel-plans"/)
+})
+
+test('開発用 Navigation は通常の描画と Test Route の変換だけを利用する', () => {
+  const { files, packages } = importGraph(['app/(test-pages)/TestNavigation.tsx'])
+
+  assert.ok(files.has('app/(test-pages)/travelPlanTestRoutes.ts'))
+  assert.ok(files.has('ui/layouts/MichiShell/NavigationLinks.tsx'))
+  assert.ok([...files].every((file) => file.startsWith('app/(test-pages)/')
+      || file.startsWith('ui/layouts/MichiShell/')))
+  assert.deepEqual([...packages].sort(), ['next/link', 'next/navigation'])
 })
 
 test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {

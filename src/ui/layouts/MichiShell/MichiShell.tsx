@@ -9,10 +9,13 @@ import styles from './michi-shell.module.css'
  * Route Entry と metadata は App Router の layout が所有し、
  * ページ固有の Provider や取得状態はこの Shell へ持ち込まない。
  */
-export function MichiShell({ children }: { children: ReactNode }) {
+export function MichiShell({ children, navigation }: {
+  children: ReactNode
+  navigation: ReactNode
+}) {
   return (
       <div className={styles.shell}>
-        <MichiHeader/>
+        <MichiHeader navigation={navigation}/>
         <ToastContainer {...applicationToastContainerOptions}/>
         {children}
         <footer className={styles.footer} lang="en">
