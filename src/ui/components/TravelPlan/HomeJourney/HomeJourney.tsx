@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { michiHeaderId } from '@/components/michiHeaderId'
-import { useQueryExecution } from '@/query/useQueryExecution'
+import { headerId } from '@/ui/layouts/Shell/headerId'
+import { useQueryExecution } from '@/framework/query/useQueryExecution'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
@@ -102,7 +102,7 @@ export function HomeJourney() {
             </h2>
             <div className={styles.screenTitle} role="status">{resultAnnouncement}</div>
             <LoadingRegion
-                anchorId={michiHeaderId}
+                anchorId={headerId}
                 isPending={isPending}
                 label="旅行プランを読み込んでいます…"
             >

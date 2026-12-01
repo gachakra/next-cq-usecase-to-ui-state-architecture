@@ -25,7 +25,17 @@ test('公開 UseCase Hook は React と共通 Provider を利用し、具象取�
   assert.ok([...files].every((file) => file === provider
       || file.startsWith(`${travelPlanSource}/domain/`)
       || file.startsWith(`${travelPlanSource}/usecases/`)
-      || file.startsWith('query/')))
+      || file.startsWith('framework/query/')))
+  assert.deepEqual([...packages], ['react'])
+})
+
+test('Query Execution は特定の Context や UI へ依存しない', () => {
+  const queryRoot = 'framework/query/'
+  const { files, packages } = importGraph([`${queryRoot}useQueryExecution.ts`])
+
+  assert.ok(files.has(`${queryRoot}QueryExecution.ts`))
+  assert.ok(files.has(`${queryRoot}QueryInvocationOptions.ts`))
+  assert.ok([...files].every((file) => file.startsWith(queryRoot)))
   assert.deepEqual([...packages], ['react'])
 })
 
@@ -79,9 +89,51 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
   assert.ok(files.has(`${travelPlanSource}/providers/testing/TravelPlanFakeDataSourceProvider.tsx`))
   assert.ok(travelPlanComponents.every((file) => files.has(`${travelPlanUi}/${file}`)))
   assert.ok(files.has(loadingRegion))
-  assert.ok(files.has('query/useQueryExecution.ts'))
+  assert.ok(files.has('framework/query/useQueryExecution.ts'))
   assert.equal([...files].some((file) => file.startsWith('server/')
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
+})
+
+test('App Router の共有 Layout は Shell と共有 feedback を利用する', () => {
+  const shell = 'ui/layouts/Shell/'
+  const { files } = importGraph(['app/layout.tsx'])
+
+  assert.ok(files.has(`${shell}Shell.tsx`))
+  assert.ok(files.has(`${shell}Header.tsx`))
+  assert.ok(files.has(`${shell}headerId.ts`))
+  assert.ok(files.has(`${shell}Shell.module.css`))
+  assert.ok(files.has(`${shell}Navigation.tsx`))
+  assert.ok(files.has('app/_composition/createNavigation.tsx'))
+  assert.ok(files.has('ui/support/feedback/applicationToastContainerOptions.ts'))
+  assert.equal([...files].some((file) => file.startsWith('components/')), false)
+})
+
+test('共有 Header / Shell と通常 Navigation は開発用 Test Harness に依存しない', () => {
+  const shell = 'ui/layouts/Shell/'
+  const header = `${shell}Header.tsx`
+  const { files } = importGraph([`${shell}Shell.tsx`, `${shell}Navigation.tsx`])
+
+  assert.ok(files.has(header))
+  assert.ok(files.has(`${shell}NavigationLinks.tsx`))
+  assert.ok([...files].every((file) => file.startsWith(shell) || file.startsWith('ui/support/feedback/')))
+
+  for (const file of [header, `${shell}Shell.tsx`, `${shell}Navigation.tsx`, `${shell}NavigationLinks.tsx`]) {
+    const source = readFileSync(resolve(sourceRoot, file), 'utf8')
+    assert.doesNotMatch(source, /process\.env|useSearchParams|__test|[?&]test=/)
+  }
+
+  const links = readFileSync(resolve(sourceRoot, `${shell}NavigationLinks.tsx`), 'utf8')
+  assert.match(links, /href="\/travel-plans"/)
+})
+
+test('開発用 Navigation は通常の描画と Test Route の変換だけを利用する', () => {
+  const { files, packages } = importGraph(['app/(test-pages)/TestNavigation.tsx'])
+
+  assert.ok(files.has('app/(test-pages)/travelPlanTestRoutes.ts'))
+  assert.ok(files.has('ui/layouts/Shell/NavigationLinks.tsx'))
+  assert.ok([...files].every((file) => file.startsWith('app/(test-pages)/')
+      || file.startsWith('ui/layouts/Shell/')))
+  assert.deepEqual([...packages].sort(), ['next/link', 'next/navigation'])
 })
 
 test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {

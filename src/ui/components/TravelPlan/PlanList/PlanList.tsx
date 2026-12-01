@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { michiHeaderId } from '@/components/michiHeaderId'
-import { useQueryExecution } from '@/query/useQueryExecution'
+import { headerId } from '@/ui/layouts/Shell/headerId'
+import { useQueryExecution } from '@/framework/query/useQueryExecution'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
@@ -74,7 +74,7 @@ export function PlanList() {
   return (
       <LoadingRegion
           coverage="viewport"
-          anchorId={michiHeaderId}
+          anchorId={headerId}
           isPending={loading}
           label="旅行プランを読み込んでいます…"
       >

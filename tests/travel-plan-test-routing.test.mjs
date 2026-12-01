@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import { NextRequest } from 'next/server.js'
+import { toPublicTravelPlanPathname } from '../src/app/(test-pages)/travelPlanTestRoutes.ts'
 import { isTravelPlanTestCase } from '../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/repositories/testing/TravelPlanTestCase.ts'
 
 const proxyModule = new URL('../src/proxy.ts', import.meta.url)
@@ -74,5 +75,18 @@ test('Test Case は単一の定義済み ID のみ有効とする', () => {
   }
   for (const invalid of [undefined, '', 'unknown', 'normal', ['empty'], ['empty', 'empty']]) {
     assert.equal(isTravelPlanTestCase(invalid), false)
+  }
+})
+
+test('Test Navigation は公開 URL と内部 Rewrite 先から同じ現在地を導出する', () => {
+  for (const [pathname, expected] of [
+    ['/', '/'],
+    ['/__test/home', '/'],
+    ['/travel-plans', '/travel-plans'],
+    ['/__test/travel-plans', '/travel-plans'],
+    ['/places', '/places'],
+    ['/other', '/other'],
+  ]) {
+    assert.equal(toPublicTravelPlanPathname(pathname), expected)
   }
 })
