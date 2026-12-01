@@ -2,6 +2,8 @@
 
 旅行プラン一覧の構造・色・文字・画像・表示状態・操作仕様を、フレームワーク非依存で伝えるための資料です。**参照資料のディレクトリ構成やCSS Class名は、移植先の実装構造を指定しません。** UIの表示・操作上の契約を守りながら、実装先で適切な構成を決めてください。
 
+> **2026-12-01 補足** このパッケージは、収録時点のUIと操作仕様のスナップショットです。共有Application Shell・Loading・Toastの現行仕様と外観は、[実装計画の2026-11-30の追加決定](../../plans/michi-application-shell.md#2026-11-30--application-shell--feedback-の追加決定)と[Michi Application ShellのUI参照](../michi-application-shell/README.md)を参照してください。
+
 ## 収録内容
 
 - `index.html`：通常表示の静的HTML

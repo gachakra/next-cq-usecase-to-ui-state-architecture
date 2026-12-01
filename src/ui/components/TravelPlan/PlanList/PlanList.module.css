@@ -138,78 +138,8 @@
   padding: 12px 14px;
 }
 
-/* 通知をヘッダーの下に置き、フォーカスが移っても操作対象の位置を保つ。 */
-.toastContainer:global(.Toastify__toast-container) {
-  --toastify-toast-bd-radius: 4px;
-  --toastify-toast-padding: 8px;
-  --toastify-toast-width: 312px;
-  margin: 0 max(24px, (100% - 1240px) / 2) 0 auto;
-  max-height: min(140px, 40dvh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 4px;
-  position: static;
-  transform: none;
-}
-
-.toastContainer .toast {
-  align-items: center;
-  cursor: pointer;
-  flex: none;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  padding-inline-start: 14px;
-  touch-action: pan-y;
-}
-
-.toastClose {
-  align-self: flex-start;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  color: #626262;
-  cursor: pointer;
-  display: inline-grid;
-  flex: 0 0 44px;
-  min-height: 44px;
-  padding: 0;
-  place-items: center;
-}
-
-.toastClose svg {
-  fill: currentColor;
-  height: 16px;
-  width: 14px;
-}
-
-.toastClose:hover,
-.toastClose:focus-visible {
-  color: #000;
-}
-
-.toastClose:focus-visible {
-  outline: 2px solid var(--moss-dark);
-  outline-offset: -2px;
-}
-
 @media (max-width: 560px) {
-  .toastContainer:global(.Toastify__toast-container) { margin-inline-end: 14px; }
-
   .page { width: calc(100% - 28px); }
 
   .workspace { padding: 18px; }
-}
-
-@media (max-width: 480px) {
-  .toastContainer:global(.Toastify__toast-container) {
-    margin-inline-end: 0;
-    max-height: min(40dvh, 220px);
-    padding: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toastContainer .toast {
-    animation-duration: 1ms;
-  }
 }

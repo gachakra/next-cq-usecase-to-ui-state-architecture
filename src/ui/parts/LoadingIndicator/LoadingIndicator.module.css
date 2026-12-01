@@ -6,13 +6,16 @@
   gap: clamp(2px, 2cqh, 12px);
   line-height: 1.6;
   max-inline-size: 100%;
+  padding: var(--loading-indicator-padding, 0);
   text-align: center;
 }
 
 .spinner {
   aspect-ratio: 1;
   display: grid;
-  inline-size: min(70cqw, clamp(0.75rem, 32cqh, 110px));
+  filter: var(--loading-indicator-shadow, none);
+  flex: none;
+  inline-size: min(70cqw, clamp(0.75rem, 32cqh, var(--loading-indicator-max-spinner, 110px)));
   max-inline-size: 100%;
   place-items: center;
 }
@@ -25,7 +28,7 @@
 }
 
 .circles > span {
-  border: 2px solid #ef659d;
+  border: 2px solid var(--loading-indicator-accent, #ef659d);
   border-radius: 50%;
   inset: 0;
   position: absolute;
@@ -40,6 +43,24 @@
 
 @container (max-height: 100px) {
   .circles > span { border-width: 1px; }
+}
+
+@container (max-height: 80px) {
+  .indicator {
+    flex-direction: row;
+    font-size: 0.875rem;
+    gap: 8px;
+    line-height: 1.35;
+    padding-block: min(4px, 4cqh);
+  }
+}
+
+@container (max-height: 48px) {
+  .indicator {
+    font-size: 0.75rem;
+    gap: 6px;
+    padding: 0 4px;
+  }
 }
 
 .label {

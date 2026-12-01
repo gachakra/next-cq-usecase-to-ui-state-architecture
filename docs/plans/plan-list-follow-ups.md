@@ -124,3 +124,14 @@ APIの具体的なField名・URL形式、画像Assetの配置（DB、Server設�
 - 実Backend接続前に§2のTransport / 表示用Projectionの契約を明確にする。
 - 非同期Lifecycleの回帰を繰り返すなら§3の自動テストを追加し、実Browserでの独立検証結果と区別して記録する。
 - 以上は未決の後続課題であり、PR #11のMerge要件へ自動的に追加しない。一つの巨大Refactoringへまとめず、意味のあるVertical Slice / 変更単位で検証する。
+
+## 8. Form Dirty / Save / Leave Confirmation（2026-11-27）
+
+**状況：Planned。** [Application Shell / Branding / UI Feedback](michi-application-shell.md) の実装範囲外。Create / Edit / Save の具体的な実装に合わせて検討し、現行の読み取り画面へ先行実装しない。
+
+- 初期値・取得済み編集元・保存成功後の確定値を編集 baseline として区別し、current Form との差から未保存変更を判定する。値を元に戻した場合、collection / optional 値 / 順序 / 正規化の扱いも含めて実際の Form で検証する。
+- **保存時の dirty 判定**：変更のない Edit の保存可否と要求抑止を検討し、Create の成立条件、入力 validation、取得状態、保存中の操作可否とは区別する。保存ボタンと実行入口で意味を整合させる。具体的な方式は未決。
+- 保存成功後の baseline 更新・意図した遷移、保存失敗時の入力保持、再取得時の編集中入力と確定値の整合を検討する。
+- dirty の未保存 Form から Header navigation、Cancel、ブラウザ Back 等で離脱する場合の確認 Modal と、継続 / 破棄を設計する。clean なら不要な確認を出さない。reload / tab close の native browser 制約も確認する。
+- 保存中は Header を含む全画面の操作を Loading で抑止し、追加確認 Modal を重ねない。送信済み mutation の取り消しとは区別し、保存成功後の意図した遷移が dirty guard で阻害されないようにする。
+- React / Next.js の実際の Form、routing、mutation lifecycle を基に比較し、汎用 Form framework / navigation guard を先に必須化しない。
