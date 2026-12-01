@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { PlanList } from '@/ui/components/TravelPlan/PlanList/PlanList'
 import { requireTravelPlanTestCase } from '../../requireTravelPlanTestCase'
 
-export const metadata: Metadata = { title: '旅行プラン一覧 — Michi' }
+export const metadata: Metadata = { title: '旅行プラン一覧' }
 
 export default async function TravelPlansTestPage({
   searchParams,
@@ -17,7 +17,7 @@ export default async function TravelPlansTestPage({
 
     return (
         <TravelPlanFakeDataSourceProvider key={testCase} testCase={testCase}>
-          <PlanList currentHref={`/travel-plans?test=${testCase}`}/>
+          <PlanList/>
         </TravelPlanFakeDataSourceProvider>
     )
   }

@@ -2,6 +2,8 @@
 
 Homeの「旅のつづき」を別実装で再現するための、**Framework非依存の製品UI参照**です。実際にBrowserで開ける純粋なHTML/CSS、原本と同一のSVG、表示確認用Fixture、[表示・操作契約](behavior.md)を収録します。HTML/CSSのファイル構成・Class名・DOM階層は実装先の内部設計を指定しません。
 
+> **2026-12-01 補足** このパッケージは、収録時点のUIと操作仕様のスナップショットです。共有Application Shell・Loading・Toastの現行仕様と外観は、[実装計画の2026-11-30の追加決定](../../plans/michi-application-shell.md#2026-11-30--application-shell--feedback-の追加決定)と[Michi Application ShellのUI参照](../michi-application-shell/README.md)を参照してください。
+
 ## 表示する
 
 このディレクトリを静的HTTP Serverで配信して `index.html` を開いてください。直接ファイルとして開いても見た目は確認できますが、Linkの遷移先は実アプリのURLを表すだけで、この資料には実装されていません。

@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
 import { HomeJourney } from '@/ui/components/TravelPlan/HomeJourney/HomeJourney'
-import { HomeJourneyShell } from '@/ui/components/TravelPlan/HomeJourney/HomeJourneyShell'
 import { requireTravelPlanTestCase } from '../../requireTravelPlanTestCase'
 
 export default async function HomeTestPage({
@@ -14,11 +13,9 @@ export default async function HomeTestPage({
         '@/contexts/TravelPlanner/kernel/TravelPlan/providers/testing/TravelPlanFakeDataSourceProvider')
 
     return (
-        <HomeJourneyShell>
-          <TravelPlanFakeDataSourceProvider key={testCase} testCase={testCase}>
-            <HomeJourney/>
-          </TravelPlanFakeDataSourceProvider>
-        </HomeJourneyShell>
+        <TravelPlanFakeDataSourceProvider key={testCase} testCase={testCase}>
+          <HomeJourney/>
+        </TravelPlanFakeDataSourceProvider>
     )
   }
 

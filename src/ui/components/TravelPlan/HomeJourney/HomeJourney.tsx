@@ -2,14 +2,15 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { type Id, ToastContainer, toast } from 'react-toastify'
-import shellStyles from '@/components/michi-shell.module.css'
+import { michiHeaderId } from '@/components/michiHeaderId'
 import { useQueryExecution } from '@/query/useQueryExecution'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
+import { LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
+import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
+import { notifyError } from '@/ui/support/feedback/notifyError'
 import styles from './HomeJourney.module.css'
 import { PlanCard } from '../PlanCard/PlanCard'
 import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
-import { TravelPlanLoadingContent, TravelPlanLoadingRegion } from '../TravelPlanLoadingRegion/TravelPlanLoadingRegion'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
@@ -30,10 +31,9 @@ export function HomeJourney() {
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
   const restoreFocus = useRef(false)
-  const noticeIdRef = useRef<Id | null>(null)
+  const noticeIdRef = useRef<ReturnType<typeof notifyError> | undefined>(undefined)
   const notifiedFailure = useRef<symbol | undefined>(undefined)
   const headingId = useId()
-  const notificationId = useId()
 
   useLayoutEffect(function restoreFocusAfterRetry() {
     if (isPending || !restoreFocus.current) {
@@ -44,7 +44,7 @@ export function HomeJourney() {
     // 読込中にナビゲーションなどへ移したフォーカスは維持する。
     if (document.activeElement === document.body) {
       const focusTarget = isSuccess ? headingRef.current : retryRef.current
-      focusTarget?.focus()
+      focusAndReveal(focusTarget)
     }
   }, [isPending, isSuccess])
 
@@ -54,13 +54,20 @@ export function HomeJourney() {
     }
 
     notifiedFailure.current = failureId
-    const noticeId = noticeIdRef.current
-    if (noticeId !== null && toast.isActive(noticeId, notificationId)) {
-      return
-    }
+    noticeIdRef.current = notifyError(errorNotice, {
+      activeNoticeId: noticeIdRef.current,
+      restoreFocus: () => {
+        // 遷移後の通知からは現在の画面にフォーカスを移さない。
+        const heading = headingRef.current
+        if (!heading?.isConnected || heading.getClientRects().length === 0) {
+          return false
+        }
 
-    noticeIdRef.current = toast.error(errorNotice, { containerId: notificationId })
-  }, [failureId, notificationId])
+        const action = retryRef.current ?? allPlansRef.current
+        return focusAndReveal(action?.closest('[inert]') ? heading : action)
+      },
+    })
+  }, [failureId])
 
   function retry() {
     const hadFocus = document.activeElement === retryRef.current
@@ -83,95 +90,60 @@ export function HomeJourney() {
     status = '旅行中またはこれから出発する旅行プランはありません。'
   }
 
+  const resultAnnouncement = plans.length > 0 ? `旅行プランを${plans.length}件表示しました。` : status
+
   return (
-      <TravelPlanLoadingRegion coverage="viewport" isPending={isPending}>
-        <div className={shellStyles.notifications}>
-          <ToastContainer
-              containerId={notificationId}
-              aria-label="エラー通知"
-              className={styles.noticeContainer}
-              toastClassName={styles.notice}
-              role="alert"
-              position="top-right"
-              autoClose={false}
-              closeOnClick={false}
-              draggable={false}
-              hideProgressBar
-              closeButton={({ closeToast }) => (
-                  <button
-                      className={styles.noticeClose}
-                      type="button"
-                      aria-label="通知を閉じる"
-                      onClick={() => {
-                        closeToast(true)
-                        // 通知を作った時点の状態ではなく、現在の操作先を確認する。
-                        const action = retryRef.current ?? allPlansRef.current
-                        const focusTarget = action?.closest('[inert]') ? headingRef.current : action
-                        focusTarget?.focus()
-                      }}
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 14 16" width={14} height={16}>
-                      <path
-                          d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z"
-                      />
-                    </svg>
-                  </button>
+      <main className={styles.page}>
+        <h1 className={styles.screenTitle}>ホーム</h1>
+        <div className={styles.workspace}>
+          <section className={styles.journey} aria-labelledby={headingId}>
+            <h2 className={styles.heading} id={headingId} ref={headingRef} tabIndex={-1}>
+              旅のつづき
+            </h2>
+            <div className={styles.screenTitle} role="status">{resultAnnouncement}</div>
+            <LoadingRegion
+                anchorId={michiHeaderId}
+                isPending={isPending}
+                label="旅行プランを読み込んでいます…"
+            >
+              {status && <p className={styles.status} aria-hidden="true">{status}</p>}
+
+              {showRetry && (
+                  <div className={styles.error}>
+                    {isError && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
+                    <button
+                        className={styles.action}
+                        ref={retryRef}
+                        type="button"
+                        aria-disabled={isPending}
+                        onClick={retry}
+                    >
+                      再試行
+                    </button>
+                  </div>
               )}
-          />
+
+              {noPlans && (
+                  <Link className={styles.action} href="/travel-plans/new" prefetch={false}>
+                    <span className={styles.createIcon} aria-hidden="true">+</span>
+                    最初のプランを作成
+                  </Link>
+              )}
+
+              {plans.length > 0 && (
+                  <ul className={styles.cards} role="list" aria-label="旅行プランのプレビュー">
+                    {plans.map((plan, index) => (
+                        <PlanCard key={plan.id} plan={plan} eager={index === 0} heading="h3"/>
+                    ))}
+                  </ul>
+              )}
+            </LoadingRegion>
+
+            <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
+              すべてのプランを見る
+            </Link>
+          </section>
         </div>
-
-        <main className={styles.page}>
-          <h1 className={styles.screenTitle}>ホーム</h1>
-          <div className={styles.workspace}>
-            <section className={styles.journey} aria-labelledby={headingId}>
-              <h2 className={styles.heading} id={headingId} ref={headingRef} tabIndex={-1}>
-                旅のつづき
-              </h2>
-              <div role="status">
-                {status && <p className={styles.status}>{status}</p>}
-                {plans.length > 0 && (
-                    <span className={styles.screenTitle}>旅行プランを{plans.length}件表示しました。</span>
-                )}
-              </div>
-
-              <TravelPlanLoadingContent isPending={isPending}>
-                {showRetry && (
-                    <div className={styles.error}>
-                      {isError && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
-                      <button
-                          className={styles.action}
-                          ref={retryRef}
-                          type="button"
-                          aria-disabled={isPending}
-                          onClick={retry}
-                      >
-                        再試行
-                      </button>
-                    </div>
-                )}
-
-                {noPlans && (
-                    <Link className={styles.action} href="/travel-plans/new" prefetch={false}>
-                      <span className={styles.createIcon} aria-hidden="true">+</span>
-                      最初のプランを作成
-                    </Link>
-                )}
-
-                {plans.length > 0 && (
-                    <ul className={styles.cards} role="list" aria-label="旅行プランのプレビュー">
-                      {plans.map((plan, index) => (
-                          <PlanCard key={plan.id} plan={plan} eager={index === 0} heading="h3"/>
-                      ))}
-                    </ul>
-                )}
-
-                <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
-                  すべてのプランを見る
-                </Link>
-              </TravelPlanLoadingContent>
-            </section>
-          </div>
-        </main>
-      </TravelPlanLoadingRegion>
+      </main>
   )
 }
