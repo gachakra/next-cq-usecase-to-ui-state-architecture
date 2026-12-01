@@ -7,7 +7,7 @@ const brandName = 'Michi #next'
 
 export const metadata: Metadata = {
   title: {
-    default: brandName,
+    default: `${brandName} — Travel plan prototype`,
     template: `%s — ${brandName}`,
   },
   description: `${brandName} — Architecture prototype`,

@@ -6,6 +6,7 @@ import { michiHeaderId } from '@/ui/layouts/MichiShell/michiHeaderId'
 import { useQueryExecution } from '@/framework/query/useQueryExecution'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
+import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import { PlanCard } from '../PlanCard/PlanCard'
 import styles from './PlanList.module.css'
@@ -36,7 +37,7 @@ export function PlanList() {
 
     restoreFocusOnSuccess.current = false
     if (isSuccess && document.activeElement === document.body) {
-      refreshRef.current?.focus({ preventScroll: true })
+      focusAndReveal(refreshRef.current)
     }
   }, [loading, isSuccess])
 
@@ -56,9 +57,7 @@ export function PlanList() {
         }
 
         const action = refreshRef.current
-        const focusTarget = action?.closest('[inert]') ? heading : action
-        focusTarget?.focus({ preventScroll: true })
-        return document.activeElement === focusTarget
+        return focusAndReveal(action?.closest('[inert]') ? heading : action)
       },
     })
   }, [failureId])

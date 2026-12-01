@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Michi #next — Travel plan prototype</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-brand="next" data-example="partial" data-toast="none">
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="site-header__inner">
+        <div class="brand-group">
+          <a class="brand" href="/" aria-label="Michi #next ホーム">
+            <span class="brand-mark" aria-hidden="true">路</span>
+            <span class="brand-text">
+              <span class="brand-wordmark">
+                <strong>Michi</strong>
+                <span class="brand-tag">#next</span>
+              </span>
+              <small lang="en">TRAVEL NOTES</small>
+            </span>
+          </a>
+          <span class="prototype-label" lang="en">Architecture prototype</span>
+        </div>
+        <nav class="site-nav" aria-label="メインナビゲーション">
+          <a href="/" aria-current="page">ホーム</a>
+          <a href="/travel-plans">旅行プラン一覧</a>
+          <a href="/places">場所の一覧</a>
+        </nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow" lang="en">UI REFERENCE · 2026-11-30</p>
+      <h1>旅の輪郭を、ゆっくり描く。</h1>
+      <p>Application Shell と Feedback の静的な設計例です。</p>
+      <p class="reference-link"><a href="index.html">もう一方のブランド表示例</a></p>
+      <div class="workspace">
+        <section aria-labelledby="start-title">
+          <h2 id="start-title">新しい旅をはじめる</h2>
+          <p>一覧取得中も、このような独立した領域は操作可能にする。</p>
+        </section>
+        <section class="journey" aria-labelledby="journey-title">
+          <h2 id="journey-title">旅のつづき</h2>
+          <div class="preview-region">
+            <ul class="preview-list">
+              <li><strong>島とアートをめぐる秋休み</strong><span>瀬戸内の旅</span></li>
+              <li><strong>秋の京都を歩く</strong><span>京都の旅</span></li>
+            </ul>
+            <div class="local-overlay" role="status">
+              <div class="loading-status">
+                <svg class="spinner" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="50" cy="50" r="23"/><circle cx="50" cy="31" r="23"/><circle cx="66.45" cy="40.5" r="23"/><circle cx="66.45" cy="59.5" r="23"/><circle cx="50" cy="69" r="23"/><circle cx="33.55" cy="59.5" r="23"/><circle cx="33.55" cy="40.5" r="23"/></g></svg>
+                <span class="loading-label">旅行プランを読み込んでいます…</span>
+              </div>
+            </div>
+          </div>
+          <a class="all-plans" href="/travel-plans">すべてのプランを見る →</a>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer" lang="en">
+      <span>Next.js · React · TypeScript</span>
+      <span>Travel domain is provisional</span>
+    </footer>
+  </div>
+  <div class="query-overlay" role="status">
+    <div class="loading-status">
+      <svg class="spinner" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="50" cy="50" r="23"/><circle cx="50" cy="31" r="23"/><circle cx="66.45" cy="40.5" r="23"/><circle cx="66.45" cy="59.5" r="23"/><circle cx="50" cy="69" r="23"/><circle cx="33.55" cy="59.5" r="23"/><circle cx="33.55" cy="40.5" r="23"/></g></svg>
+      <span class="loading-label">旅行プランを読み込んでいます…</span>
+    </div>
+  </div>
+  <div class="toast-stack" aria-label="通知">
+    <div class="toast" role="alert">
+      <span class="toast-icon" aria-hidden="true">!</span>
+      <span class="toast-message">現在、一覧を読み込めません。少し時間をおいてお試しください。</span>
+      <button class="toast-close" type="button" aria-label="通知を閉じる">×</button>
+    </div>
+  </div>
+</body>
+</html>

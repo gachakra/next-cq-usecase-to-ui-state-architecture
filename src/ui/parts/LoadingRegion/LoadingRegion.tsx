@@ -10,12 +10,13 @@ type LoadingContentProps = {
 }
 
 type LoadingRegionProps = LoadingContentProps & { label: string } & (
-    | { coverage?: 'local'; anchorId?: never }
+    | { coverage?: 'local'; anchorId?: string }
     | { coverage: 'viewport'; anchorId: string }
 )
 
 /**
  * viewport では基準要素の下端から表示領域の下端まで覆う。
+ * local では基準要素の下に見える範囲でインジケーターの位置を調整する。
  * 操作制限の対象は画面側で LoadingContent などを使って指定する。
  */
 export function LoadingRegion({
@@ -43,17 +44,17 @@ export function LoadingRegion({
       const regionRect = region.getBoundingClientRect()
       const viewportTop = viewport?.offsetTop ?? 0
       const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight)
+      const visibleTop = Math.max(viewportTop, anchor?.getBoundingClientRect().bottom ?? viewportTop)
 
       if (coverage === 'viewport') {
-        const anchorBottom = anchor?.getBoundingClientRect().bottom ?? regionRect.top
-        const top = Math.max(viewportTop, anchorBottom)
+        const top = anchor ? visibleTop : Math.max(viewportTop, regionRect.top)
         overlay.style.setProperty('--overlay-top', `${top}px`)
         overlay.style.setProperty('--overlay-height', `${Math.max(0, viewportBottom - top)}px`)
         overlay.dataset.measured = 'true'
       }
       else {
         // ベールは対象全体に残し、表示はスクロール中も見えている範囲に置く。
-        const top = Math.max(viewportTop, regionRect.top)
+        const top = Math.max(visibleTop, regionRect.top)
         const height = Math.max(0, Math.min(viewportBottom, regionRect.bottom) - top)
         overlay.style.setProperty('--indicator-top', `${top - regionRect.top}px`)
         overlay.style.setProperty('--indicator-height', `${height}px`)

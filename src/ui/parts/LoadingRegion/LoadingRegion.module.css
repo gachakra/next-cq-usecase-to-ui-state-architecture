@@ -6,6 +6,15 @@
   flex: 1 0 auto;
 }
 
+/* 表示中の領域に追従し、解除時にスクロール位置や幅を再設定しない。 */
+:global(html):has(.viewport) {
+  scrollbar-gutter: stable;
+}
+
+:global(html):has(.viewport[data-pending='true']) {
+  overflow: hidden;
+}
+
 .local[data-pending='true'] {
   min-block-size: 12rem;
 }
@@ -20,7 +29,15 @@
 }
 
 .local .overlay {
+  --loading-indicator-accent: #681938;
+  --loading-indicator-shadow: drop-shadow(0 0 1px rgb(251 249 243 / 85%));
+  --loading-indicator-max-spinner: 70px;
+  --loading-indicator-padding: 8px 12px;
+  background: rgb(28 29 28 / 36%);
   border-radius: 12px;
+  color: #21312b;
+  /* カードの画像・文字が背後に残る場合も、背景 Box を追加せず輪郭を補う。 */
+  text-shadow: 0 0 2px rgb(251 249 243 / 85%);
 }
 
 .viewport .overlay[data-measured] {
@@ -37,6 +54,7 @@
   inset-block-start: var(--indicator-top, 0px);
   inset-inline: 0;
   justify-items: center;
+  padding-inline: 8px;
   position: absolute;
 }
 

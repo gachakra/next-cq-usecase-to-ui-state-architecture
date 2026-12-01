@@ -1,17 +1,18 @@
-/* 通知領域をヘッダーの直後に置き、本文のローディング中も操作できるようにする。 */
+/* 実測したヘッダーの下に固定し、短い画面では通知を閉じるための高さを優先する。 */
 .container:global(.Toastify__toast-container) {
+  --toast-available-height: calc(100dvh - var(--michi-header-height, 0px));
+  --toast-block-gap: clamp(0px, (var(--toast-available-height) - 64px) / 2, 1rem);
   --toastify-toast-bd-radius: 4px;
   --toastify-toast-padding: 8px;
-  --toastify-toast-width: 312px;
   gap: 8px;
-  inset: auto;
-  margin: 0 max(24px, (100% - 1240px) / 2) 0 auto;
-  max-block-size: min(140px, 40dvh);
+  inset: calc(var(--michi-header-height, 0px) + var(--toast-block-gap)) 1rem auto auto;
+  max-block-size: max(0px, calc(var(--toast-available-height) - 2 * var(--toast-block-gap)));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
-  position: relative;
+  position: fixed;
   transform: none;
+  width: 320px;
   z-index: 2;
 }
 
@@ -23,6 +24,7 @@
   overflow-wrap: anywhere;
   padding-inline-start: 14px;
   touch-action: pan-y;
+  width: 100%;
 }
 
 .close {
@@ -49,19 +51,18 @@
   outline-offset: -2px;
 }
 
-@media (max-width: 560px) {
-  .container:global(.Toastify__toast-container) { margin-inline-end: 14px; }
-}
-
 @media (max-width: 480px) {
   .container:global(.Toastify__toast-container) {
-    margin: 0;
-    max-block-size: min(220px, 40dvh);
+    --toastify-toast-bd-radius: 0;
+    inset-inline: 0;
     padding: 0;
     width: 100%;
   }
+}
 
-  .container .toast { width: 100%; }
+@media (max-height: 180px) {
+  .container:global(.Toastify__toast-container) { padding-block: 0; }
+  .container .toast { padding-block: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
