@@ -6,7 +6,11 @@
 
 最上位の `src/query/` は特定の業務概念・画面ではなく、Application Operation の非同期実行を React の State に接続する再利用可能な Mechanism である。分類の粒度を `contexts/`、`ui/`、`server/` 等と揃えるため、既存の Query 関連ファイルを `src/framework/query/` にまとめる。
 
-#17 は共有 Header / Footer / Toast を Root Layout で構成した。後続の本変更では、まだ `src/components/` に残っていたアプリ固有の Header と Shell の CSS を `src/ui/layouts/MichiShell/` へ移す。実際の共有 Shell composition を `MichiShell` が所有し、Next の `app/layout.tsx` は Convention File として html / body / metadata、Shell の利用を担う。Root Layout および Shell を Client Component 化しない。
+#17 は共有 Header / Footer / Toast を Root Layout で構成した。後続の本変更では、まだ `src/components/` に残っていたアプリ固有の Header と Shell の CSS を `src/ui/layouts/Shell/` へ移す。実際の共有 Shell composition を `Shell` が所有し、Next の `app/layout.tsx` は Convention File として html / body / metadata、Shell の利用を担う。Root Layout および Shell を Client Component 化しない。
+
+## 命名の決定
+
+当初の移動先は `ui/layouts/MichiShell/` だったが、Owner との協議により製品名や `App` を名前に重ねず、所属する Layout の Directory で文脈を表現する。共有画面構成は `Shell`、その内部の Header は `Header`、anchor ID の定数は `headerId` とし、Filename と Export を一致させる。これは Layout の責務に基づく局所的な命名判断であり、Domain / UseCase や製品の Visual Identity に一律適用しない。DOM ID (`michi-header`) と既存 CSS custom property の契約、表示上の Michi ブランドは変更しない。
 
 ## After
 
@@ -23,13 +27,13 @@ src/
       useQueryExecution.ts
   ui/
     layouts/
-      MichiShell/
-        MichiShell.tsx
-        MichiHeader.tsx
+      Shell/
+        Shell.tsx
+        Header.tsx
         Navigation.tsx
         NavigationLinks.tsx
-        michiHeaderId.ts
-        michi-shell.module.css
+        headerId.ts
+        Shell.module.css
     components/
       TravelPlan/...
     parts/
@@ -42,7 +46,7 @@ src/
 ```
 
 - `ui/layouts/` は具体的な共有画面構成、`ui/components/` は機能・表示単位、`ui/parts/` は業務非依存の描画部品、`ui/support/` は既存の表示支援機構を所有する。すべての UI に同じ分類を機械的に強制するものではない。
-- `MichiShell` は #17 の Header、ToastContainer、children、Footer の構成を維持する。追加の DOM wrapper、Toast Store、Page Provider、Query State は導入しない。
+- `Shell` は #17 の Header、ToastContainer、children、Footer の構成を維持する。追加の DOM wrapper、Toast Store、Page Provider、Query State は導入しない。
 - Home / Plan List は Header の anchor ID のみを参照し、Header 本体や Shell composition を import しない。Loading Part はアプリ固有の Header を直接知らない。
 - `QueryExecution`、`QueryInvocationOptions`、`useQueryExecution` の内容・公開 API・State/Abort/Failure/Strict Mode の意味は変更しない。Context 内 UseCase の Query 型への既存依存を保ち、Framework から Context / UI への依存を追加しない。
 - #17 の公開 URL / dev-only test routing、通常 API / Fixture、Toast の寿命・Focus、Loading の挙動を維持する。Header の Navigation と Active State の追加決定は次節に従う。将来の Command / Cache / Form / Backend を追加しない。
@@ -51,7 +55,7 @@ src/
 
 当初は Header から環境依存処理を除去し、hydration 後に Active State を確定する案を実装した。しかし通常画面の SSR 時の Active まで失われるため、Owner と協議し、環境別の Component を Composition Root で生成して Props で注入する案に変更した。
 
-- `src/app/_composition/createNavigation.tsx` は Server-only Factory。開発環境では `app/(test-pages)/TestNavigation.tsx` を動的 import して ReactNode を生成し、それ以外では通常の `Navigation` を生成する。環境判定は Factory に閉じる。Root Layout は生成済み ReactNode を `MichiShell` 経由で Header の `navigation` Props へ渡す。関数・Component Type 自体を Client Props として渡さない。
+- `src/app/_composition/createNavigation.tsx` は Server-only Factory。開発環境では `app/(test-pages)/TestNavigation.tsx` を動的 import して ReactNode を生成し、それ以外では通常の `Navigation` を生成する。環境判定は Factory に閉じる。Root Layout は生成済み ReactNode を `Shell` 経由で Header の `navigation` Props へ渡す。関数・Component Type 自体を Client Props として渡さない。
 - 通常 `Navigation` は `usePathname()` をそのまま使用する。開発専用 `TestNavigation` は Test Route 所有の `toPublicTravelPlanPathname()` で内部 Rewrite 先を公開 Pathname に揃える。共通の `NavigationLinks` が渡された公開 Pathname から Active と Link を宣言的に描画する。
 - Header と Shell は Navigation の生成・環境・Rewrite・Test Case を知らない。通常 Navigation も Test Harness に依存しない。従来の hydration 後まで Active を遅延させる Hook は撤回し、通常時と既知の Test Rewrite で SSR から Active を表示する構成を選ぶ。
 - Link は常に通常の公開 URL（`/`、`/travel-plans`、`/places`）。前回決めた `?test=` を通常 Navigation へ持ち越さない方針は維持する。Proxy の Rewrite、内部 Test Page、Fake Data Source、Production Guard、再試行は変更しない。

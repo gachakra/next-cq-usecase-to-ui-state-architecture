@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { NavigationLinks } from '@/ui/layouts/MichiShell/NavigationLinks'
+import { NavigationLinks } from '@/ui/layouts/Shell/NavigationLinks'
 import { toPublicTravelPlanPathname } from './travelPlanTestRoutes'
 
 /**

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import styles from './michi-shell.module.css'
+import styles from './Shell.module.css'
 
 /**
  * 公開 pathname に対応する現在地を描画する。

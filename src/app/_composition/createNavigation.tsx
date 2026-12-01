@@ -1,7 +1,7 @@
 import 'server-only'
 
 import type { ReactNode } from 'react'
-import { Navigation } from '@/ui/layouts/MichiShell/Navigation'
+import { Navigation } from '@/ui/layouts/Shell/Navigation'
 
 /**
  * Application の Composition Root で Navigation の実装を選択する。

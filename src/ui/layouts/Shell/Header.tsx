@@ -2,10 +2,10 @@
 
 import Link from 'next/link'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
-import { michiHeaderId } from './michiHeaderId'
-import styles from './michi-shell.module.css'
+import { headerId } from './headerId'
+import styles from './Shell.module.css'
 
-export function MichiHeader({ navigation }: { navigation: ReactNode }) {
+export function Header({ navigation }: { navigation: ReactNode }) {
   const headerRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(function insetScrollTargetsBelowHeader() {
@@ -30,7 +30,7 @@ export function MichiHeader({ navigation }: { navigation: ReactNode }) {
   }, [])
 
   return (
-      <header className={styles.header} id={michiHeaderId} ref={headerRef}>
+      <header className={styles.header} id={headerId} ref={headerRef}>
         <div className={styles.headerContent}>
           <div className={styles.identity}>
             <Link

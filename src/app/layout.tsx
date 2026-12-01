@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { MichiShell } from '@/ui/layouts/MichiShell/MichiShell'
+import { Shell } from '@/ui/layouts/Shell/Shell'
 import { createNavigation } from './_composition/createNavigation'
 import './globals.css'
 
@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
       <html lang="ja">
         <body>
-          <MichiShell navigation={navigation}>{children}</MichiShell>
+          <Shell navigation={navigation}>{children}</Shell>
         </body>
       </html>
   )
