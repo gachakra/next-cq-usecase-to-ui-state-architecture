@@ -106,6 +106,19 @@ test('App Router の共有 Layout は Michi Shell と共有 feedback を利用�
   assert.equal([...files].some((file) => file.startsWith('components/')), false)
 })
 
+test('共有 Header のナビゲーションは開発用 Test Harness に依存しない', () => {
+  const shell = 'ui/layouts/MichiShell/'
+  const header = `${shell}MichiHeader.tsx`
+  const { files, packages } = importGraph([header])
+
+  assert.ok([...files].every((file) => file.startsWith(shell)))
+  assert.deepEqual([...packages].sort(), ['next/link', 'next/navigation', 'react'])
+
+  const source = readFileSync(resolve(sourceRoot, header), 'utf8')
+  assert.doesNotMatch(source, /process\.env|useSearchParams|__test|[?&]test=/)
+  assert.match(source, /href="\/travel-plans"/)
+})
+
 test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {
   const { files, packages } = importGraph([loadingRegion])
 

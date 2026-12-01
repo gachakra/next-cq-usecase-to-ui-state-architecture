@@ -1,15 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
-import { useLayoutEffect, useRef } from 'react'
-import { travelPlanTestPaths } from '@/app/(test-pages)/travelPlanTestRoutes'
-import { isTravelPlanTestCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/repositories/testing/TravelPlanTestCase'
+import { usePathname } from 'next/navigation'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { michiHeaderId } from './michiHeaderId'
 import styles from './michi-shell.module.css'
 
 export function MichiHeader() {
-  const pathname = publicPathname(usePathname())
+  const pathname = usePublicPathname()
   const headerRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(function insetScrollTargetsBelowHeader() {
@@ -56,9 +54,9 @@ export function MichiHeader() {
             <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}>
               ホーム
             </Link>
-            {process.env.NODE_ENV === 'development'
-                ? <DevelopmentTravelPlansLink isCurrent={pathname === '/travel-plans'}/>
-                : <TravelPlansLink isCurrent={pathname === '/travel-plans'}/>}
+            <Link href="/travel-plans" aria-current={pathname === '/travel-plans' ? 'page' : undefined}>
+              旅行プラン一覧
+            </Link>
             <Link
                 href="/places"
                 aria-current={pathname === '/places' ? 'page' : undefined}
@@ -72,28 +70,27 @@ export function MichiHeader() {
   )
 }
 
-function publicPathname(pathname: string) {
-  if (process.env.NODE_ENV === 'development') {
-    // Rewrite 先での SSR と公開 URL での hydration で、同じリンクを現在地にする。
-    if (pathname === travelPlanTestPaths['/']) {
-      return '/'
-    }
-    if (pathname === travelPlanTestPaths['/travel-plans']) {
-      return '/travel-plans'
-    }
-  }
+/**
+ * ナビゲーションの現在地は hydration 後の公開 URL から導出する。
+ * Rewrite 先の pathname とブラウザの pathname が異なる場合でも、
+ * SSR と初回 hydration では現在地を未確定とし、同じ HTML を生成する。
+ * 個別の Rewrite 先や開発用 URL の構造を Header に持ち込まない。
+ */
+function usePublicPathname(): string | undefined {
+  const pathname = usePathname()
+  const isHydrated = useSyncExternalStore(
+      subscribeToHydration,
+      () => true,
+      () => false,
+  )
 
-  return pathname
+  return isHydrated ? pathname : undefined
 }
 
-function DevelopmentTravelPlansLink({ isCurrent }: { isCurrent: boolean }) {
-  const testParams = useSearchParams().getAll('test')
-  const testCase = isCurrent && testParams.length === 1 ? testParams[0] : undefined
-  const href = isTravelPlanTestCase(testCase) ? `/travel-plans?test=${testCase}` : undefined
-
-  return <TravelPlansLink href={href} isCurrent={isCurrent}/>
-}
-
-function TravelPlansLink({ href = '/travel-plans', isCurrent }: { href?: string; isCurrent: boolean }) {
-  return <Link href={href} aria-current={isCurrent ? 'page' : undefined}>旅行プラン一覧</Link>
+/**
+ * 外部イベントの購読は不要。SSR / hydration 用 snapshot から
+ * Client 用 snapshot への切替だけを利用する。
+ */
+function subscribeToHydration() {
+  return () => undefined
 }
