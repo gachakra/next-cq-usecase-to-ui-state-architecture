@@ -20,3 +20,9 @@ Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architect
 共通する設計思想を持ちながらも、それぞれの Framework の特性に応じて、両 Architecture がどのような独自の発展を遂げていくのかも、このリポジトリにおける探求の一つです。
 
 現時点でより発展した Architecture の実装や設計思想の詳細に関心のある方は、Nuxt 版をご覧ください。
+
+### License（ライセンス）
+
+本リポジトリは Architecture Reference Implementation であり、Open Source License は適用していません。
+
+詳細は [LICENSE.md](LICENSE.md) を参照してください。
