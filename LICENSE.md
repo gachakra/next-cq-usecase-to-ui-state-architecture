@@ -50,6 +50,7 @@ GitHub の利用規約に基づく Fork、および学習・研究・評価・�
 
 - [Epic Spinners — MIT License](docs/ui-reference/plan-list/licenses/epic-spinners-MIT.txt) — Loading Indicator および UI Reference
 - [vue3-toastify — MIT License](docs/ui-reference/plan-list/licenses/vue3-toastify-MIT.txt) — UI Reference（[Home Journey 側の表示](docs/ui-reference/home-journey/licenses/vue3-toastify-MIT.txt)）
+- [react-toastify — MIT License](licenses/react-toastify-MIT.txt) — `src/ui/support/feedback/NotificationClose.tsx` の Close Icon および UI Reference 内の Close / Error Icon（vue3-toastify と共通する SVG Path Data）
 - [Lucide — ISC License](licenses/lucide-refresh-cw-ISC.txt) — `public/plan-list/refresh-cw.svg` および UI Reference 内の同アイコン
 
 また、適法な引用を含め、著作権法その他の法令に基づき許可される利用を制限するものではありません。
