@@ -21,7 +21,7 @@ def workflow_step(role, name):
 
 class CommitAttributionTest(unittest.TestCase):
     def exercise(self, role, *, custom="", enabled=False, name="", email="", merge=False,
-                 invalid=False, duplicate=False):
+                 invalid=False, duplicate=False, divider=False, override=False):
         with tempfile.TemporaryDirectory(prefix="cdx-attribution-") as directory:
             root = Path(directory)
             repo = root / "task"
@@ -63,7 +63,10 @@ class CommitAttributionTest(unittest.TestCase):
             (repo / "change.txt").write_text("fixture\n")
             git("add", "change.txt")
             message = "test: publish fixture\n\nMultiline body"
-            expected_trailer = f"Co-authored-by: {NAME} <{EMAIL}>"
+            if divider:
+                message += "\n\n---\n\nBody after divider"
+            original_body = message
+            expected_trailer = f"Co-authored-by: {name} <{email}>"
             if duplicate:
                 message += "\n\n" + expected_trailer
             (root / "event.json").write_text(json.dumps({"inputs": {"commit_message": message}}))
@@ -71,16 +74,21 @@ class CommitAttributionTest(unittest.TestCase):
                        MERGE_MAIN_SHA=main if merge else "",
                        EXPECTED_TREE_SHA=git("write-tree") if merge else "")
 
+            if override:
+                env["GIT_AUTHOR_NAME"] = "Unexpected identity"
             configured = step(f"Configure {role.capitalize()} Bot Git identity")
             if configured.returncode:
                 self.assertTrue(invalid, configured.stderr)
                 self.assertEqual(git("rev-parse", "HEAD"), source)
+                self.assertEqual(git("ls-remote", "origin", "refs/heads/feature/task").split()[0], source)
                 return
             result = step("Commit and push")
             if invalid:
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(git("rev-parse", "HEAD"), source)
-                self.assertNotIn(email, result.stderr) if email else None
+                if email:
+                    self.assertNotIn(email, result.stderr)
+                self.assertEqual(git("ls-remote", "origin", "refs/heads/feature/task").split()[0], source)
                 return
             self.assertEqual(result.returncode, 0, result.stderr)
             bot_name = custom or f"fixture-{role}[bot]"
@@ -90,10 +98,11 @@ class CommitAttributionTest(unittest.TestCase):
             parents = git("show", "-s", "--format=%P").split()
             self.assertEqual(parents, [source, main] if merge else [source])
             body = git("show", "-s", "--format=%B")
-            self.assertIn("Multiline body", body)
-            self.assertEqual(body.count("Co-authored-by:"), int(enabled and bool(name and email)))
+            expected_body = original_body
             if enabled and name and email:
-                self.assertIn(expected_trailer, body)
+                expected_body += "\n\n" + expected_trailer
+            self.assertEqual(body, expected_body)
+            self.assertEqual(body.count("Co-authored-by:"), int(enabled and bool(name and email)))
             self.assertEqual(git("ls-remote", "origin", "refs/heads/feature/task").split()[0],
                              git("rev-parse", "HEAD"))
 
@@ -108,12 +117,45 @@ class CommitAttributionTest(unittest.TestCase):
             self.exercise(role, custom="Fixture Bot", enabled=True, name=NAME,
                           email=EMAIL, duplicate=True)
 
+    def test_divider_and_existing_trailer_preserve_entire_body(self):
+        for role in ROLES:
+            for merge in (False, True):
+                for duplicate in (False, True):
+                    with self.subTest(role=role, merge=merge, duplicate=duplicate):
+                        self.exercise(role, enabled=True, name=NAME, email=EMAIL,
+                                      merge=merge, divider=True, duplicate=duplicate)
+
+    def test_github_noreply_and_git_name_normalization(self):
+        # Git versions differ in how they normalize punctuation at the edge of an ident.
+        # Either preserve the requested name exactly or reject before commit.
+        custom = "Fixture Bot Jr."
+        resolved = subprocess.check_output(
+            ["git", "-c", f"user.name={custom}", "-c", "user.email=fixture@example.invalid",
+             "var", "GIT_AUTHOR_IDENT"],
+            env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+            text=True,
+        ).rsplit(" ", 2)[0]
+        invalid = resolved != f"{custom} <fixture@example.invalid>"
+        for role in ROLES:
+            for merge in (False, True):
+                self.exercise(role, custom=custom, merge=merge, invalid=invalid)
+            self.exercise(role, enabled=True, name=NAME,
+                          email="12345+fixture@users.noreply.github.com")
+            self.exercise(role, enabled=True, name=NAME,
+                          email="12345+fixture[bot]@users.noreply.github.com")
+            self.exercise(role, override=True, invalid=True)
+
     def test_invalid_identity_fails_without_commit(self):
         for role in ROLES:
             self.exercise(role, custom="Bad\nName", invalid=True)
             self.exercise(role, enabled=True, name=NAME, invalid=True)
             self.exercise(role, enabled=True, name=NAME, email="bad\n@example.invalid", invalid=True)
             self.exercise(role, enabled=True, name="Bad <Name>", email=EMAIL, invalid=True)
+            for email in ("fixture@.", "fixture@-example.invalid", "fixture@example-.invalid",
+                          "fixture@example..invalid", "fixture..role@example.invalid",
+                          "fixture@example", "fixture@@example.invalid"):
+                with self.subTest(role=role, email=email):
+                    self.exercise(role, enabled=True, name=NAME, email=email, invalid=True)
 
 
 if __name__ == "__main__":

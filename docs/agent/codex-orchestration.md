@@ -195,6 +195,10 @@ Repository 管理者が設定する公開専用 Attribution metadata（Credentia
 
 Co-author Name は共通の `CDX_CO_AUTHOR_NAME` を用いる。両方未設定なら Trailer は追加しない。共同作業を指定した場合に片方だけ設定されている、または設定値が不正なら Commit を作成せず失敗として報告する。公開用に検証済みの Email のみを設定し、実際の設定値や認証・連絡用 Email は Repository にハードコードしない。設定されていても共同作業の指定がなければ自動追加しない。既存の Publication Guard、Role 権限、保護 Path、SHA / Tree 検証、承認境界を維持する。
 
+Co-author Email は ASCII の dot-atom local part（`+`、`&`、`!` 等を含む）と、ドットで区切った DNS 形式の domain labels を受け付ける。GitHub の通常の noreply と、数値 ID 付き GitHub App `[bot]` noreply も形式上受け付ける。Quoted local part、IP literal、単一 label、空 label、先頭・末尾がハイフンの label は対象外。形式検証は Email の所有・Verify 状態を証明しない。Git が Author / Committer identity を正規化して設定値を保持できない場合も Commit 前に失敗する。Commit Message の `---` は本文として扱い、Trailer は末尾に付加する。
+
+Repository Variables は管理者が公開を承認した metadata に限定する。Actions は形式検証前に step の環境変数を表示する場合があるため、未承認の個人情報・Credential・Secret は設定しない。Workflow の形式検証は Secret Scan の代替ではない。
+
 ## Records, handoff and continuity
 
 以下の 3 種類の記録を区別する。

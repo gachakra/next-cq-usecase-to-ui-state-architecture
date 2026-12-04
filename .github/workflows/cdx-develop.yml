@@ -260,7 +260,7 @@ jobs:
           [[ "$found_base" == true ]]
           [[ "$found_source_sha" == true ]]
           [[ "$found_commit" == true ]]
-          [[ "$found_co_author" == "$EXPECTED_CREATE_PR" ]]
+          [[ "$found_co_author" == "$EXPECTED_CO_AUTHOR" ]]
           [[ "$found_patch" == true ]]
           [[ "$found_create_pr" == true ]]
 
@@ -283,17 +283,45 @@ jobs:
           EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
           EXPECTED_COMMIT_MESSAGE='test: verify cdx develop helper' \
           EXPECTED_CREATE_PR='false' \
+          EXPECTED_CO_AUTHOR='false' \
           EXPECTED_PR_TITLE='' \
           EXPECTED_PR_BODY='' \
             bash scripts/cdx-develop.sh \
               feature/cdx-develop-test \
               'test: verify cdx develop helper'
 
+          EXPECTED_BRANCH='feature/cdx-develop-test' \
+          EXPECTED_BASE='main' \
+          EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
+          EXPECTED_COMMIT_MESSAGE='test: verify cdx develop helper' \
+          EXPECTED_CREATE_PR='false' \
+          EXPECTED_CO_AUTHOR='true' \
+          EXPECTED_PR_TITLE='' \
+          EXPECTED_PR_BODY='' \
+            bash scripts/cdx-develop.sh \
+              feature/cdx-develop-test \
+              'test: verify cdx develop helper' --co-author
+
           EXPECTED_BRANCH='feature/cdx-develop-pr-test' \
           EXPECTED_BASE='main' \
           EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
           EXPECTED_COMMIT_MESSAGE='test: verify cdx develop helper pr' \
           EXPECTED_CREATE_PR='true' \
+          EXPECTED_CO_AUTHOR='false' \
+          EXPECTED_PR_TITLE='test: cdx develop helper' \
+          EXPECTED_PR_BODY=$'line 1\nline 2' \
+            bash scripts/cdx-develop.sh \
+              feature/cdx-develop-pr-test \
+              'test: verify cdx develop helper pr' \
+              --pr-title 'test: cdx develop helper' \
+              --pr-body $'line 1\nline 2'
+
+          EXPECTED_BRANCH='feature/cdx-develop-pr-test' \
+          EXPECTED_BASE='main' \
+          EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
+          EXPECTED_COMMIT_MESSAGE='test: verify cdx develop helper pr' \
+          EXPECTED_CREATE_PR='true' \
+          EXPECTED_CO_AUTHOR='true' \
           EXPECTED_PR_TITLE='test: cdx develop helper' \
           EXPECTED_PR_BODY=$'line 1\nline 2' \
             bash scripts/cdx-develop.sh \
@@ -522,8 +550,25 @@ jobs:
             echo 'Invalid configured Bot author name.' >&2
             exit 65
           fi
-          git config user.name "${BOT_AUTHOR_NAME:-${APP_SLUG}[bot]}"
-          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          bot_name="${BOT_AUTHOR_NAME:-${APP_SLUG}[bot]}"
+          bot_email="${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git config user.name "$bot_name"
+          git config user.email "$bot_email"
+
+          # Git versions may normalize ident punctuation; do not silently change attribution.
+          expected_identity="$bot_name <$bot_email>"
+          for ident_var in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+            if ! actual_identity="$(git var "$ident_var" 2>/dev/null)"; then
+              echo 'Unable to resolve Bot Git identity.' >&2
+              exit 65
+            fi
+            actual_identity="${actual_identity% *}" # timezone
+            actual_identity="${actual_identity% *}" # timestamp
+            if [[ "$actual_identity" != "$expected_identity" ]]; then
+              echo 'Git cannot preserve the configured Bot identity.' >&2
+              exit 65
+            fi
+          done
 
           echo "login=${APP_SLUG}[bot]" >> "$GITHUB_OUTPUT"
 
@@ -547,12 +592,15 @@ jobs:
           if [[ "${CO_AUTHOR_ENABLED:-false}" == true ]]; then
             if [[ -n "${CO_AUTHOR_NAME:-}" || -n "${CO_AUTHOR_EMAIL:-}" ]]; then
               invalid_identity='[[:cntrl:]<>]'
-              email_pattern='^[^[:space:]<>@]+@[^[:space:]<>@]+$'
-              if [[ -z "${CO_AUTHOR_NAME:-}" || "$CO_AUTHOR_NAME" =~ $invalid_identity || "$CO_AUTHOR_NAME" == [[:space:]]* || "$CO_AUTHOR_NAME" == *[[:space:]] || "${CO_AUTHOR_EMAIL:-}" =~ $invalid_identity || ! "${CO_AUTHOR_EMAIL:-}" =~ $email_pattern ]]; then
+              co_author_email="${CO_AUTHOR_EMAIL:-}"
+              # Public ASCII dot-atom mailbox with DNS-style domain labels, or GitHub App noreply.
+              email_pattern='^[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$'
+              bot_noreply_pattern='^[0-9]+\+[A-Za-z0-9-]+\[bot\]@users\.noreply\.github\.com$'
+              if [[ -z "${CO_AUTHOR_NAME:-}" || "$CO_AUTHOR_NAME" =~ $invalid_identity || "$CO_AUTHOR_NAME" == [[:space:]]* || "$CO_AUTHOR_NAME" == *[[:space:]] || "${CO_AUTHOR_EMAIL:-}" =~ $invalid_identity || ${#co_author_email} -gt 254 || ${#co_author_email} -eq 0 ]] || { [[ ! "$co_author_email" =~ $email_pattern ]] && [[ ! "$co_author_email" =~ $bot_noreply_pattern ]]; }; then
                 echo 'Invalid or incomplete configured co-author identity.' >&2
                 exit 65
               fi
-              if ! COMMIT_MESSAGE="$(printf '%s\n' "$COMMIT_MESSAGE" | git interpret-trailers --if-exists addIfDifferent --if-missing add --trailer "Co-authored-by: $CO_AUTHOR_NAME <$CO_AUTHOR_EMAIL>" 2>/dev/null)"; then
+              if ! COMMIT_MESSAGE="$(printf '%s\n' "$COMMIT_MESSAGE" | git interpret-trailers --no-divider --if-exists addIfDifferent --if-missing add --trailer "Co-authored-by: $CO_AUTHOR_NAME <$CO_AUTHOR_EMAIL>" 2>/dev/null)"; then
                 echo 'Unable to prepare commit attribution.' >&2
                 exit 65
               fi
