@@ -610,14 +610,27 @@ jobs:
             if [[ -n "${CO_AUTHOR_NAME:-}" || -n "${CO_AUTHOR_EMAIL:-}" ]]; then
               invalid_identity='[[:cntrl:]<>]'
               co_author_email="${CO_AUTHOR_EMAIL:-}"
-              # Public ASCII dot-atom mailbox with DNS-style domain labels, or GitHub App noreply.
-              email_pattern='^[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$'
-              bot_noreply_pattern='^[0-9]+\+[A-Za-z0-9-]+\[bot\]@users\.noreply\.github\.com$'
-              if [[ -z "${CO_AUTHOR_NAME:-}" || "$CO_AUTHOR_NAME" =~ $invalid_identity || "$CO_AUTHOR_NAME" == [[:space:]]* || "$CO_AUTHOR_NAME" == *[[:space:]] || "${CO_AUTHOR_EMAIL:-}" =~ $invalid_identity || ${#co_author_email} -gt 254 || ${#co_author_email} -eq 0 ]] || { [[ ! "$co_author_email" =~ $email_pattern ]] && [[ ! "$co_author_email" =~ $bot_noreply_pattern ]]; }; then
+              # Human mailbox only: ASCII dot-atom and DNS labels of 1–63 bytes.
+              email_pattern='^[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$'
+              local_part="${co_author_email%@*}"
+              if [[ -z "${CO_AUTHOR_NAME:-}" || "$CO_AUTHOR_NAME" =~ $invalid_identity || "$CO_AUTHOR_NAME" == [[:space:]]* || "$CO_AUTHOR_NAME" == *[[:space:]] || "$co_author_email" =~ $invalid_identity || ${#co_author_email} -gt 254 || ${#local_part} -gt 64 ]] || ! ( export LC_ALL=C; [[ "$co_author_email" =~ $email_pattern ]] ); then
                 echo 'Invalid or incomplete configured co-author identity.' >&2
                 exit 65
               fi
-              if ! COMMIT_MESSAGE="$(printf '%s\n' "$COMMIT_MESSAGE" | git interpret-trailers --no-divider --if-exists addIfDifferent --if-missing add --trailer "Co-authored-by: $CO_AUTHOR_NAME <$CO_AUTHOR_EMAIL>" 2>/dev/null)"; then
+              co_author_trailer="Co-authored-by: $CO_AUTHOR_NAME <$co_author_email>"
+              # Dispatch messages are literal text, not editor templates or patches.
+              # Disable Git's comment handling for this operation with an unused control
+              # character. Git still recognizes legacy Conflicts: footers independently.
+              if [[ "$COMMIT_MESSAGE" == *$'\x1f'* ]]; then
+                echo 'Commit message contains reserved attribution separator.' >&2
+                exit 65
+              fi
+              message_for_trailer="$(printf '%s' "$COMMIT_MESSAGE")"
+              legacy_conflicts=$'(^|\n)Conflicts:\n(\t[^\n]*\n)*\t[^\n]*$'
+              if [[ "$message_for_trailer" =~ $legacy_conflicts ]]; then
+                # A trailing conflict report is body text, not the terminal trailer block.
+                COMMIT_MESSAGE="$message_for_trailer"$'\n\n'"$co_author_trailer"
+              elif ! COMMIT_MESSAGE="$(printf '%s\n' "$message_for_trailer" | git -c core.commentChar=$'\x1f' -c core.commentString=$'\x1f' interpret-trailers --no-divider --where end --if-exists addIfDifferent --if-missing add --trailer "$co_author_trailer" 2>/dev/null)"; then
                 echo 'Unable to prepare commit attribution.' >&2
                 exit 65
               fi

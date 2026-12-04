@@ -21,7 +21,8 @@ def workflow_step(role, name):
 
 class CommitAttributionTest(unittest.TestCase):
     def exercise(self, role, *, custom="", enabled=False, name="", email="", merge=False,
-                 invalid=False, duplicate=False, divider=False, override=False):
+                 invalid=False, duplicate=False, divider=False, override=False,
+                 suffix="", other_trailer=False):
         with tempfile.TemporaryDirectory(prefix="cdx-attribution-") as directory:
             root = Path(directory)
             repo = root / "task"
@@ -65,10 +66,17 @@ class CommitAttributionTest(unittest.TestCase):
             message = "test: publish fixture\n\nMultiline body"
             if divider:
                 message += "\n\n---\n\nBody after divider"
+            if suffix:
+                message += "\n\n" + suffix
             original_body = message
             expected_trailer = f"Co-authored-by: {name} <{email}>"
+            separator = "\n\n"
+            if other_trailer:
+                message += "\n\nSigned-off-by: Fixture <other@example.invalid>"
+                original_body = message
+                separator = "\n"
             if duplicate:
-                message += "\n\n" + expected_trailer
+                message += separator + expected_trailer
             (root / "event.json").write_text(json.dumps({"inputs": {"commit_message": message}}))
             env.update(COMMIT_MESSAGE=message, SOURCE_SHA=source,
                        MERGE_MAIN_SHA=main if merge else "",
@@ -100,7 +108,7 @@ class CommitAttributionTest(unittest.TestCase):
             body = git("show", "-s", "--format=%B")
             expected_body = original_body
             if enabled and name and email:
-                expected_body += "\n\n" + expected_trailer
+                expected_body += separator + expected_trailer
             self.assertEqual(body, expected_body)
             self.assertEqual(body.count("Co-authored-by:"), int(enabled and bool(name and email)))
             self.assertEqual(git("ls-remote", "origin", "refs/heads/feature/task").split()[0],
@@ -125,6 +133,30 @@ class CommitAttributionTest(unittest.TestCase):
                         self.exercise(role, enabled=True, name=NAME, email=EMAIL,
                                       merge=merge, divider=True, duplicate=duplicate)
 
+    def test_literal_suffix_and_existing_trailer_block(self):
+        for role in ROLES:
+            for merge in (False, True):
+                for suffix in ("#123", "# heading\n#123", "Conflicts:\n\tfile.txt",
+                               "Conflicts:\n\tfirst\n\tsecond"):
+                    for duplicate in (False, True):
+                        with self.subTest(role=role, merge=merge, suffix=suffix, duplicate=duplicate):
+                            self.exercise(role, enabled=True, name=NAME, email=EMAIL,
+                                          merge=merge, divider=True, suffix=suffix,
+                                          duplicate=duplicate)
+                for duplicate in (False, True):
+                    self.exercise(role, enabled=True, name=NAME, email=EMAIL, merge=merge,
+                                  suffix="#123", other_trailer=True, duplicate=duplicate)
+
+    def test_email_component_boundaries(self):
+        for role in ROLES:
+            for email in ("a" * 64 + "@example.invalid", "a@" + "b" * 63 + ".invalid"):
+                self.exercise(role, enabled=True, name=NAME, email=email)
+            for email in ("a" * 65 + "@example.invalid", "a@" + "b" * 64 + ".invalid",
+                          "12345+fixture[bot]@users.noreply.github.com"):
+                self.exercise(role, enabled=True, name=NAME, email=email, invalid=True)
+            self.exercise(role, enabled=True, name=NAME, email=EMAIL,
+                          suffix="reserved\x1fcharacter", invalid=True)
+
     def test_github_noreply_and_git_name_normalization(self):
         # Git versions differ in how they normalize punctuation at the edge of an ident.
         # Either preserve the requested name exactly or reject before commit.
@@ -141,8 +173,6 @@ class CommitAttributionTest(unittest.TestCase):
                 self.exercise(role, custom=custom, merge=merge, invalid=invalid)
             self.exercise(role, enabled=True, name=NAME,
                           email="12345+fixture@users.noreply.github.com")
-            self.exercise(role, enabled=True, name=NAME,
-                          email="12345+fixture[bot]@users.noreply.github.com")
             self.exercise(role, override=True, invalid=True)
 
     def test_invalid_identity_fails_without_commit(self):
