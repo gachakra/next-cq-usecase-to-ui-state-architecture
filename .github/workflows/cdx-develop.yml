@@ -50,6 +50,11 @@ on:
         description: Commit message
         required: false
         type: string
+      co_author:
+        description: Include configured human co-author for substantive collaboration
+        required: false
+        default: false
+        type: boolean
       patch_gzip_base64:
         description: gzip-compressed base64 git patch (small payload)
         required: false
@@ -191,6 +196,7 @@ jobs:
           found_base=false
           found_source_sha=false
           found_commit=false
+          found_co_author=false
           found_patch=false
           found_create_pr=false
           found_pr_title=false
@@ -217,6 +223,9 @@ jobs:
                     ;;
                   "commit_message=${EXPECTED_COMMIT_MESSAGE}")
                     found_commit=true
+                    ;;
+                  "co_author=true")
+                    found_co_author=true
                     ;;
                   patch_gzip_base64=*)
                     [[ "${1#patch_gzip_base64=}" != "" ]] || exit 1
@@ -251,6 +260,7 @@ jobs:
           [[ "$found_base" == true ]]
           [[ "$found_source_sha" == true ]]
           [[ "$found_commit" == true ]]
+          [[ "$found_co_author" == "$EXPECTED_CREATE_PR" ]]
           [[ "$found_patch" == true ]]
           [[ "$found_create_pr" == true ]]
 
@@ -288,7 +298,7 @@ jobs:
           EXPECTED_PR_BODY=$'line 1\nline 2' \
             bash scripts/cdx-develop.sh \
               feature/cdx-develop-pr-test \
-              'test: verify cdx develop helper pr' \
+              'test: verify cdx develop helper pr' --co-author \
               --pr-title 'test: cdx develop helper' \
               --pr-body $'line 1\nline 2'
 
@@ -498,6 +508,7 @@ jobs:
       - name: Configure Develop Bot Git identity
         id: bot-user
         env:
+          BOT_AUTHOR_NAME: ${{ vars.CDX_DEVELOP_AUTHOR_NAME }}
           APP_SLUG: ${{ steps.develop-token.outputs.app-slug }}
           GH_TOKEN: ${{ steps.develop-token.outputs.token }}
         run: |
@@ -505,7 +516,13 @@ jobs:
 
           user_id="$(gh api "/users/${APP_SLUG}[bot]" --jq .id)"
 
-          git config user.name "${APP_SLUG}[bot]"
+          BOT_AUTHOR_NAME="${BOT_AUTHOR_NAME:-}"
+          invalid_identity='[[:cntrl:]<>]'
+          if [[ -n "$BOT_AUTHOR_NAME" ]] && { [[ "$BOT_AUTHOR_NAME" =~ $invalid_identity ]] || [[ "$BOT_AUTHOR_NAME" == [[:space:]]* || "$BOT_AUTHOR_NAME" == *[[:space:]] ]]; }; then
+            echo 'Invalid configured Bot author name.' >&2
+            exit 65
+          fi
+          git config user.name "${BOT_AUTHOR_NAME:-${APP_SLUG}[bot]}"
           git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
 
           echo "login=${APP_SLUG}[bot]" >> "$GITHUB_OUTPUT"
@@ -513,6 +530,9 @@ jobs:
       - name: Commit and push
         id: commit
         env:
+          CO_AUTHOR_ENABLED: ${{ inputs.co_author }}
+          CO_AUTHOR_NAME: ${{ inputs.co_author && vars.CDX_CO_AUTHOR_NAME || '' }}
+          CO_AUTHOR_EMAIL: ${{ inputs.co_author && vars.CDX_DEVELOP_CO_AUTHOR_EMAIL || '' }}
           BRANCH_NAME: ${{ inputs.branch_name }}
           COMMIT_MESSAGE: ${{ inputs.commit_message }}
           SOURCE_SHA: ${{ inputs.source_sha }}
@@ -521,6 +541,23 @@ jobs:
           GH_TOKEN: ${{ steps.develop-token.outputs.token }}
         run: |
           set -euo pipefail
+
+          # Attribution values are intentionally public Git metadata, not credentials.
+          # Only a collaborative publication opts in; never infer a co-author from a token.
+          if [[ "${CO_AUTHOR_ENABLED:-false}" == true ]]; then
+            if [[ -n "${CO_AUTHOR_NAME:-}" || -n "${CO_AUTHOR_EMAIL:-}" ]]; then
+              invalid_identity='[[:cntrl:]<>]'
+              email_pattern='^[^[:space:]<>@]+@[^[:space:]<>@]+$'
+              if [[ -z "${CO_AUTHOR_NAME:-}" || "$CO_AUTHOR_NAME" =~ $invalid_identity || "$CO_AUTHOR_NAME" == [[:space:]]* || "$CO_AUTHOR_NAME" == *[[:space:]] || "${CO_AUTHOR_EMAIL:-}" =~ $invalid_identity || ! "${CO_AUTHOR_EMAIL:-}" =~ $email_pattern ]]; then
+                echo 'Invalid or incomplete configured co-author identity.' >&2
+                exit 65
+              fi
+              if ! COMMIT_MESSAGE="$(printf '%s\n' "$COMMIT_MESSAGE" | git interpret-trailers --if-exists addIfDifferent --if-missing add --trailer "Co-authored-by: $CO_AUTHOR_NAME <$CO_AUTHOR_EMAIL>" 2>/dev/null)"; then
+                echo 'Unable to prepare commit attribution.' >&2
+                exit 65
+              fi
+            fi
+          fi
 
           gh auth setup-git
 
