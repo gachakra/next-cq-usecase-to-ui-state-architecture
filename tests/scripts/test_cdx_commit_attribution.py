@@ -22,7 +22,7 @@ def workflow_step(role, name):
 class CommitAttributionTest(unittest.TestCase):
     def exercise(self, role, *, custom="", enabled=False, name="", email="", merge=False,
                  invalid=False, duplicate=False, divider=False, override=False,
-                 suffix="", other_trailer=False):
+                 suffix="", other_trailer=False, suffix_after_trailers=False):
         with tempfile.TemporaryDirectory(prefix="cdx-attribution-") as directory:
             root = Path(directory)
             repo = root / "task"
@@ -66,17 +66,22 @@ class CommitAttributionTest(unittest.TestCase):
             message = "test: publish fixture\n\nMultiline body"
             if divider:
                 message += "\n\n---\n\nBody after divider"
-            if suffix:
-                message += "\n\n" + suffix
-            original_body = message
+            suffix_block = "\n\n" + suffix if suffix else ""
+            original_body = message + suffix_block
             expected_trailer = f"Co-authored-by: {name} <{email}>"
-            separator = "\n\n"
+            input_trailers = []
             if other_trailer:
-                message += "\n\nSigned-off-by: Fixture <other@example.invalid>"
-                original_body = message
-                separator = "\n"
+                input_trailers.append("Signed-off-by: Fixture <other@example.invalid>")
             if duplicate:
-                message += separator + expected_trailer
+                input_trailers.append(expected_trailer)
+            input_block = "\n\n" + "\n".join(input_trailers) if input_trailers else ""
+            if suffix_after_trailers:
+                message += input_block + suffix_block
+            else:
+                message = original_body + input_block
+            expected_trailers = list(input_trailers)
+            if enabled and name and email and expected_trailer not in expected_trailers:
+                expected_trailers.append(expected_trailer)
             (root / "event.json").write_text(json.dumps({"inputs": {"commit_message": message}}))
             env.update(COMMIT_MESSAGE=message, SOURCE_SHA=source,
                        MERGE_MAIN_SHA=main if merge else "",
@@ -107,9 +112,16 @@ class CommitAttributionTest(unittest.TestCase):
             self.assertEqual(parents, [source, main] if merge else [source])
             body = git("show", "-s", "--format=%B")
             expected_body = original_body
-            if enabled and name and email:
-                expected_body += separator + expected_trailer
+            if expected_trailers:
+                expected_body += "\n\n" + "\n".join(expected_trailers)
             self.assertEqual(body, expected_body)
+            # --no-divider is required for literal body lines containing "---".
+            parsed = subprocess.run(
+                ["git", "interpret-trailers", "--no-divider", "--parse"],
+                cwd=repo, env=env, input=body + "\n", text=True,
+                capture_output=True, check=True,
+            ).stdout.splitlines()
+            self.assertEqual(parsed, expected_trailers)
             self.assertEqual(body.count("Co-authored-by:"), int(enabled and bool(name and email)))
             self.assertEqual(git("ls-remote", "origin", "refs/heads/feature/task").split()[0],
                              git("rev-parse", "HEAD"))
@@ -146,6 +158,18 @@ class CommitAttributionTest(unittest.TestCase):
                 for duplicate in (False, True):
                     self.exercise(role, enabled=True, name=NAME, email=EMAIL, merge=merge,
                                   suffix="#123", other_trailer=True, duplicate=duplicate)
+
+    def test_existing_trailers_before_literal_suffix(self):
+        for role in ROLES:
+            for merge in (False, True):
+                for suffix in ("Conflicts:\n\tfile.txt", "Conflicts:\n\tfirst\n\tsecond",
+                               "#123", "Conflicts:\n\tfile.txt\n\n#123"):
+                    for other_trailer, duplicate in ((True, False), (False, True), (True, True)):
+                        with self.subTest(role=role, merge=merge, suffix=suffix,
+                                          other_trailer=other_trailer, duplicate=duplicate):
+                            self.exercise(role, enabled=True, name=NAME, email=EMAIL,
+                                          merge=merge, suffix=suffix, other_trailer=other_trailer,
+                                          duplicate=duplicate, suffix_after_trailers=True)
 
     def test_email_component_boundaries(self):
         for role in ROLES:

@@ -618,20 +618,86 @@ jobs:
                 exit 65
               fi
               co_author_trailer="Co-authored-by: $CO_AUTHOR_NAME <$co_author_email>"
-              # Dispatch messages are literal text, not editor templates or patches.
-              # Disable Git's comment handling for this operation with an unused control
-              # character. Git still recognizes legacy Conflicts: footers independently.
-              if [[ "$COMMIT_MESSAGE" == *$'\x1f'* ]]; then
-                echo 'Commit message contains reserved attribution separator.' >&2
-                exit 65
-              fi
-              message_for_trailer="$(printf '%s' "$COMMIT_MESSAGE")"
-              legacy_conflicts=$'(^|\n)Conflicts:\n(\t[^\n]*\n)*\t[^\n]*$'
-              if [[ "$message_for_trailer" =~ $legacy_conflicts ]]; then
-                # A trailing conflict report is body text, not the terminal trailer block.
-                COMMIT_MESSAGE="$message_for_trailer"$'\n\n'"$co_author_trailer"
-              elif ! COMMIT_MESSAGE="$(printf '%s\n' "$message_for_trailer" | git -c core.commentChar=$'\x1f' -c core.commentString=$'\x1f' interpret-trailers --no-divider --where end --if-exists addIfDifferent --if-missing add --trailer "$co_author_trailer" 2>/dev/null)"; then
-                echo 'Unable to prepare commit attribution.' >&2
+              # Treat ignored suffixes as literal body; move existing trailers as one block.
+              # Inline code belongs to the trusted workflow revision, not the task checkout.
+              if ! COMMIT_MESSAGE="$(printf '%s\n' "$COMMIT_MESSAGE" | python3 -c '
+          import subprocess
+          import sys
+
+          # Git supplies the trailer boundaries. Markers are temporary and cannot occur
+          # in the input or the validated identity. No trailer grammar is reimplemented.
+          start = "cdx-attribution-start: \x1f"
+          end = "cdx-attribution-end: \x1f"
+          start_line = (start + "\n").encode()
+          end_line = (end + "\n").encode()
+
+          def interpret(message, comment_char, *args, config=()):
+              return subprocess.run(
+                  ["git", "-c", "core.commentChar=" + comment_char,
+                   "-c", "core.commentString=" + comment_char, *config,
+                   "interpret-trailers", "--no-divider", *args],
+                  input=message, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                  check=True,
+              ).stdout
+
+          def parsed(message):
+              return [(line.partition(b":")[0].lower(), line.partition(b":")[2].strip())
+                      for line in interpret(message, "#", "--parse").splitlines()]
+
+          def attribute(message, trailer):
+              if b"\x1f" in message:
+                  raise ValueError
+              message = message.rstrip(b"\n") + b"\n"
+              # Locate the suffix Git ignores (comments and legacy conflict reports).
+              # Take its exact bytes from the original, not from a normalized trailer.
+              probe = interpret(message, "#", "--where", "end", "--if-exists", "add",
+                                "--if-missing", "add", "--trailer", end)
+              if probe.count(end_line) != 1:
+                  raise ValueError
+              suffix = probe.split(end_line, 1)[1]
+              if suffix and not message.endswith(suffix):
+                  raise ValueError
+              prefix = message[:-len(suffix)] if suffix else message
+
+              # Preserve literal hash lines inside the prefix, and delimit the entire
+              # Git-recognized trailer block, including pre-existing trailers.
+              prepared = interpret(prefix, "\x1f", "--if-exists", "addIfDifferent",
+                                   "--if-missing", "add", "--trailer", trailer,
+                                   "--trailer", start, "--trailer", end,
+                                   config=("-c", "trailer.cdx-attribution-start.where=start",
+                                           "-c", "trailer.cdx-attribution-end.where=end",
+                                           "-c", "trailer.co-authored-by.where=end"))
+              if prepared.count(start_line) != 1 or prepared.count(end_line) != 1:
+                  raise ValueError
+              body, rest = prepared.split(start_line, 1)
+              trailers, remaining = rest.split(end_line, 1)
+              if remaining.strip():
+                  raise ValueError
+              if not suffix:
+                  result = body + trailers
+              else:
+                  # Keep the original body boundary when no existing trailers were moved.
+                  if body.rstrip(b"\n") == prefix.rstrip(b"\n"):
+                      body = message
+                  else:
+                      body = body + suffix.lstrip(b"\n")
+                  result = body.rstrip(b"\n") + b"\n\n" + trailers
+
+              # Verify the actual terminal trailer semantics, not just string presence.
+              existing = parsed(message)
+              key, _, value = trailer.encode().partition(b":")
+              requested = (key.lower(), value.strip())
+              expected = existing if requested in existing else existing + [requested]
+              if expected.count(requested) != 1 or parsed(result) != expected:
+                  raise ValueError
+              return result
+
+          try:
+              sys.stdout.buffer.write(attribute(sys.stdin.buffer.read(), sys.argv[1]))
+          except (OSError, ValueError, subprocess.CalledProcessError):
+              sys.exit(65)
+          ' "$co_author_trailer" 2>/dev/null)"; then
+                echo 'Unable to prepare or verify commit attribution.' >&2
                 exit 65
               fi
             fi
