@@ -110,7 +110,9 @@ Consultation-only は読み取り専用であり PR Lifecycle 操作を行わな
 
 ### Review publication and moving HEAD
 
-通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の COMMENT Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
+**Security Review / Audit の報告は非公開を既定とする。** [Publication Security](publication-security.md) の報告境界に従い、Coordinator は委譲先にも非公開報告を明示する。
+
+通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、Security Assessment の例外を除き、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の COMMENT Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
 
 Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
 
@@ -157,6 +159,8 @@ UX 判断が Task 自体なら Designer が先に評価・提案できる。簡�
 
 Agent の会話 Role と GitHub 公開 Identity は別。Repository 専用 Helper と GitHub Actions Workflow を使う。GitHub App Private Key を Agent に渡さず、失敗時に個人 Token へ切り替えない。
 
+Local Publication、Trusted Workflow、Role 別 Environment、機密情報・Scope・Tree Integrity の契約と Owner の切替 Gate は [Publication Security](publication-security.md) を正とする。通常 Patch は `--path` または専用 Checkout の `--all-changes` を必須とし、解決済み main merge は complete-tree operation とする。特権 Workflow の実行元は `main` のみ。切替 Gate を完了して Owner が再開を許可するまで送信 Helper も運用上停止する。既存の Task / PR の認可境界は維持し、通常操作に新しい個別承認を加えない。
+
 | Role | 承認済み経路 | 制約 |
 |---|---|---|
 | Developer | `scripts/cdx-develop.sh`、`scripts/cdx-develop-pr.sh` → `cdx-develop.yml` | Task / PR 単位の公開許可、main への任意書込み不可 |
@@ -175,7 +179,7 @@ Local Commit（ローカル履歴の変更）と Remote Publication（GitHub 上
 
 `main` への Merge はユーザーの明示指示を必要とし、履歴を保持する **Merge Commit** で行う。**Squash / Rebase Merge は行わない。** 明示指示なく Feature Branch を削除しない。API で Merge Method が必要なら Default に任せず `merge` を指定する。UI Button や Repository 設定が許容していても、それは運用上の許可ではない。Review 可能化・CI 成功は Merge 許可にならない。
 
-実 `.env` の内容、Credential、GitHub App Key、Token、Secret、Raw Session Log、非公開環境 Identifier、個人の絶対 Worktree Path を閲覧・公開しない。公開前に実際の Diff / 新規 File、Commit Message、投稿 Text を確認する。Test 成功・`git diff --check` だけは Secret Scan の代替ではない。公開 Evidence には相対 Path と匿名 Label を使う。機密情報が公開された場合は拡散を止め、場所と範囲を報告する。指示なく履歴を Force Rewrite したり Branch を削除したりしない。
+実 `.env` / `.env.*`（公開用の完全一致 `.env.example` を除く）の内容、既知の認証ストア、Credential、GitHub App Key、Token、Secret、Raw Session Log、非公開環境 Identifier、個人の絶対 Worktree Path を閲覧・公開しない。公開前に実際の Diff / 新規 File、Commit Message、投稿 Text を確認する。Test 成功・`git diff --check` だけは Secret Scan の代替ではない。公開 Evidence には相対 Path と匿名 Label を使う。機密情報が公開された場合は拡散を止め、場所と範囲を報告する。指示なく履歴を Force Rewrite したり Branch を削除したりしない。
 
 PR 本文には持続する目的、製品 Scope、受入条件、設計理由、制約を残し、継続的に書き換える進捗 Log にしない。Draft / Ready / Merged と CI は GitHub PR State / Checks、Review 指摘は Review が表す。重要な節目は必要に応じて正確な SHA とともに Conversation Comment で参照できる。非公開 Preflight 全体を PR へコピーしない。
 
