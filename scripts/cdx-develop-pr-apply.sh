@@ -36,7 +36,10 @@ if [[ ! "${GH_REPO:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
   exit 64
 fi
 if [[ -n "$EXPECTED_HEAD_REF" ]]; then
-  git check-ref-format --branch "$EXPECTED_HEAD_REF" >/dev/null
+  if ! git check-ref-format --branch "$EXPECTED_HEAD_REF" >/dev/null 2>&1; then
+    echo 'Invalid branch ref.' >&2
+    exit 64
+  fi
 fi
 if [[ -n "$EXPECTED_HEAD_SHA" && ! "$EXPECTED_HEAD_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
   echo 'expected head SHA must be a full commit SHA.' >&2
@@ -49,7 +52,10 @@ if [[ "$PR_OPERATION" == 'create' ]]; then
     echo 'create requires a task head ref and no existing PR number.' >&2
     exit 64
   fi
-  git check-ref-format --branch "$BASE_BRANCH" >/dev/null
+  if ! git check-ref-format --branch "$BASE_BRANCH" >/dev/null 2>&1; then
+    echo 'Invalid branch ref.' >&2
+    exit 64
+  fi
   if [[ "$BASE_BRANCH" == "$EXPECTED_HEAD_REF" || ! "$PR_DRAFT" =~ ^(true|false)$ ]]; then
     echo 'create requires different head/base refs and a boolean draft flag.' >&2
     exit 64
@@ -92,7 +98,16 @@ if [[ "${APP_SLUG:-}" != 'gachakra-cdx-develop' ]]; then
 fi
 : "${GH_TOKEN:?Actions GitHub App token is required.}"
 
-summary='{url: .html_url, title: .title, state: .state, draft: .draft, author: .user.login}'
+# Never emit PR title/body or raw API errors into public Actions logs.
+gh() {
+  local response
+  if ! response="$(command gh "$@" 2>/dev/null)"; then
+    echo 'GitHub pull request operation failed.' >&2
+    return 65
+  fi
+  printf '%s\n' "$response"
+}
+summary='{url: .html_url, state: .state, draft: .draft, author: .user.login}'
 if [[ "$PR_OPERATION" == 'create' ]]; then
   encoded_ref="$(jq -rn --arg ref "$EXPECTED_HEAD_REF" '$ref | @uri')"
   # branch SHA の検証には checkout と同じ job token をこの GET にだけ使う。

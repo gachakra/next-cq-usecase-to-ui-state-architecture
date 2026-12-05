@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -12,13 +13,17 @@ HELPER = REPOSITORY / "scripts/cdx-develop-pr.sh"
 APPLY = REPOSITORY / "scripts/cdx-develop-pr-apply.sh"
 OPERATIONS = ("create", "update-title", "update-body", "ready-for-review", "convert-to-draft", "close", "reopen")
 SHA = "a" * 40
-SUMMARY = "{url: .html_url, title: .title, state: .state, draft: .draft, author: .user.login}"
+SUMMARY = "{url: .html_url, state: .state, draft: .draft, author: .user.login}"
 FAKE_GH = '''#!/usr/bin/env python3
 import json
 import os
 from pathlib import Path
 import sys
 args = sys.argv[1:]
+if args[:2] == ["workflow", "run"]:
+    assert args[3:] == ["--ref", "main", "--repo", "github.com/gachakra/next-cq-usecase-to-ui-state-architecture", "--json"], args
+    fields = json.load(sys.stdin)
+    args = args[:5] + [item for key, value in fields.items() for item in ("-f", key + "=" + value)]
 with open(os.environ["TEST_CALLS"], "a") as output:
     output.write(json.dumps(args) + "\\n")
 if args == ["auth", "status"]:
@@ -62,6 +67,7 @@ class DevelopPullRequestOperationsTest(unittest.TestCase):
              "commit", "--quiet", "--allow-empty", "-m", "Task fixture"],
             cwd=self.task_repository, check=True,
         )
+        subprocess.run(["git", "remote", "add", "origin", "https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture.git"], cwd=self.task_repository, check=True)
         self.calls_file = self.directory / "calls.jsonl"
         self.snapshot_file = self.directory / "snapshot.json"
         self.body_file = self.directory / "body.md"
@@ -69,6 +75,9 @@ class DevelopPullRequestOperationsTest(unittest.TestCase):
         fake_gh = self.directory / "gh"
         fake_gh.write_text(FAKE_GH)
         fake_gh.chmod(0o755)
+        scanner = self.directory / "gitleaks"
+        shutil.copyfile(REPOSITORY / "tests/scripts/fixtures/fake_gitleaks.py", scanner)
+        scanner.chmod(0o755)
         self.snapshot = {
             "user": {"login": "gachakra"}, "merged": False, "state": "open", "draft": True,
             "title": "original", "base": {"repo": {"full_name": "acme/demo"}},
@@ -106,7 +115,7 @@ class DevelopPullRequestOperationsTest(unittest.TestCase):
         for operation in OPERATIONS:
             with self.subTest(operation=operation):
                 args = [operation] + ([] if operation == "create" else ["20"])
-                args += ["--ref", "docs/execution-logging-design", "--expected-head-ref", "feature/task", "--expected-head-sha", SHA]
+                args += ["--ref", "main", "--expected-head-ref", "feature/task", "--expected-head-sha", SHA]
                 fields = ["operation=" + operation, "expected_head_ref=feature/task", "expected_head_sha=" + SHA]
                 if operation == "create":
                     args += ["--draft", "--base", "develop"]
@@ -121,7 +130,7 @@ class DevelopPullRequestOperationsTest(unittest.TestCase):
                     fields += ["pull_request_body=" + self.body_file.read_text()]
                 result = self.invoke(HELPER, *args)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                expected = ["workflow", "run", "cdx-develop.yml", "--ref", "docs/execution-logging-design"]
+                expected = ["workflow", "run", "cdx-develop.yml", "--ref", "main"]
                 for field in fields:
                     expected += ["-f", field]
                 self.assertEqual(self.calls(), [["auth", "status"], expected])
