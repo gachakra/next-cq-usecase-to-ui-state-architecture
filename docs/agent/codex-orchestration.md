@@ -78,11 +78,11 @@ Designer は `DESIGN.md` に従う。各専門 Role は主担当外でも根拠�
 
 小さな Task に全専門 Role は不要。
 
-**Coordinator への対象 Task・既存 PR を特定した通常の実装・修正依頼（例：「PR #17 の実装を開始してください」）は、それ自体を当該 PR の通常の開発 Lifecycle の一括委任・公開許可とする。** 実装・検証、必要に応じた Local Commit、Remote Commit / Push、PR 公開・必要な更新・Ready 化、実装を担当した Developer / Designer 本人による Role 別の承認済み経路での完了 Comment、Independent Review と Reviewer 本人の最終 `COMMENT` Review 投稿、指摘修正・再 Commit / Push・再 Review、完了報告を含む。Repository の既存の Role 別公開経路に従い、操作の列挙や段階ごとの再承認を要求しない。Coordinator は実行する Agent を明示し、対象 Task・PR・許可範囲・ユーザーの制限を委譲先へ伝える。Coordinator 自身に新たな Write Identity を付与しない。Designer が単独で実装を担当した Task では、本人が Designer の承認済み経路で完了 Comment を投稿する。報告だけのために Developer を起動しない。既存の PR Lifecycle 担当・Role 権限・独立 Reviewer の評価は変更しない。
+**Coordinator への対象 Task・既存 PR を特定した通常の実装・修正依頼（例：「PR #17 の実装を開始してください」）は、それ自体を当該 PR の通常の開発 Lifecycle の一括委任・公開許可とする。** 実装・検証、必要に応じた Local Commit、Remote Commit / Push、PR 公開・必要な更新・Ready 化、実装を担当した Developer / Designer 本人による Role 別の承認済み経路での完了 Comment、Independent Review と Reviewer 本人の最終 Review 投稿、指摘修正・再 Commit / Push・再 Review、完了報告を含む。Repository の既存の Role 別公開経路に従い、操作の列挙や段階ごとの再承認を要求しない。Coordinator は実行する Agent を明示し、対象 Task・PR・許可範囲・ユーザーの制限を委譲先へ伝える。Coordinator 自身に新たな Write Identity を付与しない。Designer が単独で実装を担当した Task では、本人が Designer の承認済み経路で完了 Comment を投稿する。報告だけのために Developer を起動しない。既存の PR Lifecycle 担当・Role 権限・独立 Reviewer の評価は変更しない。
 
 **ユーザーの明示的な制限は通常の一括委任に優先する。** 「ローカルでのみ実装」「Commit / Push しない」「Review を投稿しない」「公開前に確認」「Draft を維持」等は指定された操作・期間・Scope に適用し、後続の実装・Review・Ready 化を制限解除の根拠にしない。Consultation-only は読み取り専用のまま。制限の適用範囲が不明なら当該操作を保留して確認し、制限のない許可済み作業まで機械的に停止しない。継続中の制限の解除にはユーザーの明示指示が必要。明確に指定された期間・終了条件の満了は解除と区別し、満了後の Operation の許可が既に成立していれば追加承認を求めない。例えば「Local Review の段階では投稿しない」と「今回の Review 結果は投稿しない」は区別する。Push / Ready 化 / CI 成功だけを継続中の制限の解除や新たな許可の根拠にしない。
 
-単なる相談・評価、対象 Task / PR 不明の実装依頼、Coordinator という Role 名だけでは公開許可は成立しない。独立 Developer / Designer への通常の実装・修正依頼のみでは Local Commit も Remote Publication も許可しない。Coordinator 配下で一括委任による許可が成立している Agent は個別の再承認を求めない。対象 PR が未定の場合は、同じ Task で最初に作成する PR の公開まで明示した一括委任を必要とする。別 PR・別 Task・Scope 外、Secret へのアクセス、Sandbox 権限拡大、APPROVE、Merge は含めない。同じチャット・Branch・タイトルの PR 番号だけで権限を拡張しない。
+単なる相談・評価、対象 Task / PR 不明の実装依頼、Coordinator という Role 名だけでは公開許可は成立しない。独立 Developer / Designer への通常の実装・修正依頼のみでは Local Commit も Remote Publication も許可しない。Coordinator 配下で一括委任による許可が成立している Agent は個別の再承認を求めない。対象 PR が未定の場合は、同じ Task で最初に作成する PR の公開まで明示した一括委任を必要とする。別 PR・別 Task・Scope 外、Secret へのアクセス、Sandbox 権限拡大、Reviewer 以外による Review State の決定、Merge は含めない。同じチャット・Branch・タイトルの PR 番号だけで権限を拡張しない。
 
 ### Automatic Ready for review at the first reviewable deliverable
 
@@ -110,9 +110,9 @@ Consultation-only は読み取り専用であり PR Lifecycle 操作を行わな
 
 ### Review publication and moving HEAD
 
-通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の COMMENT Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
+通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の正式な Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
 
-Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
+Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の Inline Comment を含まない COMMENT Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
 
 新規 Review は以下を利用する。
 
@@ -120,9 +120,43 @@ Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Threa
 bash scripts/cdx-review.sh <PR_NUMBER> --reviewed-sha <FULL_REVIEWED_SHA> "<REVIEW_BODY>"
 ```
 
-公開 Review は評価した正確な SHA、Scope、Check、指摘と対応、未解決 Risk、制約を示す。GitHub Review 投稿は Code Push の許可ではない。Review 済み SHA が PR 履歴に残っていれば、後続 Push 後も Revision を限定した Review を投稿できる。履歴に残っていないか Identity が確認不能なら偽って投稿しない。既存 Review の訂正は対応済み `--review-id` の意味に従い、検証 Revision が変わったふりをしない。実際の投稿 URL と Identity を確認する。公開失敗時は保護を迂回せず、失敗を報告してローカル指摘を保持する。
+公開 Review は評価した正確な SHA、Scope、Check、指摘と対応、未解決 Risk、制約を示す。GitHub Review 投稿は Code Push の許可ではない。Review 済み SHA が PR 履歴に残っていれば、後続 Push 後も Revision を限定した plain COMMENT Review を投稿できる。履歴に残っていないか Identity が確認不能なら偽って投稿しない。既存 COMMENT Review の訂正は対応済み `--review-id` の意味に従い、検証 Revision が変わったふりをしない。実際の投稿 URL、Identity、State、commit_id、Inline Comment、最新 HEAD を確認する。公開失敗時は保護を迂回せず、失敗を報告してローカル指摘を保持する。
 
 Blocker、許可不足、未検証変更で最終評価不能なら **保留報告** で Task を終えることができる。重大な Risk は速やかに伝えるが、途中の往復全てを GitHub Comment にしない。
+
+### Review State と Inline Comment
+
+通常の PR 全体のレビュー依頼は、Reviewer が独立評価に基づき正式な Review State を選択する許可を含む。実装担当・Coordinator による承認の代行、Ready 化・CI 成功からの自動承認、Scope 外の承認、Merge の委任は含まない。
+
+| State | 使用条件 |
+| --- | --- |
+| `COMMENT` | 既定値。部分 Scope、途中評価、保留、旧 SHA の評価、全体の判断ができない場合。 |
+| `APPROVE` | PR 全体を現行 Ready HEAD で独立検証し、技術的な必須修正がないと Reviewer が判断した場合。最終採用・Merge の許可ではない。 |
+| `REQUEST_CHANGES` | PR 全体を現行 Ready HEAD で独立評価し、採用前に必須の修正が残る場合。 |
+
+`APPROVE` / `REQUEST_CHANGES` は `--event` で明示する。両者は open / Ready / exact current HEAD を投稿前に検証する。Auto-merge が設定された PR への APPROVE は拒否する。Owner は別途、Auto-merge、Merge Queue、Review-triggered 自動 Merge の設定・保護規則を確認し、意図しない採用を防ぐ。事前照合と API 投稿は原子的な操作ではないため、投稿後に実際の Review State・commit_id・投稿者・URL と最新 HEAD を照合する。HEAD が移動していれば新 HEAD を承認済みと扱わない。Workflow は Merge、任意 API mutation、Repository Permission 追加を行わない。
+
+行単位の具体的な指摘は、同じ正式な Review submission の Inline Comment としてまとめられる。旧 SHA に対する plain COMMENT は従来どおり祖先検証で許容するが、Inline Comment は open な現行 HEAD に限る。古い位置・無効な diff location のエラー時に別の位置へ自動変換したり、別 Identity で再投稿したりしない。必要なら Reviewer が明示的に再評価して plain COMMENT を選ぶ。
+
+```bash
+bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --event REQUEST_CHANGES --comments-file review-comments.json < review.md
+bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --event APPROVE < review.md
+```
+
+`review-comments.json` は GitHub の native diff-line 座標を持つ JSON 配列（最大50件）。例:
+
+```json
+[
+  {"path": "src/example.ts", "line": 7, "side": "RIGHT", "body": "Explain the required correction."},
+  {"path": "src/example.ts", "start_line": 10, "start_side": "LEFT", "line": 12, "side": "LEFT", "body": "Review the removed lines."}
+]
+```
+
+`path` は Repository 相対 Path、`line` は file line number（diff position ではない）、`side` は LEFT / RIGHT。行範囲は start_line / start_side の両方を指定し、同一 Side で start_line < line とする。本文は非空。Helper の Publication Guard は serialized dispatch と JSON を decode した Path / Body を検査する。Workflow は許可 schema を検証し、GitHub API の diff-location validation に従う。個別 Inline Thread の返信・解決・編集・削除は今回の対象外。既存 Review 本文編集は Bot が所有する COMMENT Review に限定し、正式な判断の変更は新規 Review とする。Conversation Comment は相談・設計議論・連絡用であり、通常の最終 PR Review の代替ではない。
+
+### Reviewer publication security boundary
+
+Reviewer 経路に限り、Nu 側の Security Hardening の必要部分を先行適用する。信頼済み main の owner dispatch、public repository、protected ref、専用 Environment、最小権限の App Token、入力の Publication Guard を要求する。Private Key は Environment secret `CDX_REVIEW_PRIVILEGED_PRIVATE_KEY_V1` に限定し、従来の Repository Secret をこの経路で再利用しない。Private GitHub Free の間は特権 Job を実行できない。Gitleaks 8.30.1 の自己診断・固定 Policy と fail-closed を維持する。Reviewer 以外の Security Hardening は本変更の対象外であり、全体の移行・監査・Owner の credential cutover 前に本機能を稼働させない。
 
 ## Focused investigation and efficient delegation
 
@@ -161,7 +195,7 @@ Agent の会話 Role と GitHub 公開 Identity は別。Repository 専用 Helpe
 |---|---|---|
 | Developer | `scripts/cdx-develop.sh`、`scripts/cdx-develop-pr.sh` → `cdx-develop.yml` | Task / PR 単位の公開許可、main への任意書込み不可 |
 | Designer | `scripts/cdx-design.sh`、`scripts/cdx-design-pr.sh` → `cdx-design.yml` | Task / PR 単位の許可、Agent / Workflow / Script の保護 Path を維持 |
-| Reviewer | `scripts/cdx-review.sh` → `cdx-review.yml` | COMMENT Review のみ、Code 公開不可 |
+| Reviewer | `scripts/cdx-review.sh` → `cdx-review.yml` | 独立評価に基づく Review State と Inline Comment、Code 公開・Merge 不可 |
 
 独立 Developer / Designer への通常の実装・修正依頼は編集・検証までを許可する。実装・修正の一区切りごとに差分と検証結果を会話内で提示し、ユーザーが確認・判断できる状態を維持する。許可されていない Local Commit や Remote Publication を先行しない。既に明示的に許可された対象変更・Operation については、その許可範囲と確認条件に従う。
 
