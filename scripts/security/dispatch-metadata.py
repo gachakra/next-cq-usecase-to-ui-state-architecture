@@ -41,8 +41,23 @@ def main():
                               ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         if len(envelope) > MAX_REQUEST:
             raise ValueError
+        scan_frame = frame
+        # Inline comments are nested JSON. Scan decoded text as well as the
+        # exact serialized dispatch fields; escaping must not hide a finding.
+        if args[2] == "cdx-review.yml" and fields.get("review_comments"):
+            comments = json.loads(fields["review_comments"])
+            if not isinstance(comments, list) or len(comments) > 50:
+                raise ValueError
+            for comment in comments:
+                if not isinstance(comment, dict):
+                    raise ValueError
+                for key in ("path", "body"):
+                    value = comment.get(key)
+                    if not isinstance(value, str) or "\0" in value:
+                        raise ValueError
+                    scan_frame += value.encode("utf-8") + b"\0"
         subprocess.run([sys.executable, str(DIRECTORY / "check-publication.py")],
-                       input=frame, stdout=subprocess.DEVNULL, check=True)
+                       input=scan_frame, stdout=subprocess.DEVNULL, check=True)
         resolved = subprocess.run(
             [sys.executable, str(DIRECTORY / "resolve-publication-repository.py")],
             stdout=subprocess.PIPE, check=True, timeout=20,

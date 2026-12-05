@@ -1,4 +1,4 @@
-"""Regression tests for COMMENT reviews anchored to the exact evaluated commit.
+"""Regression tests for native review submissions anchored to the exact evaluated commit.
 
 Runs the real workflow's review-create shell through a fake gh CLI. It checks
 ancestry (including more than 250 commits), casing and role-token boundaries
@@ -48,6 +48,7 @@ if "--method" in args:
     Path(os.environ["FAKE_CAPTURE"]).write_text(json.dumps({
         "args": args,
         "token": os.environ.get("GH_TOKEN"),
+        "payload": json.load(sys.stdin) if "--input" in args else None,
     }))
 elif "/compare/" in endpoint:
     if os.environ.get("GH_TOKEN") != os.environ["COMPARE_TOKEN"]:
@@ -61,7 +62,10 @@ elif endpoint.endswith("/pulls/10"):
     if os.environ.get("GH_TOKEN") != os.environ["FAKE_APP_TOKEN"]:
         print("PR query must use the Reviewer App token", file=sys.stderr)
         sys.exit(84)
-    print(os.environ["FAKE_HEAD"])
+    if "@tsv" in args[-1]:
+        print("\\t".join(os.environ[k] for k in ("FAKE_HEAD", "FAKE_STATE", "FAKE_DRAFT", "FAKE_AUTO_MERGE")))
+    else:
+        print(os.environ["FAKE_HEAD"])
 elif "/pulls/10/commits" in endpoint:
     # GitHub's pull-request commit listing omits older commits past 250.
     for index in range(250):
@@ -74,7 +78,8 @@ else:
 
 class ReviewRevisionTests(unittest.TestCase):
     def invoke(self, head, merge_base=REVIEWED, reviewed=REVIEWED,
-               compare_failure=False, history_length=2):
+               compare_failure=False, history_length=2, *, review_event="COMMENT",
+               comments="", state="open", draft=False, auto_merge=False):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             gh = tmp / "gh"
@@ -83,7 +88,8 @@ class ReviewRevisionTests(unittest.TestCase):
             capture = tmp / "capture.json"
             calls = tmp / "gh-calls.jsonl"
             event = tmp / "event.json"
-            event.write_text(json.dumps({"inputs": {"review_body": "Independent review details"}}))
+            event.write_text(json.dumps({"inputs": {"review_body": "Independent review details",
+                                                   "review_comments": comments}}))
             environment = dict(
                 os.environ,
                 PATH=f"{directory}:{os.environ['PATH']}",
@@ -95,7 +101,11 @@ class ReviewRevisionTests(unittest.TestCase):
                 PR_NUMBER="10",
                 REVIEW_BODY="Independent review details",
                 REVIEWED_SHA=reviewed,
+                REVIEW_EVENT=review_event,
                 FAKE_HEAD=head,
+                FAKE_STATE=state,
+                FAKE_DRAFT=str(draft).lower(),
+                FAKE_AUTO_MERGE=str(auto_merge).lower(),
                 FAKE_MERGE_BASE=merge_base,
                 FAKE_COMPARE_FAILURE="1" if compare_failure else "0",
                 FAKE_HISTORY_LENGTH=str(history_length),
@@ -111,7 +121,8 @@ class ReviewRevisionTests(unittest.TestCase):
                 check=False,
             )
             post = json.loads(capture.read_text()) if capture.exists() else None
-            history = [json.loads(line) for line in calls.read_text().splitlines()]
+            history = ([json.loads(line) for line in calls.read_text().splitlines()]
+                       if calls.exists() else [])
             return result, post, history
 
     def assert_post(self, post, commit=REVIEWED):
@@ -168,6 +179,74 @@ class ReviewRevisionTests(unittest.TestCase):
         result, post, _ = self.invoke(NEWER, reviewed=REVIEWED.upper())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_post(post)
+
+    def test_formal_verdicts_for_current_ready_head(self):
+        for verdict in ("APPROVE", "REQUEST_CHANGES"):
+            with self.subTest(verdict=verdict):
+                result, post, calls = self.invoke(REVIEWED, review_event=verdict)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_post(post)
+                self.assertIn("event=" + verdict, post["args"])
+                self.assertEqual(len(calls), 2)
+
+    def test_formal_verdict_rejects_stale_closed_and_draft_targets(self):
+        for verdict in ("APPROVE", "REQUEST_CHANGES"):
+            for head, options in ((NEWER, {}), (REVIEWED, {"state": "closed"}),
+                                  (REVIEWED, {"draft": True})):
+                with self.subTest(verdict=verdict, head=head, options=options):
+                    result, post, _ = self.invoke(head, review_event=verdict, **options)
+                    self.assertEqual(result.returncode, 65, result.stderr)
+                    self.assertIsNone(post)
+
+    def test_approval_rejects_active_auto_merge(self):
+        result, post, _ = self.invoke(REVIEWED, review_event="APPROVE", auto_merge=True)
+        self.assertEqual(result.returncode, 65, result.stderr)
+        self.assertIsNone(post)
+
+    def test_inline_comments_are_batched_with_verdict_and_revision(self):
+        comments = [
+            {"path": "src/example.ts", "body": "日本語 $(literal)\n\n", "line": 7, "side": "RIGHT"},
+            {"path": "src/example.ts", "body": "Removed lines", "line": 12, "side": "LEFT",
+             "start_line": 10, "start_side": "LEFT"},
+        ]
+        for verdict in ("COMMENT", "APPROVE", "REQUEST_CHANGES"):
+            with self.subTest(verdict=verdict):
+                result, post, calls = self.invoke(REVIEWED, review_event=verdict,
+                                                  comments=json.dumps(comments))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(post["token"], "review-app-test-token")
+                self.assertEqual(post["payload"]["event"], verdict)
+                self.assertEqual(post["payload"]["commit_id"], REVIEWED)
+                self.assertEqual(post["payload"]["comments"], comments)
+                self.assertTrue(post["payload"]["body"].endswith("Independent review details"))
+                self.assertEqual(len(calls), 2)
+                self.assertNotIn("日本語", result.stdout + result.stderr)
+
+    def test_inline_comments_reject_stale_head(self):
+        comments = [{"path": "src/example.ts", "body": "Finding", "line": 7, "side": "RIGHT"}]
+        result, post, _ = self.invoke(NEWER, comments=json.dumps(comments))
+        self.assertEqual(result.returncode, 65, result.stderr)
+        self.assertIsNone(post)
+
+    def test_malformed_inline_comments_and_verdict_never_call_github(self):
+        comment = {"path": "src/example.ts", "body": "Finding", "line": 7, "side": "RIGHT"}
+        for value in ("bad JSON", "{}", json.dumps([dict(comment, line=True)]),
+                      json.dumps([dict(comment, side="UNKNOWN")]),
+                      json.dumps([dict(comment, path="../private")]),
+                      json.dumps([dict(comment, body=" ")]),
+                      json.dumps([dict(comment, body="prefix\0suffix")]),
+                      json.dumps([dict(comment, start_line=2)]),
+                      json.dumps([dict(comment, start_line=8, start_side="RIGHT")]),
+                      json.dumps([dict(comment, commit_id=OTHER)])):
+            with self.subTest(value=value):
+                result, post, calls = self.invoke(REVIEWED, comments=value)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIsNone(post)
+                self.assertEqual(calls, [])
+        result, post, calls = self.invoke(REVIEWED, review_event="DISMISS")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIsNone(post)
+        self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":

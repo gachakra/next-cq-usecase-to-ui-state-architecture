@@ -41,6 +41,19 @@ on:
         description: Review body to post
         required: false
         type: string
+      review_event:
+        description: Technical review verdict (COMMENT is the default)
+        required: false
+        default: COMMENT
+        type: choice
+        options:
+          - COMMENT
+          - APPROVE
+          - REQUEST_CHANGES
+      review_comments:
+        description: Optional JSON array of inline diff comments for a new review
+        required: false
+        type: string
       comment_operation:
         description: Create, update, or delete a pull request conversation comment
         required: false
@@ -282,6 +295,7 @@ jobs:
       - name: Validate review operation
         env:
           REVIEW_OPERATION: ${{ inputs.review_operation }}
+          REVIEW_EVENT: ${{ inputs.review_event }}
           REVIEW_ID: ${{ inputs.review_id }}
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
@@ -308,6 +322,21 @@ jobs:
           REVIEW_BODY="${REVIEW_BODY%.}"
           if [[ -z "${REVIEW_BODY//[[:space:]]/}" ]]; then
             echo "review_body must not be empty for review operations." >&2
+            exit 64
+          fi
+
+          review_event="${REVIEW_EVENT:-COMMENT}"
+          case "$review_event" in
+            COMMENT|APPROVE|REQUEST_CHANGES) ;;
+            *) echo 'Unsupported review event.' >&2; exit 64 ;;
+          esac
+          if ! review_comments="$(read_publication_input review_comments)"; then
+            echo 'Unable to read inline review input.' >&2
+            exit 65
+          fi
+          review_comments="${review_comments%.}"
+          if [[ "$REVIEW_OPERATION" == update && ( "$review_event" != COMMENT || -n "$review_comments" ) ]]; then
+            echo 'Existing review updates cannot change verdict or inline comments.' >&2
             exit 64
           fi
 
@@ -347,6 +376,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          REVIEW_EVENT: ${{ inputs.review_event }}
         run: |
           set -euo pipefail
           # Actions prints step env values. Read text at execution time instead.
@@ -369,6 +399,47 @@ jobs:
             exit 65
           fi
           REVIEW_BODY="${REVIEW_BODY%.}"
+          review_event="${REVIEW_EVENT:-COMMENT}"
+          case "$review_event" in
+            COMMENT|APPROVE|REQUEST_CHANGES) ;;
+            *) echo 'Unsupported review event.' >&2; exit 64 ;;
+          esac
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$REVIEWED_SHA" =~ ^[0-9a-fA-F]{40}$ ]] || exit 64
+          if ! review_comments="$(read_publication_input review_comments)"; then
+            echo 'Unable to read inline review input.' >&2
+            exit 65
+          fi
+          review_comments="${review_comments%.}"
+          # Only accept native GitHub diff-line coordinates, not arbitrary API fields.
+          if ! review_comments="$(printf '%s' "${review_comments:-[]}" | python3 -c '
+          import json, sys
+          try:
+              comments = json.load(sys.stdin)
+              if not isinstance(comments, list) or len(comments) > 50:
+                  raise ValueError
+              required = {"path", "body", "line", "side"}
+              optional = {"start_line", "start_side"}
+              for comment in comments:
+                  if not isinstance(comment, dict) or not required <= comment.keys() or comment.keys() - required - optional:
+                      raise ValueError
+                  path, body = comment["path"], comment["body"]
+                  if not isinstance(path, str) or any(part in ("", ".", "..") for part in path.split("/")) or any(ord(c) < 32 or ord(c) == 127 for c in path):
+                      raise ValueError
+                  if not isinstance(body, str) or not body.strip() or "\0" in body:
+                      raise ValueError
+                  line, side = comment["line"], comment["side"]
+                  if type(line) is not int or not 1 <= line <= 2147483647 or side not in ("LEFT", "RIGHT"):
+                      raise ValueError
+                  if optional & comment.keys():
+                      if not optional <= comment.keys() or type(comment["start_line"]) is not int or not 1 <= comment["start_line"] < line or comment["start_side"] != side:
+                          raise ValueError
+              sys.stdout.buffer.write(json.dumps(comments, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+          except (ValueError, TypeError, KeyError, UnicodeError):
+              sys.exit(65)
+          ' 2>/dev/null)"; then
+            echo 'Invalid inline review comments.' >&2
+            exit 65
+          fi
           # Keep API diagnostics and failed responses out of public logs.
           gh() {
             local response
@@ -381,7 +452,25 @@ jobs:
           # Caller and direct workflow_dispatch inputs accept uppercase SHA.
           REVIEWED_SHA="$(printf '%s' "$REVIEWED_SHA" | tr 'A-F' 'a-f')"
           # The review belongs to the examined revision, not a moving HEAD.
-          current_head="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '.head.sha')"
+          if [[ "$review_event" == COMMENT && "$review_comments" == '[]' ]]; then
+            current_head="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '.head.sha')"
+          else
+            # A verdict or inline location must target the current, open revision.
+            facts="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '[.head.sha, .state, (.draft | tostring), ((.auto_merge != null) | tostring)] | @tsv')"
+            IFS=$'\t' read -r current_head pr_state pr_draft pr_auto_merge <<< "$facts"
+            if [[ "$current_head" != "$REVIEWED_SHA" || "$pr_state" != open || ! "$pr_draft" =~ ^(true|false)$ || ! "$pr_auto_merge" =~ ^(true|false)$ ]]; then
+              echo 'Review verdicts and inline comments require the current open PR HEAD.' >&2
+              exit 65
+            fi
+            if [[ "$review_event" != COMMENT && "$pr_draft" != false ]]; then
+              echo 'A formal verdict requires a ready-for-review PR.' >&2
+              exit 65
+            fi
+            if [[ "$review_event" == APPROVE && "$pr_auto_merge" != false ]]; then
+              echo 'Approval refused while PR auto-merge is active.' >&2
+              exit 65
+            fi
+          fi
           scope_note="**Reviewed commit:** \`${REVIEWED_SHA}\`"
           if [[ "$current_head" != "$REVIEWED_SHA" ]]; then
             # PR commits API lists at most 250 commits, regardless of pagination.
@@ -400,12 +489,20 @@ jobs:
             fi
             scope_note+=$'\n'"**PR HEAD before posting:** \`${current_head}\` — subsequent changes are not covered by this review."
           fi
-          gh api \
-            --method POST \
-            "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews" \
-            --raw-field event='COMMENT' \
-            --raw-field "commit_id=${REVIEWED_SHA}" \
-            --raw-field body="${scope_note}"$'\n\n'"${REVIEW_BODY}" --silent
+          if [[ "$review_comments" == '[]' ]]; then
+            gh api \
+              --method POST \
+              "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews" \
+              --raw-field "event=$review_event" \
+              --raw-field "commit_id=$REVIEWED_SHA" \
+              --raw-field body="${scope_note}"$'\n\n'"${REVIEW_BODY}" --silent
+          else
+            # Submit the verdict, summary, and inline comments as one native review.
+            jq -cn --arg event "$review_event" --arg commit_id "$REVIEWED_SHA" \
+              --arg body "${scope_note}"$'\n\n'"${REVIEW_BODY}" --argjson comments "$review_comments" \
+              '{event: $event, commit_id: $commit_id, body: $body, comments: $comments}' |
+              gh api --method POST "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews" --input - --silent
+          fi
 
       - name: Verify review ownership
         if: inputs.review_operation == 'update'
@@ -416,14 +513,14 @@ jobs:
           REVIEW_ID: ${{ inputs.review_id }}
           EXPECTED_LOGIN: gachakra-cdx-review[bot]
         run: |
-          review_login="$(
+          review_facts="$(
             gh api \
               "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews/${REVIEW_ID}" \
-              --jq '.user.login'
+              --jq '[.user.login, .state] | @tsv' 2>/dev/null
           )"
-
-          if [[ "$review_login" != "$EXPECTED_LOGIN" ]]; then
-            echo "Refusing to update review #${REVIEW_ID}: owned by ${review_login}, expected ${EXPECTED_LOGIN}." >&2
+          IFS=$'\t' read -r review_login review_state <<< "$review_facts"
+          if [[ "$review_login" != "$EXPECTED_LOGIN" || "$review_state" != COMMENTED ]]; then
+            echo 'Only an owned COMMENT review body may be edited; post a new review for a new verdict.' >&2
             exit 65
           fi
 

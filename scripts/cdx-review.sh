@@ -12,9 +12,12 @@ Usage:
   bash scripts/cdx-review.sh <pull-request-number> --review-id <review-id> "<review body>"
   printf '%s\n' "<review body>" | bash scripts/cdx-review.sh <pull-request-number> --review-id <review-id>
 
-With --reviewed-sha, creates a COMMENT review anchored to the exact validated revision.
-With --review-id, updates an existing review owned by gachakra-cdx-review[bot].
-Newer PR commits do not block posting a review of the specified revision.
+With --reviewed-sha, creates a review anchored to the exact validated revision.
+Optional create flags, before the body: --event COMMENT|APPROVE|REQUEST_CHANGES
+and --comments-file <JSON-array-file>. Use -- before a body starting with --.
+COMMENT is the default. Formal verdicts and inline comments require current HEAD.
+With --review-id, updates an existing COMMENT review owned by gachakra-cdx-review[bot].
+Newer PR commits do not block a plain COMMENT review of an ancestor revision.
 
 Dispatches .github/workflows/cdx-review.yml on main.
 The workflow, not this script, owns the GitHub App credential boundary.
@@ -33,6 +36,8 @@ shift
 review_operation='create'
 review_id=''
 reviewed_sha=''
+review_event=''
+comments_file=''
 
 if [[ "${1:-}" == '--reviewed-sha' ]]; then
   reviewed_sha="${2:-}"
@@ -59,6 +64,33 @@ elif [[ "${1:-}" == '--review-id' ]]; then
 else
   usage >&2
   exit 64
+fi
+
+while (( $# > 0 )); do
+  case "$1" in
+    --event)
+      [[ "$review_operation" == create && -z "$review_event" && $# -ge 2 ]] || exit 64
+      case "$2" in
+        COMMENT|APPROVE|REQUEST_CHANGES) review_event="$2" ;;
+        *) echo 'Unsupported review event.' >&2; exit 64 ;;
+      esac
+      shift 2
+      ;;
+    --comments-file)
+      [[ "$review_operation" == create && -z "$comments_file" && $# -ge 2 && -n "$2" ]] || exit 64
+      comments_file="$2"
+      shift 2
+      ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+
+review_comments=''
+if [[ -n "$comments_file" ]]; then
+  review_comments="$(python3 "$script_dir/security/read-publication-text.py" "$comments_file")"
+  review_comments="${review_comments%.}"
+  [[ -n "$review_comments" ]] || { echo 'Inline comments file is empty.' >&2; exit 64; }
 fi
 
 if (( $# > 0 )); then
@@ -98,6 +130,12 @@ if [[ "${review_operation}" == 'update' ]]; then
   workflow_args+=(-f "review_id=${review_id}")
 else
   workflow_args+=(-f "reviewed_sha=${reviewed_sha}")
+  if [[ -n "$review_event" ]]; then
+    workflow_args+=(-f "review_event=$review_event")
+  fi
+  if [[ -n "$review_comments" ]]; then
+    workflow_args+=(-f "review_comments=$review_comments")
+  fi
 fi
 
 # Check the exact outbound fields before any workflow dispatch.
