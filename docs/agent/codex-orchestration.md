@@ -136,6 +136,8 @@ Blocker、許可不足、未検証変更で最終評価不能なら **保留報�
 
 `APPROVE` / `REQUEST_CHANGES` は `--event` で明示する。両者は open / Ready / exact current HEAD を投稿前に検証する。Auto-merge が設定された PR への APPROVE は拒否する。Owner は別途、Auto-merge、Merge Queue、Review-triggered 自動 Merge の設定・保護規則を確認し、意図しない採用を防ぐ。事前照合と API 投稿は原子的な操作ではないため、投稿後に実際の Review State・commit_id・投稿者・URL と最新 HEAD を照合する。HEAD が移動していれば新 HEAD を承認済みと扱わない。Workflow は Merge、任意 API mutation、Repository Permission 追加を行わない。
 
+**Technical Review State と Merge Gate は分離する。** Reviewer の `APPROVE` は Merge の必要条件でも十分条件でもなく、`REQUEST_CHANGES` も機械的な Merge 禁止条件としない。Branch Protection / Rulesets では Required Approvals（必要承認数）を必須にせず、Review State による Merge Gate を設けない。Auto-merge は無効とし、Review を契機とする自動 Merge や Merge Queue による自動採用を導入しない。必要な Status Checks・その他の Security / Quality Gate は別途の契約に従い維持する。Owner は独立 Review の結果と未解決指摘・残留リスクを確認して最終採用を判断する。これは独立 Review の省略や必須修正の無視を正当化するものではない。設定の変更・実効性の確認は Owner の責務であり、この文書の記載だけで GitHub 側の設定が変更済みとは扱わない。
+
 行単位の具体的な指摘は、同じ正式な Review submission の Inline Comment としてまとめられる。旧 SHA に対する plain COMMENT は従来どおり祖先検証で許容するが、Inline Comment は open な現行 HEAD に限る。古い位置・無効な diff location のエラー時に別の位置へ自動変換したり、別 Identity で再投稿したりしない。必要なら Reviewer が明示的に再評価して plain COMMENT を選ぶ。
 
 ```bash
