@@ -136,15 +136,15 @@ Blocker、許可不足、未検証変更で最終評価不能なら **保留報�
 | `APPROVE` | PR 全体を現行 Ready HEAD で独立検証し、技術的な必須修正がないと Reviewer が判断した場合。最終採用・Merge の許可ではない。 |
 | `REQUEST_CHANGES` | PR 全体を現行 Ready HEAD で独立評価し、採用前に必須の修正が残る場合。 |
 
-`APPROVE` / `REQUEST_CHANGES` は `--event` で明示する。両者は open / Ready / exact current HEAD を投稿前に検証する。Auto-merge が設定された PR への APPROVE は拒否する。Owner は別途、Auto-merge、Merge Queue、Review-triggered 自動 Merge の設定・保護規則を確認し、意図しない採用を防ぐ。事前照合と API 投稿は原子的な操作ではないため、投稿後に実際の Review State・commit_id・投稿者・URL と最新 HEAD を照合する。HEAD が移動していれば新 HEAD を承認済みと扱わない。Workflow は Merge、任意 API mutation、Repository Permission 追加を行わない。
+`APPROVE` / `REQUEST_CHANGES` は `--event` で明示する。両者は open / Ready / exact current HEAD と Base ref / Base SHA を投稿前に検証する。Reviewer は検証開始時の Base branch 名・その tip の完全 SHA・HEAD SHA を固定し、実際にその組合せを検証する。正式判定と非空 Inline Comment の作成には `--reviewed-base-ref` と `--reviewed-base-sha` の両方が必須。投稿時の Base で検証済み値を代用しない。本文のみの COMMENT は両引数を省略する。Auto-merge が設定された PR への APPROVE は拒否する。Owner は別途、Auto-merge、Merge Queue、Review-triggered 自動 Merge の設定・保護規則を確認し、意図しない採用を防ぐ。事前照合と API 投稿は原子的な操作ではないため、投稿後に実際の Review State・commit_id・投稿者・URL と最新 HEAD / Base ref / Base SHA を照合する。いずれかが変化した場合は新しい組合せを承認済みと扱わない。GitHub Review API の commit_id は HEAD に紐付くが Base の条件付き投稿はできないため、事前照合は原子的な保証ではない。Workflow は Merge、任意 API mutation、Repository Permission 追加を行わない。
 
 **Technical Review State と Merge Gate は分離する。** Reviewer の `APPROVE` は Merge の必要条件でも十分条件でもなく、`REQUEST_CHANGES` も機械的な Merge 禁止条件としない。Branch Protection / Rulesets では Required Approvals（必要承認数）を必須にせず、Review State による Merge Gate を設けない。Auto-merge は無効とし、Review を契機とする自動 Merge や Merge Queue による自動採用を導入しない。必要な Status Checks・その他の Security / Quality Gate は別途の契約に従い維持する。Owner は独立 Review の結果と未解決指摘・残留リスクを確認して最終採用を判断する。これは独立 Review の省略や必須修正の無視を正当化するものではない。設定の変更・実効性の確認は Owner の責務であり、この文書の記載だけで GitHub 側の設定が変更済みとは扱わない。
 
-行単位の具体的な指摘は、同じ正式な Review submission の Inline Comment としてまとめられる。旧 SHA に対する plain COMMENT は従来どおり祖先検証で許容するが、Inline Comment は open な現行 HEAD に限る。古い位置・無効な diff location のエラー時に別の位置へ自動変換したり、別 Identity で再投稿したりしない。必要なら Reviewer が明示的に再評価して plain COMMENT を選ぶ。
+行単位の具体的な指摘は、同じ正式な Review submission の Inline Comment としてまとめられる。旧 SHA に対する plain COMMENT は従来どおり祖先検証で許容するが、Inline Comment は open な現行 HEAD と検証済み Base ref / Base SHA の一致に限る。古い位置・無効な diff location のエラー時に別の位置へ自動変換したり、別 Identity で再投稿したりしない。必要なら Reviewer が明示的に再評価して plain COMMENT を選ぶ。
 
 ```bash
-bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --event REQUEST_CHANGES --comments-file review-comments.json < review.md
-bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --event APPROVE < review.md
+bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --reviewed-base-ref "$REVIEWED_BASE_REF" --reviewed-base-sha "$REVIEWED_BASE_SHA" --event REQUEST_CHANGES --comments-file review-comments.json < review.md
+bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --reviewed-base-ref "$REVIEWED_BASE_REF" --reviewed-base-sha "$REVIEWED_BASE_SHA" --event APPROVE < review.md
 ```
 
 `review-comments.json` は GitHub の native diff-line 座標を持つ JSON 配列（最大50件）。例:
@@ -156,7 +156,7 @@ bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --event APPROVE < r
 ]
 ```
 
-`path` は Repository 相対 Path、`line` は file line number（diff position ではない）、`side` は LEFT / RIGHT。行範囲は start_line / start_side の両方を指定し、同一 Side で start_line < line とする。本文は非空。Helper は許可 schema と重複 JSON key を検証し、Publication Guard は serialized dispatch と JSON を decode した Path / Body を検査する。Workflow は許可 schema を検証し、GitHub API の diff-location validation に従う。個別 Inline Thread の返信・解決・編集・削除は今回の対象外。既存 Review 本文編集は Bot が所有する COMMENT Review に限定し、正式な判断の変更は新規 Review とする。Conversation Comment は相談・設計議論・連絡用であり、通常の最終 PR Review の代替ではない。
+`path` は Repository 相対 Path、`line` は file line number（diff position ではない）、`side` は LEFT / RIGHT。行範囲は start_line / start_side の両方を指定し、同一 Side で start_line < line とする。本文は非空。Helper は許可 schema と重複 JSON key を検証し、Publication Guard は serialized dispatch と JSON を decode した Path / Body を検査する。Workflow は許可 schema を検証し、GitHub API の diff-location validation に従う。個別 Inline Thread の返信・解決・編集・削除は今回の対象外。既存 Review 本文編集は Bot が所有する COMMENT Review に限定し、正式な判断の変更は新規 Review とする。編集時は API の commit_id と整合する既存の生成済み Scope Metadata（Base 情報、後続変更未レビューの注記を含む）を保持する。旧本文で Scope が失われている場合は commit_id のみを復元し、元の範囲情報が不明であり編集が評価範囲を拡張しない旨を明記する。Conversation Comment は相談・設計議論・連絡用であり、通常の最終 PR Review の代替ではない。
 
 Security Assessment の非公開報告の例外、切替完了までの Helper 停止、Role 別 Token / Environment と Owner の運用再開 Gate は `publication-security.md` の現行契約を維持する。投稿不能時は評価結果と未投稿を区別して報告し、別 Identity で代行しない。
 

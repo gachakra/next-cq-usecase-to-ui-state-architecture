@@ -78,11 +78,22 @@ def main():
         scan_frame = frame
         # Inspect decoded nested fields as well as the exact serialized frame.
         # Reject ambiguous JSON and unsupported fields before any dispatch.
-        if args[2] == "cdx-review.yml" and fields.get("review_comments"):
-            comments = parse_inline_comments(fields["review_comments"])
+        if args[2] == "cdx-review.yml":
+            comments = parse_inline_comments(fields["review_comments"]) if fields.get("review_comments") else []
             for comment in comments:
                 for key in ("path", "body"):
                     scan_frame += comment[key].encode("utf-8") + b"\0"
+            base_ref = fields.get("reviewed_base_ref", "")
+            base_sha = fields.get("reviewed_base_sha", "")
+            bound = fields.get("review_event", "COMMENT") != "COMMENT" or bool(comments)
+            if bound:
+                if (fields.get("review_operation") != "create" or not base_ref
+                        or not re.fullmatch(r"[0-9a-f]{40}", base_sha)
+                        or subprocess.run(["git", "check-ref-format", "refs/heads/" + base_ref],
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode):
+                    raise ValueError
+            elif base_ref or base_sha:
+                raise ValueError
         subprocess.run([sys.executable, str(DIRECTORY / "check-publication.py")],
                        input=scan_frame, stdout=subprocess.DEVNULL, check=True)
         resolved = subprocess.run(

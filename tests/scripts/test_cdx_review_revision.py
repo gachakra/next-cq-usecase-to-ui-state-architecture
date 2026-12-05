@@ -18,6 +18,8 @@ WORKFLOW = ROOT / ".github/workflows/cdx-review.yml"
 REVIEWED = "a" * 40
 NEWER = "b" * 40
 OTHER = "c" * 40
+BASE = "d" * 40
+INLINE = [{"path": "src/example.ts", "body": "Finding", "line": 7, "side": "RIGHT"}]
 
 
 def review_script(name="Create review"):
@@ -59,13 +61,17 @@ elif "/compare/" in endpoint:
         sys.exit(1)
     print(os.environ["FAKE_MERGE_BASE"])
 elif endpoint.endswith("/pulls/10/reviews/20"):
-    print(os.environ["FAKE_OWNER"] + "\\t" + os.environ["FAKE_REVIEW_STATE"])
+    if "commit_id" in args[-1]:
+        print(json.dumps({"user": os.environ["FAKE_OWNER"], "state": os.environ["FAKE_REVIEW_STATE"],
+                          "commit_id": os.environ["FAKE_REVIEW_COMMIT"], "body": os.environ["FAKE_REVIEW_BODY"]}))
+    else:
+        print(os.environ["FAKE_OWNER"] + "\\t" + os.environ["FAKE_REVIEW_STATE"])
 elif endpoint.endswith("/pulls/10"):
     if os.environ.get("GH_TOKEN") != os.environ["FAKE_APP_TOKEN"]:
         print("PR query must use the Reviewer App token", file=sys.stderr)
         sys.exit(84)
     if "@tsv" in args[-1]:
-        print("\\t".join(os.environ[k] for k in ("FAKE_HEAD", "FAKE_STATE", "FAKE_DRAFT", "FAKE_AUTO_MERGE")))
+        print("\\t".join(os.environ[k] for k in ("FAKE_HEAD", "FAKE_STATE", "FAKE_DRAFT", "FAKE_AUTO_MERGE", "FAKE_BASE_REF", "FAKE_BASE_SHA")))
     else:
         print(os.environ["FAKE_HEAD"])
 elif "/pulls/10/commits" in endpoint:
@@ -83,7 +89,16 @@ class ReviewRevisionTests(unittest.TestCase):
                compare_failure=False, history_length=2,
                slug="gachakra-cdx-review", step="Create review",
                owner="gachakra-cdx-review[bot]", review_state="COMMENTED",
-               review_event="COMMENT", comments="", state="open", draft=False, auto_merge=False):
+               review_event="COMMENT", comments="", state="open", draft=False, auto_merge=False,
+               base_ref="main", base_sha=BASE, reviewed_base_ref=None, reviewed_base_sha=None,
+               old_body=None, old_commit=REVIEWED):
+        bound = review_event != "COMMENT" or comments not in ("", "[]")
+        if reviewed_base_ref is None:
+            reviewed_base_ref = "main" if bound else ""
+        if reviewed_base_sha is None:
+            reviewed_base_sha = BASE if bound else ""
+        if old_body is None:
+            old_body = f"**Reviewed commit:** `{REVIEWED}`\n\nOriginal body"
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             gh = tmp / "gh"
@@ -95,7 +110,9 @@ class ReviewRevisionTests(unittest.TestCase):
             event.write_text(json.dumps({"inputs": {"review_body": "Independent review details",
                                                         "comment_body": "Independent comment",
                                                         "review_event": review_event,
-                                                        "review_comments": comments}}))
+                                                        "review_comments": comments,
+                                                        "reviewed_base_ref": reviewed_base_ref,
+                                                        "reviewed_base_sha": reviewed_base_sha}}))
             environment = dict(
                 os.environ,
                 PATH=f"{directory}:{os.environ['PATH']}",
@@ -107,6 +124,10 @@ class ReviewRevisionTests(unittest.TestCase):
                 FAKE_STATE=state,
                 FAKE_DRAFT=str(draft).lower(),
                 FAKE_AUTO_MERGE=str(auto_merge).lower(),
+                FAKE_BASE_REF=base_ref,
+                FAKE_BASE_SHA=base_sha,
+                FAKE_REVIEW_COMMIT=old_commit,
+                FAKE_REVIEW_BODY=old_body,
                 REVIEW_ID="20",
                 COMMENT_OPERATION="create", COMMENT_ID="",
                 REVIEW_OPERATION="update" if step == "Update review" else "create",
@@ -302,6 +323,56 @@ class ReviewRevisionTests(unittest.TestCase):
             self.assertEqual(result.returncode, 65, result.stderr)
             self.assertIsNone(post)
             self.assertEqual(len(calls), 1)
+
+    def test_bound_review_rejects_base_drift_and_missing_or_invalid_scope(self):
+        for verdict, comments in (("APPROVE", ""), ("REQUEST_CHANGES", ""),
+                                  ("COMMENT", json.dumps(INLINE))):
+            for options in ({"base_sha": OTHER}, {"base_ref": "release"},
+                            {"reviewed_base_ref": ""}, {"reviewed_base_sha": ""},
+                            {"reviewed_base_ref": "../main"}, {"reviewed_base_sha": "short"}):
+                with self.subTest(verdict=verdict, options=options):
+                    result, post, _ = self.invoke(REVIEWED, review_event=verdict,
+                                                  comments=comments, **options)
+                    self.assertNotEqual(result.returncode, 0, result.stderr)
+                    self.assertIsNone(post)
+
+    def test_bound_review_records_base_and_normalizes_sha(self):
+        result, post, _ = self.invoke(REVIEWED, review_event="APPROVE",
+                                      reviewed_base_sha=BASE.upper())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        body = self.assert_post(post)
+        self.assertIn(f"**Reviewed base commit:** `{BASE}`", body)
+        self.assertIn("**Reviewed base ref:** `main`", body)
+
+    def test_plain_comment_remains_independent_of_base(self):
+        result, post, _ = self.invoke(NEWER, base_ref="release", base_sha=OTHER)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("subsequent changes are not covered", self.assert_post(post))
+
+    def test_update_preserves_generated_scope_without_republishing_old_body(self):
+        prefix = (f"**Reviewed commit:** `{REVIEWED}`\n"
+                  f"**PR HEAD before posting:** `{NEWER}` — subsequent changes are not covered by this review.")
+        bound = (f"**Reviewed commit:** `{REVIEWED}`\n"
+                 f"**Reviewed base ref:** `main`\n**Reviewed base commit:** `{BASE}`")
+        for scope in (prefix, bound):
+            result, post, calls = self.invoke(NEWER, step="Update review",
+                                              old_body=scope + "\n\nOld text")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("body=" + scope + "\n\nIndependent review details", post["args"])
+            self.assertEqual(len(calls), 2)
+
+    def test_update_legacy_scope_is_not_invented_and_update_rechecks_ownership(self):
+        result, post, _ = self.invoke(NEWER, step="Update review", old_body="Legacy body")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        body = next(arg[5:] for arg in post["args"] if arg.startswith("body="))
+        self.assertIn(REVIEWED, body)
+        self.assertIn("Original scope details unavailable", body)
+        self.assertNotIn(NEWER, body)
+        for options in ({"owner": "another-bot[bot]"}, {"review_state": "APPROVED"},
+                        {"old_commit": "invalid"}):
+            result, post, _ = self.invoke(REVIEWED, step="Update review", **options)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIsNone(post)
 
     def test_duplicate_comment_fields_rejected_before_api(self):
         value = '[{"path":"src/example.ts","body":"first","body":"second","line":7,"side":"RIGHT"}]'

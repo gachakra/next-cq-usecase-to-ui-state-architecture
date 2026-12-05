@@ -15,7 +15,9 @@ Usage:
 With --reviewed-sha, creates a review anchored to the exact validated revision.
 Optional create flags, before the body: --event COMMENT|APPROVE|REQUEST_CHANGES
 and --comments-file <JSON-array-file>. Use -- before a body starting with --.
-COMMENT is the default. Formal verdicts and inline comments require current HEAD.
+COMMENT is the default. Formal verdicts and nonempty inline comments require
+--reviewed-base-ref <branch> and --reviewed-base-sha <full SHA> matching
+both the evaluated base and current PR HEAD. Plain COMMENT omits both.
 With --review-id, updates an existing COMMENT review owned by gachakra-cdx-review[bot].
 Newer PR commits do not block a plain COMMENT review of an ancestor revision.
 
@@ -38,6 +40,8 @@ review_id=''
 reviewed_sha=''
 review_event=''
 comments_file=''
+reviewed_base_ref=''
+reviewed_base_sha=''
 
 if [[ "${1:-}" == '--reviewed-sha' ]]; then
   reviewed_sha="${2:-}"
@@ -74,6 +78,17 @@ while (( $# > 0 )); do
         COMMENT|APPROVE|REQUEST_CHANGES) review_event="$2" ;;
         *) echo 'Unsupported review event.' >&2; exit 64 ;;
       esac
+      shift 2
+      ;;
+    --reviewed-base-ref)
+      [[ "$review_operation" == create && -z "$reviewed_base_ref" && $# -ge 2 && -n "$2" ]] || exit 64
+      git check-ref-format "refs/heads/$2" >/dev/null 2>&1 || exit 64
+      reviewed_base_ref="$2"
+      shift 2
+      ;;
+    --reviewed-base-sha)
+      [[ "$review_operation" == create && -z "$reviewed_base_sha" && $# -ge 2 && "$2" =~ ^[0-9a-fA-F]{40}$ ]] || exit 64
+      reviewed_base_sha="$(printf '%s' "$2" | tr 'A-F' 'a-f')"
       shift 2
       ;;
     --comments-file)
@@ -130,6 +145,12 @@ if [[ "${review_operation}" == 'update' ]]; then
   workflow_args+=(-f "review_id=${review_id}")
 else
   workflow_args+=(-f "reviewed_sha=${reviewed_sha}")
+  if [[ -n "$reviewed_base_ref" ]]; then
+    workflow_args+=(-f "reviewed_base_ref=$reviewed_base_ref")
+  fi
+  if [[ -n "$reviewed_base_sha" ]]; then
+    workflow_args+=(-f "reviewed_base_sha=$reviewed_base_sha")
+  fi
   if [[ -n "$review_event" ]]; then
     workflow_args+=(-f "review_event=$review_event")
   fi

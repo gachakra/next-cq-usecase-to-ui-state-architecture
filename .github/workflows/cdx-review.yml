@@ -37,6 +37,14 @@ on:
         description: Full reviewed commit SHA for a create operation
         required: false
         type: string
+      reviewed_base_ref:
+        description: Reviewed base branch name (required for verdicts and inline comments)
+        required: false
+        type: string
+      reviewed_base_sha:
+        description: Reviewed base branch commit SHA (required for verdicts and inline comments)
+        required: false
+        type: string
       review_body:
         description: Review body to post
         required: false
@@ -352,7 +360,14 @@ jobs:
             exit 65
           fi
           review_comments="${review_comments%.}"
-          if [[ "$REVIEW_OPERATION" == update && ( "$review_event" != COMMENT || -n "$review_comments" ) ]]; then
+          if ! reviewed_base_ref="$(read_publication_input reviewed_base_ref)" ||
+             ! reviewed_base_sha="$(read_publication_input reviewed_base_sha)"; then
+            echo 'Unable to read reviewed base.' >&2
+            exit 65
+          fi
+          reviewed_base_ref="${reviewed_base_ref%.}"
+          reviewed_base_sha="${reviewed_base_sha%.}"
+          if [[ "$REVIEW_OPERATION" == update && ( "$review_event" != COMMENT || -n "$review_comments" || -n "$reviewed_base_ref" || -n "$reviewed_base_sha" ) ]]; then
             echo 'Existing review updates cannot change verdict or inline comments.' >&2
             exit 64
           fi
@@ -490,15 +505,29 @@ jobs:
           }
           # Caller and direct workflow_dispatch inputs accept uppercase SHA.
           REVIEWED_SHA="$(printf '%s' "$REVIEWED_SHA" | tr 'A-F' 'a-f')"
-          # The review belongs to the examined revision, not a moving HEAD.
+          if ! reviewed_base_ref="$(read_publication_input reviewed_base_ref)" ||
+             ! reviewed_base_sha="$(read_publication_input reviewed_base_sha)"; then
+            echo 'Unable to read reviewed base.' >&2
+            exit 65
+          fi
+          reviewed_base_ref="${reviewed_base_ref%.}"
+          reviewed_base_sha="${reviewed_base_sha%.}"
+          # A verdict or diff location belongs to the examined HEAD and base.
+          # A plain COMMENT retains the existing ancestor-revision contract.
           if [[ "$review_event" == COMMENT && "$review_comments" == '[]' ]]; then
+            [[ -z "$reviewed_base_ref" && -z "$reviewed_base_sha" ]] || exit 64
             current_head="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '.head.sha')"
           else
-            # A verdict or inline location must target the current, open revision.
-            facts="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '[.head.sha, .state, (.draft | tostring), ((.auto_merge != null) | tostring)] | @tsv')"
-            IFS=$'\t' read -r current_head pr_state pr_draft pr_auto_merge <<< "$facts"
-            if [[ "$current_head" != "$REVIEWED_SHA" || "$pr_state" != open || ! "$pr_draft" =~ ^(true|false)$ || ! "$pr_auto_merge" =~ ^(true|false)$ ]]; then
-              echo 'Review verdicts and inline comments require the current open PR HEAD.' >&2
+            if [[ -z "$reviewed_base_ref" || ! "$reviewed_base_sha" =~ ^[0-9a-fA-F]{40}$ ]] ||
+               ! git check-ref-format "refs/heads/$reviewed_base_ref" >/dev/null 2>&1; then
+              echo 'Review verdicts and inline comments require the reviewed base ref and SHA.' >&2
+              exit 64
+            fi
+            reviewed_base_sha="$(printf '%s' "$reviewed_base_sha" | tr 'A-F' 'a-f')"
+            facts="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '[.head.sha, .state, (.draft | tostring), ((.auto_merge != null) | tostring), .base.ref, .base.sha] | @tsv')"
+            IFS=$'\t' read -r current_head pr_state pr_draft pr_auto_merge current_base_ref current_base_sha <<< "$facts"
+            if [[ "$current_head" != "$REVIEWED_SHA" || "$current_base_ref" != "$reviewed_base_ref" || "$current_base_sha" != "$reviewed_base_sha" || "$pr_state" != open || ! "$pr_draft" =~ ^(true|false)$ || ! "$pr_auto_merge" =~ ^(true|false)$ ]]; then
+              echo 'Review verdicts and inline comments require the current open PR HEAD and base.' >&2
               exit 65
             fi
             if [[ "$review_event" != COMMENT && "$pr_draft" != false ]]; then
@@ -511,6 +540,11 @@ jobs:
             fi
           fi
           scope_note="**Reviewed commit:** \`${REVIEWED_SHA}\`"
+          if [[ -n "$reviewed_base_sha" ]]; then
+            # Encode the ref for a literal, single-line Markdown scope label.
+            base_label="$(printf '%s' "$reviewed_base_ref" | python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read(), safe="/._-"))')"
+            scope_note+=$'\n'"**Reviewed base ref:** \`${base_label}\`"$'\n'"**Reviewed base commit:** \`${reviewed_base_sha}\`"
+          fi
           if [[ "$current_head" != "$REVIEWED_SHA" ]]; then
             # PR commits API lists at most 250 commits, regardless of pagination.
             # Compare's merge-base is authoritative for ancestry even beyond 250.
@@ -616,10 +650,43 @@ jobs:
             fi
             printf '%s\n' "$response"
           }
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$REVIEW_ID" =~ ^[1-9][0-9]*$ ]] || exit 64
+          # Preserve only recognized generated scope lines, not old free text.
+          # Recheck ownership/state in the same read used for scope recovery.
+          review_facts="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews/${REVIEW_ID}" --jq '{user: .user.login, state, commit_id, body}')"
+          if ! scope_note="$(printf '%s' "$review_facts" | python3 -c '
+          import json, re, sys
+          try:
+              review = json.load(sys.stdin)
+              commit = review["commit_id"]
+              body = review["body"]
+              if review["user"] != "gachakra-cdx-review[bot]" or review["state"] != "COMMENTED" or not re.fullmatch(r"[0-9a-f]{40}", commit) or not isinstance(body, str):
+                  raise ValueError
+              first = "**Reviewed commit:** `"+commit+"`"
+              prefix, sep, _ = body.partition("\n\n")
+              lines = prefix.split("\n")
+              # Unknown legacy scope must not be inferred from current PR facts.
+              base_ref = r"\*\*Reviewed base ref:\*\* `(?:[A-Za-z0-9._/-]|%[0-9A-F]{2})+`"
+              base_sha = r"\*\*Reviewed base commit:\*\* `[0-9a-f]{40}`"
+              later = r"\*\*PR HEAD before posting:\*\* `[0-9a-f]{40}` — subsequent changes are not covered by this review\."
+              unavailable = "**Original scope details unavailable:** this edit does not extend the reviewed revision."
+              rest = lines[1:]
+              if len(rest) >= 2 and re.fullmatch(base_ref, rest[0]) and re.fullmatch(base_sha, rest[1]):
+                  rest = rest[2:]
+              if sep and lines[0] == first and (not rest or (len(rest) == 1 and (re.fullmatch(later, rest[0]) or rest[0] == unavailable))):
+                  print(prefix)
+              else:
+                  print(first + "\n" + unavailable)
+          except (ValueError, TypeError, KeyError, AttributeError):
+              sys.exit(65)
+          ' 2>/dev/null)"; then
+            echo 'Review scope could not be verified.' >&2
+            exit 65
+          fi
           gh api \
             --method PUT \
             "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews/${REVIEW_ID}" \
-            --raw-field body="$REVIEW_BODY" --silent
+            --raw-field body="${scope_note}"$'\n\n'"${REVIEW_BODY}" --silent
 
 
   manage-pr-comment:
