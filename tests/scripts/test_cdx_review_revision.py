@@ -70,10 +70,14 @@ elif endpoint.endswith("/pulls/10"):
     if os.environ.get("GH_TOKEN") != os.environ["FAKE_APP_TOKEN"]:
         print("PR query must use the Reviewer App token", file=sys.stderr)
         sys.exit(84)
-    if "@tsv" in args[-1]:
-        print("\\t".join(os.environ[k] for k in ("FAKE_HEAD", "FAKE_STATE", "FAKE_DRAFT", "FAKE_AUTO_MERGE", "FAKE_BASE_REF", "FAKE_BASE_SHA")))
-    else:
+    if "--jq" in args:
+        if args[-1] != ".head.sha":
+            print("Unexpected PR projection", file=sys.stderr)
+            sys.exit(86)
         print(os.environ["FAKE_HEAD"])
+    elif "--silent" not in args:
+        # Return the raw API JSON; the production validator must check types.
+        print(os.environ["FAKE_PR_RESPONSE"])
 elif "/pulls/10/commits" in endpoint:
     # GitHub's pull-request commit listing omits older commits past 250.
     for index in range(250):
@@ -91,7 +95,15 @@ class ReviewRevisionTests(unittest.TestCase):
                owner="gachakra-cdx-review[bot]", review_state="COMMENTED",
                review_event="COMMENT", comments="", state="open", draft=False, auto_merge=False,
                base_ref="main", base_sha=BASE, reviewed_base_ref=None, reviewed_base_sha=None,
-               old_body=None, old_commit=REVIEWED):
+               old_body=None, old_commit=REVIEWED, pr_response=None):
+        if pr_response is None:
+            pr_response = json.dumps({
+                "head": {"sha": head},
+                "base": {"ref": base_ref, "sha": base_sha},
+                "state": state,
+                "draft": draft,
+                "auto_merge": {"enabled_by": {"login": "fixture"}} if auto_merge else None,
+            })
         bound = review_event != "COMMENT" or comments not in ("", "[]")
         if reviewed_base_ref is None:
             reviewed_base_ref = "main" if bound else ""
@@ -121,11 +133,7 @@ class ReviewRevisionTests(unittest.TestCase):
                 EXPECTED_LOGIN="gachakra-cdx-review[bot]",
                 FAKE_OWNER=owner,
                 FAKE_REVIEW_STATE=review_state,
-                FAKE_STATE=state,
-                FAKE_DRAFT=str(draft).lower(),
-                FAKE_AUTO_MERGE=str(auto_merge).lower(),
-                FAKE_BASE_REF=base_ref,
-                FAKE_BASE_SHA=base_sha,
+                FAKE_PR_RESPONSE=pr_response,
                 FAKE_REVIEW_COMMIT=old_commit,
                 FAKE_REVIEW_BODY=old_body,
                 REVIEW_ID="20",
@@ -270,6 +278,42 @@ class ReviewRevisionTests(unittest.TestCase):
         result, post, _ = self.invoke(REVIEWED, review_event="APPROVE", auto_merge=True)
         self.assertEqual(result.returncode, 65, result.stderr)
         self.assertIsNone(post)
+
+    def test_bound_reviews_reject_missing_and_malformed_raw_pr_facts(self):
+        valid = {"head": {"sha": REVIEWED}, "base": {"ref": "main", "sha": BASE},
+                 "state": "open", "draft": False, "auto_merge": None}
+        invalid = [json.dumps({k: v for k, v in valid.items() if k != field})
+                   for field in valid]
+        for field, values in (
+            ("draft", ("false", "true", None, 0, [], {})),
+            ("auto_merge", ("null", "false", False, 0, [])),
+            ("head", (None, [], {}, {"sha": [REVIEWED]})),
+            ("base", (None, [], {}, {"ref": "main"}, {"ref": ["main"], "sha": BASE})),
+            ("state", (None, False, ["open"])),
+        ):
+            invalid.extend(json.dumps(dict(valid, **{field: value})) for value in values)
+        invalid.extend(("not JSON", "[]", "null",
+                        json.dumps(valid) + "\n{}",
+                        json.dumps(valid)[:-1] + ', "draft": false}'))
+        for verdict, comments in (("APPROVE", ""), ("REQUEST_CHANGES", ""),
+                                  ("COMMENT", json.dumps(INLINE))):
+            for response in invalid:
+                with self.subTest(verdict=verdict, response=response):
+                    result, post, calls = self.invoke(REVIEWED, review_event=verdict,
+                                                      comments=comments, pr_response=response)
+                    self.assertEqual(result.returncode, 65, result.stderr)
+                    self.assertIsNone(post)
+                    self.assertEqual(len(calls), 1)
+                    self.assertNotIn("--method", calls[0]["args"])
+                    self.assertNotIn("--jq", calls[0]["args"])
+
+    def test_known_active_auto_merge_does_not_block_nonapproval(self):
+        for verdict, comments in (("REQUEST_CHANGES", ""),
+                                  ("COMMENT", json.dumps(INLINE))):
+            result, post, _ = self.invoke(REVIEWED, review_event=verdict,
+                                          comments=comments, auto_merge=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIsNotNone(post)
 
     def test_inline_comments_are_batched_with_verdict_and_revision(self):
         comments = [

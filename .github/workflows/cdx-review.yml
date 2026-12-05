@@ -524,20 +524,44 @@ jobs:
               exit 64
             fi
             reviewed_base_sha="$(printf '%s' "$reviewed_base_sha" | tr 'A-F' 'a-f')"
-            facts="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '[.head.sha, .state, (.draft | tostring), ((.auto_merge != null) | tostring), .base.ref, .base.sha] | @tsv')"
-            IFS=$'\t' read -r current_head pr_state pr_draft pr_auto_merge current_base_ref current_base_sha <<< "$facts"
-            if [[ "$current_head" != "$REVIEWED_SHA" || "$current_base_ref" != "$reviewed_base_ref" || "$current_base_sha" != "$reviewed_base_sha" || "$pr_state" != open || ! "$pr_draft" =~ ^(true|false)$ || ! "$pr_auto_merge" =~ ^(true|false)$ ]]; then
-              echo 'Review verdicts and inline comments require the current open PR HEAD and base.' >&2
+            # Validate the original JSON before any lossy projection. Missing
+            # fields and malformed types must not become ready/disabled facts.
+            if ! gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" | python3 -c '
+          import json, sys
+
+          def unique_object(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError
+                  result[key] = value
+              return result
+
+          def reject_constant(value):
+              raise ValueError
+
+          try:
+              head, base_ref, base_sha, event = sys.argv[1:]
+              pr = json.load(sys.stdin, object_pairs_hook=unique_object, parse_constant=reject_constant)
+              if not isinstance(pr, dict) or not isinstance(pr["head"], dict) or not isinstance(pr["base"], dict):
+                  raise ValueError
+              draft, auto_merge = pr["draft"], pr["auto_merge"]
+              if type(draft) is not bool or (auto_merge is not None and not isinstance(auto_merge, dict)):
+                  raise ValueError
+              if pr["state"] != "open" or pr["head"]["sha"] != head or pr["base"]["ref"] != base_ref or pr["base"]["sha"] != base_sha:
+                  raise ValueError
+              if event != "COMMENT" and draft is not False:
+                  raise ValueError
+              # A known, explicit JSON null is the only disabled state.
+              if event == "APPROVE" and auto_merge is not None:
+                  raise ValueError
+          except (ValueError, TypeError, KeyError, RecursionError):
+              sys.exit(65)
+          ' "$REVIEWED_SHA" "$reviewed_base_ref" "$reviewed_base_sha" "$review_event" 2>/dev/null; then
+              echo 'Review target state or revision could not be verified.' >&2
               exit 65
             fi
-            if [[ "$review_event" != COMMENT && "$pr_draft" != false ]]; then
-              echo 'A formal verdict requires a ready-for-review PR.' >&2
-              exit 65
-            fi
-            if [[ "$review_event" == APPROVE && "$pr_auto_merge" != false ]]; then
-              echo 'Approval refused while PR auto-merge is active.' >&2
-              exit 65
-            fi
+            current_head="$REVIEWED_SHA"
           fi
           scope_note="**Reviewed commit:** \`${REVIEWED_SHA}\`"
           if [[ -n "$reviewed_base_sha" ]]; then
