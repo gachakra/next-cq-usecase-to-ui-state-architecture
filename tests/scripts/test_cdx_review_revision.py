@@ -82,6 +82,8 @@ class ReviewRevisionTests(unittest.TestCase):
             gh.chmod(0o755)
             capture = tmp / "capture.json"
             calls = tmp / "gh-calls.jsonl"
+            event = tmp / "event.json"
+            event.write_text(json.dumps({"inputs": {"review_body": "Independent review details"}}))
             environment = dict(
                 os.environ,
                 PATH=f"{directory}:{os.environ['PATH']}",
@@ -89,6 +91,7 @@ class ReviewRevisionTests(unittest.TestCase):
                 COMPARE_TOKEN="read-only-contents-test-token",
                 FAKE_APP_TOKEN="review-app-test-token",
                 GH_REPO="test/project",
+                GITHUB_EVENT_PATH=str(event),
                 PR_NUMBER="10",
                 REVIEW_BODY="Independent review details",
                 REVIEWED_SHA=reviewed,
@@ -115,7 +118,10 @@ class ReviewRevisionTests(unittest.TestCase):
         self.assertIsNotNone(post)
         self.assertEqual(post["token"], "review-app-test-token")
         self.assertIn("commit_id=" + commit, post["args"])
-        return next(arg[5:] for arg in post["args"] if arg.startswith("body="))
+        body = next(arg[5:] for arg in post["args"] if arg.startswith("body="))
+        self.assertTrue(body.endswith("\n\nIndependent review details"))
+        self.assertIn("--silent", post["args"])
+        return body
 
     def test_same_head_anchors_review(self):
         result, post, calls = self.invoke(REVIEWED)

@@ -16,6 +16,7 @@ on:
         options:
           - review
           - comment
+          - verify-identity
       review_operation:
         description: Create or update a review
         required: true
@@ -62,28 +63,43 @@ permissions: {}
 
 jobs:
   verify-review-bot:
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
     if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event_name == 'workflow_dispatch' &&
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-review.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
+      inputs.surface == 'verify-identity'
+    environment: cdx-review-privileged
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
       - name: Create review GitHub App token
         id: review-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_REVIEW_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_REVIEW_PRIVATE_KEY }}
-          permission-pull-requests: write
+          private-key: ${{ secrets.CDX_REVIEW_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-pull-requests: read
 
       - name: Verify review bot can access pull request
         env:
           GH_TOKEN: ${{ steps.review-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ inputs.pull_request_number }}
         run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || exit 64
           gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --silent
 
   verify-dispatch-helper:
@@ -97,7 +113,9 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Verify helper syntax
         run: |
@@ -123,6 +141,10 @@ jobs:
           fi
 
           shift 3
+          [[ "$#" == 5 && "$1" == --ref && "$2" == main && "$3" == --repo && "$4" == "github.com/$GITHUB_REPOSITORY" && "$5" == --json ]] || exit 1
+          fields="$(python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)))')"
+          mapfile -d '' -t input_args < <(printf '%s' "$fields" | python3 -c 'import json,sys; sys.stdout.buffer.write(b"".join(b"-f\0" + (k+"="+v).encode() + b"\0" for k,v in json.load(sys.stdin).items()))')
+          set -- --ref main "${input_args[@]}"
 
           found_ref=false
           found_operation=false
@@ -186,6 +208,8 @@ jobs:
           EOF
 
           chmod +x "$RUNNER_TEMP/cdx-test-bin/gh"
+          # Test-only scanner alongside the mock gh CLI; no live publication.
+          install -m 0755 tests/scripts/fixtures/fake_gitleaks.py "$RUNNER_TEMP/cdx-test-bin/gitleaks"
           export PATH="$RUNNER_TEMP/cdx-test-bin:$PATH"
 
           EXPECTED_OPERATION=create \
@@ -208,7 +232,7 @@ jobs:
             EXPECTED_PR_NUMBER=43 \
             EXPECTED_REVIEW_ID='' \
             EXPECTED_REVIEWED_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
-            EXPECTED_REVIEW_BODY=$'stdin line 1\nstdin line 2' \
+            EXPECTED_REVIEW_BODY=$'stdin line 1\nstdin line 2\n' \
               bash scripts/cdx-review.sh 43 --reviewed-sha bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
           EXPECTED_OPERATION=update \
@@ -222,7 +246,21 @@ jobs:
         run: python3 -m unittest discover -s tests/scripts -p 'test_cdx_review_revision.py'
 
   post-review:
-    if: github.event_name == 'workflow_dispatch' && inputs.surface == 'review'
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-review.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
+      inputs.surface == 'review' && (inputs.review_operation == 'create' || inputs.review_operation == 'update')
+    environment: cdx-review-privileged
     # Compare API requires Contents:read. Only the GITHUB_TOKEN gets this
     # read-only capability; the Reviewer App token remains PR-write-only.
     permissions:
@@ -233,19 +271,41 @@ jobs:
     steps:
       - name: Create review GitHub App token
         id: review-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_REVIEW_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_REVIEW_PRIVATE_KEY }}
+          private-key: ${{ secrets.CDX_REVIEW_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
           permission-pull-requests: write
 
       - name: Validate review operation
         env:
-          REVIEW_BODY: ${{ inputs.review_body }}
           REVIEW_OPERATION: ${{ inputs.review_operation }}
           REVIEW_ID: ${{ inputs.review_id }}
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
+          set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! REVIEW_BODY="$(read_publication_input review_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          REVIEW_BODY="${REVIEW_BODY%.}"
           if [[ -z "${REVIEW_BODY//[[:space:]]/}" ]]; then
             echo "review_body must not be empty for review operations." >&2
             exit 64
@@ -286,9 +346,38 @@ jobs:
           COMPARE_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
-          REVIEW_BODY: ${{ inputs.review_body }}
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
+          set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! REVIEW_BODY="$(read_publication_input review_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          REVIEW_BODY="${REVIEW_BODY%.}"
+          # Keep API diagnostics and failed responses out of public logs.
+          gh() {
+            local response
+            if ! response="$(command gh "$@" 2>/dev/null)"; then
+              echo 'GitHub operation failed.' >&2
+              return 65
+            fi
+            printf '%s\n' "$response"
+          }
           # Caller and direct workflow_dispatch inputs accept uppercase SHA.
           REVIEWED_SHA="$(printf '%s' "$REVIEWED_SHA" | tr 'A-F' 'a-f')"
           # The review belongs to the examined revision, not a moving HEAD.
@@ -316,7 +405,7 @@ jobs:
             "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews" \
             --raw-field event='COMMENT' \
             --raw-field "commit_id=${REVIEWED_SHA}" \
-            --raw-field body="${scope_note}"$'\n\n'"${REVIEW_BODY}"
+            --raw-field body="${scope_note}"$'\n\n'"${REVIEW_BODY}" --silent
 
       - name: Verify review ownership
         if: inputs.review_operation == 'update'
@@ -345,32 +434,76 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEW_ID: ${{ inputs.review_id }}
-          REVIEW_BODY: ${{ inputs.review_body }}
         run: |
+          set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! REVIEW_BODY="$(read_publication_input review_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          REVIEW_BODY="${REVIEW_BODY%.}"
+          # Keep API diagnostics and failed responses out of public logs.
+          gh() {
+            local response
+            if ! response="$(command gh "$@" 2>/dev/null)"; then
+              echo 'GitHub operation failed.' >&2
+              return 65
+            fi
+            printf '%s\n' "$response"
+          }
           gh api \
             --method PUT \
             "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews/${REVIEW_ID}" \
-            --raw-field body="$REVIEW_BODY"
+            --raw-field body="$REVIEW_BODY" --silent
 
 
   manage-pr-comment:
-    if: github.event_name == 'workflow_dispatch' && inputs.surface == 'comment'
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-review.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
+      inputs.surface == 'comment' && (inputs.comment_operation == 'create' || inputs.comment_operation == 'update' || inputs.comment_operation == 'delete')
+    environment: cdx-review-privileged
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
       - name: Create review GitHub App token
         id: review-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_REVIEW_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_REVIEW_PRIVATE_KEY }}
+          private-key: ${{ secrets.CDX_REVIEW_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
           permission-pull-requests: write
 
       - name: Create or update review Bot conversation comment
         env:
           APP_SLUG: ${{ steps.review-token.outputs.app-slug }}
-          COMMENT_BODY: ${{ inputs.comment_body }}
           COMMENT_ID: ${{ inputs.comment_id }}
           COMMENT_OPERATION: ${{ inputs.comment_operation }}
           GH_REPO: ${{ github.repository }}
@@ -378,6 +511,35 @@ jobs:
           PR_NUMBER: ${{ inputs.pull_request_number }}
         run: |
           set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! COMMENT_BODY="$(read_publication_input comment_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          COMMENT_BODY="${COMMENT_BODY%.}"
+          # Keep API diagnostics and failed responses out of public logs.
+          gh() {
+            local response
+            if ! response="$(command gh "$@" 2>/dev/null)"; then
+              echo 'GitHub operation failed.' >&2
+              return 65
+            fi
+            printf '%s\n' "$response"
+          }
 
           if [[ "$APP_SLUG" != 'gachakra-cdx-review' ]]; then
             echo "Unexpected GitHub App slug: $APP_SLUG" >&2
