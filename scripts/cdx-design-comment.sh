@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 usage() {
   cat <<'EOF'
 Usage:
-  bash scripts/cdx-design-comment.sh <pull-request-number> [--ref <branch>] "<comment body>"
-  bash scripts/cdx-design-comment.sh <pull-request-number> [--ref <branch>] --comment-id <comment-id> "<comment body>"
-  bash scripts/cdx-design-comment.sh <pull-request-number> [--ref <branch>] --delete-comment-id <comment-id>
+  bash scripts/cdx-design-comment.sh <pull-request-number> [--ref main] "<comment body>"
+  bash scripts/cdx-design-comment.sh <pull-request-number> [--ref main] --comment-id <comment-id> "<comment body>"
+  bash scripts/cdx-design-comment.sh <pull-request-number> [--ref main] --delete-comment-id <comment-id>
   printf '%s\n' "<comment body>" | bash scripts/cdx-design-comment.sh <pull-request-number> [--comment-id <comment-id>]
 
 Without a comment ID option, posts a new pull request conversation comment as gachakra-cdx-design[bot].
 With --comment-id, updates an existing conversation comment owned by gachakra-cdx-design[bot].
 With --delete-comment-id, deletes an existing conversation comment owned by gachakra-cdx-design[bot].
-The workflow ref defaults to main. Use --ref for an unmerged workflow change.
+The privileged workflow ref is main only. Use credential-free CI for unmerged workflow tests.
 EOF
 }
 
@@ -72,7 +73,15 @@ while (( $# > 0 )); do
   esac
 done
 
-git check-ref-format --branch "$workflow_ref" >/dev/null
+# Local defense in depth: refuse before any upload or dispatch.
+if [[ "$workflow_ref" != main ]]; then
+  echo 'Privileged publication requires the main workflow ref.' >&2
+  exit 64
+fi
+if ! git check-ref-format --branch "$workflow_ref" >/dev/null 2>&1; then
+  echo 'Invalid branch ref.' >&2
+  exit 64
+fi
 
 comment_body=''
 
@@ -84,7 +93,8 @@ if [[ "$operation" == 'delete-comment' ]]; then
 elif (( $# > 0 )); then
   comment_body="$*"
 elif [[ ! -t 0 ]]; then
-  comment_body="$(cat)"
+  comment_body="$(python3 "$script_dir/security/read-publication-text.py")"
+  comment_body="${comment_body%.}"
 else
   usage >&2
   exit 64
@@ -120,7 +130,9 @@ if [[ -n "$comment_id" ]]; then
   workflow_args+=(-f "comment_id=$comment_id")
 fi
 
-gh "${workflow_args[@]}"
+# Check the exact outbound fields before any workflow dispatch.
+printf '%s\0' "${workflow_args[@]}" |
+  python3 "$script_dir/security/dispatch-metadata.py"
 
 case "$operation" in
   comment)

@@ -15,10 +15,15 @@ if (argv[0] !== 'workflow'
 }
 let ref = null;
 let stdinField = null;
+let jsonOutput = false;
 const inputs = {};
 for (let i = 3; i < argv.length; i++) {
   const arg = argv[i];
-  if (arg === '--stdin-field') {
+  if (arg === '--json-output') {
+    if (jsonOutput) throw new Error('Duplicate JSON output flag.');
+    jsonOutput = true;
+  }
+  else if (arg === '--stdin-field') {
     if (stdinField !== null) throw new Error('Duplicate stdin field.');
     stdinField = argv[++i];
     if (stdinField !== 'patch_gzip_base64') throw new Error('Unexpected stdin field.');
@@ -44,4 +49,10 @@ if (stdinField !== null) {
   if (Object.hasOwn(inputs, stdinField)) throw new Error('Duplicate input field: ' + stdinField);
   inputs[stdinField] = readFileSync(0, 'utf8');
 }
-process.stdout.write(String(Buffer.byteLength(JSON.stringify({ ref, inputs }), 'utf8')));
+const size = Buffer.byteLength(JSON.stringify({ ref, inputs }), 'utf8');
+if (jsonOutput) {
+  if (size > 60000) throw new Error('Workflow inputs exceed the safe limit.');
+  process.stdout.write(JSON.stringify(inputs));
+} else {
+  process.stdout.write(String(size));
+}

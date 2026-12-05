@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -15,6 +16,10 @@ FAKE_GH = '''#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
 args = sys.argv[1:]
+if args[:2] == ["workflow", "run"]:
+    assert args[3:] == ["--ref", "main", "--repo", "github.com/gachakra/next-cq-usecase-to-ui-state-architecture", "--json"], args
+    fields = json.load(sys.stdin)
+    args = args[:5] + [item for key, value in fields.items() for item in ("-f", key + "=" + value)]
 with open(os.environ["TEST_CALLS"], "a") as output:
     output.write(json.dumps(args) + "\\n")
 if args == ["auth", "status"]:
@@ -43,9 +48,13 @@ class DesignUpdateBranchTest(unittest.TestCase):
         subprocess.run(["git", "init", "--quiet", "--initial-branch=feature/design-task", str(self.task)], check=True)
         subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
                         "commit", "--quiet", "--allow-empty", "-m", "fixture"], cwd=self.task, check=True)
+        subprocess.run(["git", "remote", "add", "origin", "https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture.git"], cwd=self.task, check=True)
         fake = self.directory / "gh"
         fake.write_text(FAKE_GH)
         fake.chmod(0o755)
+        scanner = self.directory / "gitleaks"
+        shutil.copyfile(ROOT / "tests/scripts/fixtures/fake_gitleaks.py", scanner)
+        scanner.chmod(0o755)
         self.calls_file = self.directory / "calls.jsonl"
         self.snapshot_file = self.directory / "snapshot.json"
         self.snapshot = {
@@ -76,11 +85,11 @@ class DesignUpdateBranchTest(unittest.TestCase):
         return [json.loads(line) for line in self.calls_file.read_text().splitlines()]
 
     def test_helper_dispatches_explicit_branch_update_without_patch(self):
-        result = self.run_script(HELPER, "update-branch", "72", "--ref", "chore/new-policy")
+        result = self.run_script(HELPER, "update-branch", "72", "--ref", "main")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [
             ["auth", "status"],
-            ["workflow", "run", "cdx-design.yml", "--ref", "chore/new-policy",
+            ["workflow", "run", "cdx-design.yml", "--ref", "main",
              "-f", "operation=update-branch",
              "-f", "expected_head_ref=feature/design-task",
              "-f", "expected_head_sha=" + subprocess.check_output(

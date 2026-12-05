@@ -22,7 +22,8 @@ def workflow_step(role, name):
 class CommitAttributionTest(unittest.TestCase):
     def exercise(self, role, *, custom="", enabled=False, name="", email="", merge=False,
                  invalid=False, duplicate=False, divider=False, override=False,
-                 suffix="", other_trailer=False, suffix_after_trailers=False):
+                 suffix="", other_trailer=False, suffix_after_trailers=False,
+                 tree_mismatch=False):
         with tempfile.TemporaryDirectory(prefix="cdx-attribution-") as directory:
             root = Path(directory)
             repo = root / "task"
@@ -83,9 +84,10 @@ class CommitAttributionTest(unittest.TestCase):
             if enabled and name and email and expected_trailer not in expected_trailers:
                 expected_trailers.append(expected_trailer)
             (root / "event.json").write_text(json.dumps({"inputs": {"commit_message": message}}))
+            expected_tree = git("write-tree")
             env.update(COMMIT_MESSAGE=message, SOURCE_SHA=source,
                        MERGE_MAIN_SHA=main if merge else "",
-                       EXPECTED_TREE_SHA=git("write-tree") if merge else "")
+                       EXPECTED_TREE_SHA="0" * 40 if tree_mismatch else expected_tree)
 
             if override:
                 env["GIT_AUTHOR_NAME"] = "Unexpected identity"
@@ -108,6 +110,7 @@ class CommitAttributionTest(unittest.TestCase):
             bot_email = f"12345+fixture-{role}[bot]@users.noreply.github.com"
             self.assertEqual(git("show", "-s", "--format=%an%n%ae%n%cn%n%ce"),
                              "\n".join((bot_name, bot_email, bot_name, bot_email)))
+            self.assertEqual(git("rev-parse", "HEAD^{tree}"), expected_tree)
             parents = git("show", "-s", "--format=%P").split()
             self.assertEqual(parents, [source, main] if merge else [source])
             body = git("show", "-s", "--format=%B")
@@ -136,6 +139,13 @@ class CommitAttributionTest(unittest.TestCase):
             self.exercise(role, enabled=True)
             self.exercise(role, custom="Fixture Bot", enabled=True, name=NAME,
                           email=EMAIL, duplicate=True)
+
+    def test_attribution_never_overrides_tree_integrity(self):
+        for role in ROLES:
+            for merge in (False, True):
+                with self.subTest(role=role, merge=merge):
+                    self.exercise(role, enabled=True, name=NAME, email=EMAIL,
+                                  merge=merge, tree_mismatch=True, invalid=True)
 
     def test_divider_and_existing_trailer_preserve_entire_body(self):
         for role in ROLES:
