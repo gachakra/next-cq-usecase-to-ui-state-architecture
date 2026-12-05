@@ -26,6 +26,9 @@ Options:
       Publish a resolved, in-progress merge of this exact latest main commit.
       Requires --base main and an existing target branch.
 
+  --co-author
+      Add configured human co-author for substantive collaboration.
+
   --pr-title <title>
       Create a pull request after pushing, using this title.
 
@@ -74,6 +77,7 @@ shift 2
 base_branch='main'
 workflow_ref='main'
 merge_main_sha=''
+include_co_author=false
 pull_request_title=''
 pull_request_body=''
 scope_mode=''
@@ -81,6 +85,10 @@ scope_paths=()
 
 while (( $# > 0 )); do
   case "$1" in
+    --co-author)
+      include_co_author=true
+      shift
+      ;;
     --path)
       if (( $# < 2 )) || [[ -z "$2" || "$scope_mode" == all ]]; then
         echo 'A nonempty --path is required and cannot be combined with --all-changes.' >&2
@@ -277,6 +285,10 @@ workflow_args=(
   -f "commit_message=${commit_message}"
   -f "create_pull_request=${create_pull_request}"
 )
+
+if [[ "$include_co_author" == true ]]; then
+  workflow_args+=(-f 'co_author=true')
+fi
 
 if [[ -n "$merge_main_sha" ]]; then
   workflow_args+=(

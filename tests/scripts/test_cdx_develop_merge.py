@@ -134,6 +134,24 @@ class MainMergePublicationTest(unittest.TestCase):
         self.assertEqual(self.git(runner, 'write-tree'), submitted_tree)
         self.assertEqual((runner / 'unstaged.txt').read_text(), 'resolved untracked content\n')
 
+    def test_attribution_opt_in_in_resolved_main_merge(self):
+        self.git(self.task, 'remote', 'set-url', 'origin',
+                 'https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture.git')
+        for role in ('develop', 'design'):
+            with self.subTest(role=role):
+                self.calls.unlink(missing_ok=True)
+                before = self.git(self.task, 'write-tree')
+                result = subprocess.run(
+                    ['bash', str(ROOT / 'scripts' / f'cdx-{role}.sh'),
+                     'feature/task', 'Merge latest main', '--merge-main-sha', self.main,
+                     '--co-author'], cwd=self.task, env=self.env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                dispatch = [json.loads(line) for line in self.calls.read_text().splitlines()][-1]
+                self.assertIn('co_author=true', dispatch)
+                self.assertIn('expected_tree_sha=' + before, dispatch)
+                self.assertIn('merge_main_sha=' + self.main, dispatch)
+                self.assertEqual(self.git(self.task, 'write-tree'), before)
+
     def test_helper_refuses_silent_flattening_or_wrong_merge_head(self):
         for args in ([], ['--merge-main-sha', self.source], ['--merge-main-sha', self.main, '--base', 'develop']):
             result = subprocess.run(['bash', str(HELPER), 'feature/task', 'Merge', *args], cwd=self.task,

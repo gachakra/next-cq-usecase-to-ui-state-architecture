@@ -403,6 +403,39 @@ class PatchTransportTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call[0] for call in self.commands()], ["auth", "workflow"])
 
+    def test_attribution_opt_in_preserves_inspected_tree_and_transport(self):
+        for role in ROLES:
+            for large in (False, True):
+                for enabled in (False, True):
+                    with self.subTest(role=role, large=large, enabled=enabled):
+                        self.calls.unlink(missing_ok=True)
+                        self.edit(large=large)
+                        filename = "package-lock-like.txt" if large else "note.txt"
+                        result = self.invoke(role, args=["--co-author"] if enabled else [])
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        calls = self.commands()
+                        self.assertEqual([c[0] for c in calls],
+                                         ["auth", "api", "workflow"] if large else ["auth", "workflow"])
+                        dispatch = calls[-1]
+                        self.assertEqual("co_author=true" in dispatch, enabled)
+                        patch = (gzip.decompress(self.blob.read_bytes()) if large
+                                 else self.inline_patch.read_bytes())
+                        self.assertIn("patch_sha256=" + hashlib.sha256(patch).hexdigest(), dispatch)
+                        self.run_git("add", filename)
+                        self.assertIn("expected_tree_sha=" + self.run_git("write-tree"), dispatch)
+                        self.run_git("reset", "HEAD", "--", filename)
+                        (self.repository / filename).unlink()
+
+    def test_attribution_does_not_bypass_metadata_inspection(self):
+        self.edit()
+        for role in ROLES:
+            self.calls.unlink(missing_ok=True)
+            result = self.invoke(role, args=["--co-author", "--pr-title", "Title",
+                                            "--pr-body", "TEST_PUBLICATION_DENIED"])
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(self.commands(), [["auth", "status"]])
+            self.assertNotIn("TEST_PUBLICATION_DENIED", result.stderr)
+
     def test_blob_upload_failure_does_not_dispatch(self):
         self.edit(large=True)
         for setting in ({"TEST_FAIL_UPLOAD": "yes"}, {"TEST_BAD_BLOB_SHA": "yes"}):

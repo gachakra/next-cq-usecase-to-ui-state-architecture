@@ -183,6 +183,26 @@ Local Commit（ローカル履歴の変更）と Remote Publication（GitHub 上
 
 PR 本文には持続する目的、製品 Scope、受入条件、設計理由、制約を残し、継続的に書き換える進捗 Log にしない。Draft / Ready / Merged と CI は GitHub PR State / Checks、Review 指摘は Review が表す。重要な節目は必要に応じて正確な SHA とともに Conversation Comment で参照できる。非公開 Preflight 全体を PR へコピーしない。
 
+### Commit Attribution
+
+GitHub App の認証・権限・Role と、Git Commit の Author / Committer metadata は別の契約である。Developer / Designer の公開 Commit は従来どおり専用 Bot 経路のみを使い、Author / Committer Email は App の noreply を維持する。設定済みなら Role 別 Author Name を両者に用い、未設定なら従来の Bot login を用いる。
+
+ユーザーと実質的な共同設計・実装を行った変更では、通常の公開 Helper `scripts/cdx-develop.sh` / `scripts/cdx-design.sh` に `--co-author` を付ける（解決済みの二親 Merge Commit も対象）。純粋な自動処理や機械的な同期には付けない。個人 Name / Email を Agent が Commit Message や dispatch input に直接組み立てず、Workflow が Repository Variables から標準の `Co-authored-by:` Trailer を付加する。同一 Trailer の重複を避ける。この指定は公開許可を追加せず、Reviewer の Code 公開権限も付与しない。
+
+Repository 管理者が設定する公開専用 Attribution metadata（Credential / Secret ではなく、Git 履歴や Actions Log に公開され得る値）:
+
+| Role | Author Name Variable | Co-author Email Variable |
+|---|---|---|
+| Developer | `CDX_DEVELOP_AUTHOR_NAME` | `CDX_DEVELOP_CO_AUTHOR_EMAIL` |
+| Designer | `CDX_DESIGN_AUTHOR_NAME` | `CDX_DESIGN_CO_AUTHOR_EMAIL` |
+| Reviewer（将来用・現行では未使用） | `CDX_REVIEW_AUTHOR_NAME` | `CDX_REVIEW_CO_AUTHOR_EMAIL` |
+
+Co-author Name は共通の `CDX_CO_AUTHOR_NAME` を用いる。両方未設定なら Trailer は追加しない。共同作業を指定した場合に片方だけ設定されている、または設定値が不正なら Commit を作成せず失敗として報告する。公開用に検証済みの Email のみを設定し、実際の設定値や認証・連絡用 Email は Repository にハードコードしない。設定されていても共同作業の指定がなければ自動追加しない。既存の Publication Guard、Role 権限、保護 Path、SHA / Tree 検証、承認境界を維持する。
+
+Co-author Email は ASCII の dot-atom local part（`+`、`&`、`!` 等を含む）と、ドットで区切った DNS 形式の domain labels を受け付ける。local part は最大64バイト、domain label は各最大63バイト、アドレス全体は最大254バイトとする。人間向け GitHub noreply は通常形式で受け付けるが、GitHub App `[bot]` noreply は共同著者欄では受け付けない。Quoted local part、IP literal、単一 label、空 label、先頭・末尾がハイフンの label は対象外。形式検証は Email の所有・Verify 状態を証明しない。Git が Author / Committer identity を正規化して設定値を保持できない場合も Commit 前に失敗する。Commit Message の `---`、末尾の `#` 行や旧来の `Conflicts:` ブロックは本文として扱う。Git が認識した既存 Trailer と共同著者を末尾の一つの Trailer block に保持し、`git interpret-trailers --no-divider --parse` で既存 Trailer の順序・内容と共同著者一件を検証する。共同著者付与時は境界検出用に予約した U+001F を含むメッセージや、Trailer の保持を確認できない入力を拒否する。
+
+Repository Variables は管理者が公開を承認した metadata に限定する。Helper の Publication Guard は送信される Patch と dispatch metadata（`--co-author` の指定を含む）を検査するが、後段で Workflow が取得・追加する Bot 名や Co-author 値はその検査範囲外であり、Workflow で形式を検証する。Actions は形式検証前に step の環境変数を表示する場合があるため、未承認の個人情報・Credential・Secret は設定しない。最終 metadata まで Secret Scan の対象とする契約ではない。
+
 ## Records, handoff and continuity
 
 以下の 3 種類の記録を区別する。
