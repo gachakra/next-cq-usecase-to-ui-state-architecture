@@ -220,7 +220,7 @@ def read_blob(oid, index):
     return data
 
 
-def scan_patch(scanner, patch, source, index):
+def scan_patch(scanner, patch, source, index, expected_tree):
     if not re.fullmatch(r"[0-9a-f]{40}", source):
         raise PublicationBlocked("Invalid source commit identity.")
     if patch.stat().st_size > MAX_BYTES:
@@ -238,6 +238,8 @@ def scan_patch(scanner, patch, source, index):
                              "--binary", source, tree, "--", index=index)
     if expected_patch != patch_bytes:
         raise PublicationBlocked("Patch does not match the frozen publication tree.")
+    if tree != expected_tree:
+        raise PublicationBlocked("Inspected tree does not match expected publication tree.")
     scanner.scan(patch_bytes, "patch")
     raw = run_git("diff", "--raw", "-z", "--no-renames",
                   "--no-abbrev", "--no-ext-diff", "--no-textconv",
@@ -285,19 +287,20 @@ def main():
     parser.add_argument("--patch", type=Path)
     parser.add_argument("--source-sha")
     parser.add_argument("--index", type=Path)
+    parser.add_argument("--expected-tree-sha")
     parser.add_argument("--compressed-output", type=Path)
     parser.add_argument("--self-test", action="store_true", help="Check the local scanner only; never publish.")
     args = parser.parse_args()
     try:
         if args.self_test:
-            if any((args.patch, args.source_sha, args.index, args.compressed_output)):
+            if any((args.patch, args.source_sha, args.index, args.expected_tree_sha, args.compressed_output)):
                 raise PublicationBlocked("Self-test is a separate operation.")
             with tempfile.TemporaryDirectory(prefix="cdx-publication-scan-") as directory:
                 Scanner(directory)
             print("Publication scanner self-test passed.", file=sys.stderr)
             return 0
-        if any((args.patch, args.source_sha, args.index)) and not all(
-                (args.patch, args.source_sha, args.index)):
+        if any((args.patch, args.source_sha, args.index, args.expected_tree_sha)) and not all(
+                (args.patch, args.source_sha, args.index, args.expected_tree_sha)):
             raise PublicationBlocked("Incomplete patch inspection request.")
         if args.compressed_output and not args.patch:
             raise PublicationBlocked("Compressed output requires a patch.")
@@ -310,7 +313,8 @@ def main():
             scanner = Scanner(directory)
             scanner.scan(b"\n".join(metadata[:-1].split(b"\0")), "metadata")
             if args.patch:
-                patch_bytes = scan_patch(scanner, args.patch, args.source_sha, args.index)
+                patch_bytes = scan_patch(scanner, args.patch, args.source_sha, args.index,
+                                         args.expected_tree_sha)
                 if args.compressed_output:
                     # Seal the exact bytes held during inspection. The helper
                     # must never reopen the original patch to encode it.

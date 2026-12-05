@@ -110,9 +110,11 @@ Consultation-only は読み取り専用であり PR Lifecycle 操作を行わな
 
 ### Review publication and moving HEAD
 
-通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の正式な Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
+**Security Review / Audit の報告は非公開を既定とする。** [Publication Security](publication-security.md) の報告境界に従い、Coordinator は委譲先にも非公開報告を明示する。
 
-Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の Inline Comment を含まない COMMENT Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
+通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、Security Assessment の例外を除き、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の正式な Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
+
+Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の plain COMMENT Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
 
 新規 Review は以下を利用する。
 
@@ -154,11 +156,9 @@ bash scripts/cdx-review.sh 42 --reviewed-sha "$REVIEWED_SHA" --event APPROVE < r
 ]
 ```
 
-`path` は Repository 相対 Path、`line` は file line number（diff position ではない）、`side` は LEFT / RIGHT。行範囲は start_line / start_side の両方を指定し、同一 Side で start_line < line とする。本文は非空。Helper の Publication Guard は serialized dispatch と JSON を decode した Path / Body を検査する。Workflow は許可 schema を検証し、GitHub API の diff-location validation に従う。個別 Inline Thread の返信・解決・編集・削除は今回の対象外。既存 Review 本文編集は Bot が所有する COMMENT Review に限定し、正式な判断の変更は新規 Review とする。Conversation Comment は相談・設計議論・連絡用であり、通常の最終 PR Review の代替ではない。
+`path` は Repository 相対 Path、`line` は file line number（diff position ではない）、`side` は LEFT / RIGHT。行範囲は start_line / start_side の両方を指定し、同一 Side で start_line < line とする。本文は非空。Helper は許可 schema と重複 JSON key を検証し、Publication Guard は serialized dispatch と JSON を decode した Path / Body を検査する。Workflow は許可 schema を検証し、GitHub API の diff-location validation に従う。個別 Inline Thread の返信・解決・編集・削除は今回の対象外。既存 Review 本文編集は Bot が所有する COMMENT Review に限定し、正式な判断の変更は新規 Review とする。Conversation Comment は相談・設計議論・連絡用であり、通常の最終 PR Review の代替ではない。
 
-### Reviewer publication security boundary
-
-Reviewer 経路に限り、Nu 側の Security Hardening の必要部分を先行適用する。信頼済み main の owner dispatch、public repository、protected ref、専用 Environment、最小権限の App Token、入力の Publication Guard を要求する。Private Key は Environment secret `CDX_REVIEW_PRIVILEGED_PRIVATE_KEY_V1` に限定し、従来の Repository Secret をこの経路で再利用しない。Private GitHub Free の間は特権 Job を実行できない。Gitleaks 8.30.1 の自己診断・固定 Policy と fail-closed を維持する。Reviewer 以外の Security Hardening は本変更の対象外であり、全体の移行・監査・Owner の credential cutover 前に本機能を稼働させない。
+Security Assessment の非公開報告の例外、切替完了までの Helper 停止、Role 別 Token / Environment と Owner の運用再開 Gate は `publication-security.md` の現行契約を維持する。投稿不能時は評価結果と未投稿を区別して報告し、別 Identity で代行しない。
 
 ## Focused investigation and efficient delegation
 
@@ -193,6 +193,8 @@ UX 判断が Task 自体なら Designer が先に評価・提案できる。簡�
 
 Agent の会話 Role と GitHub 公開 Identity は別。Repository 専用 Helper と GitHub Actions Workflow を使う。GitHub App Private Key を Agent に渡さず、失敗時に個人 Token へ切り替えない。
 
+Local Publication、Trusted Workflow、Role 別 Environment、機密情報・Scope・Tree Integrity の契約と Owner の切替 Gate は [Publication Security](publication-security.md) を正とする。通常 Patch は `--path` または専用 Checkout の `--all-changes` を必須とし、解決済み main merge は complete-tree operation とする。特権 Workflow の実行元は `main` のみ。切替 Gate を完了して Owner が再開を許可するまで送信 Helper も運用上停止する。既存の Task / PR の認可境界は維持し、通常操作に新しい個別承認を加えない。
+
 | Role | 承認済み経路 | 制約 |
 |---|---|---|
 | Developer | `scripts/cdx-develop.sh`、`scripts/cdx-develop-pr.sh` → `cdx-develop.yml` | Task / PR 単位の公開許可、main への任意書込み不可 |
@@ -211,9 +213,29 @@ Local Commit（ローカル履歴の変更）と Remote Publication（GitHub 上
 
 `main` への Merge はユーザーの明示指示を必要とし、履歴を保持する **Merge Commit** で行う。**Squash / Rebase Merge は行わない。** 明示指示なく Feature Branch を削除しない。API で Merge Method が必要なら Default に任せず `merge` を指定する。UI Button や Repository 設定が許容していても、それは運用上の許可ではない。Review 可能化・CI 成功は Merge 許可にならない。
 
-実 `.env` の内容、Credential、GitHub App Key、Token、Secret、Raw Session Log、非公開環境 Identifier、個人の絶対 Worktree Path を閲覧・公開しない。公開前に実際の Diff / 新規 File、Commit Message、投稿 Text を確認する。Test 成功・`git diff --check` だけは Secret Scan の代替ではない。公開 Evidence には相対 Path と匿名 Label を使う。機密情報が公開された場合は拡散を止め、場所と範囲を報告する。指示なく履歴を Force Rewrite したり Branch を削除したりしない。
+実 `.env` / `.env.*`（公開用の完全一致 `.env.example` を除く）の内容、既知の認証ストア、Credential、GitHub App Key、Token、Secret、Raw Session Log、非公開環境 Identifier、個人の絶対 Worktree Path を閲覧・公開しない。公開前に実際の Diff / 新規 File、Commit Message、投稿 Text を確認する。Test 成功・`git diff --check` だけは Secret Scan の代替ではない。公開 Evidence には相対 Path と匿名 Label を使う。機密情報が公開された場合は拡散を止め、場所と範囲を報告する。指示なく履歴を Force Rewrite したり Branch を削除したりしない。
 
 PR 本文には持続する目的、製品 Scope、受入条件、設計理由、制約を残し、継続的に書き換える進捗 Log にしない。Draft / Ready / Merged と CI は GitHub PR State / Checks、Review 指摘は Review が表す。重要な節目は必要に応じて正確な SHA とともに Conversation Comment で参照できる。非公開 Preflight 全体を PR へコピーしない。
+
+### Commit Attribution
+
+GitHub App の認証・権限・Role と、Git Commit の Author / Committer metadata は別の契約である。Developer / Designer の公開 Commit は従来どおり専用 Bot 経路のみを使い、Author / Committer Email は App の noreply を維持する。設定済みなら Role 別 Author Name を両者に用い、未設定なら従来の Bot login を用いる。
+
+ユーザーと実質的な共同設計・実装を行った変更では、通常の公開 Helper `scripts/cdx-develop.sh` / `scripts/cdx-design.sh` に `--co-author` を付ける（解決済みの二親 Merge Commit も対象）。純粋な自動処理や機械的な同期には付けない。個人 Name / Email を Agent が Commit Message や dispatch input に直接組み立てず、Workflow が Repository Variables から標準の `Co-authored-by:` Trailer を付加する。同一 Trailer の重複を避ける。この指定は公開許可を追加せず、Reviewer の Code 公開権限も付与しない。
+
+Repository 管理者が設定する公開専用 Attribution metadata（Credential / Secret ではなく、Git 履歴や Actions Log に公開され得る値）:
+
+| Role | Author Name Variable | Co-author Email Variable |
+|---|---|---|
+| Developer | `CDX_DEVELOP_AUTHOR_NAME` | `CDX_DEVELOP_CO_AUTHOR_EMAIL` |
+| Designer | `CDX_DESIGN_AUTHOR_NAME` | `CDX_DESIGN_CO_AUTHOR_EMAIL` |
+| Reviewer（将来用・現行では未使用） | `CDX_REVIEW_AUTHOR_NAME` | `CDX_REVIEW_CO_AUTHOR_EMAIL` |
+
+Co-author Name は共通の `CDX_CO_AUTHOR_NAME` を用いる。両方未設定なら Trailer は追加しない。共同作業を指定した場合に片方だけ設定されている、または設定値が不正なら Commit を作成せず失敗として報告する。公開用に検証済みの Email のみを設定し、実際の設定値や認証・連絡用 Email は Repository にハードコードしない。設定されていても共同作業の指定がなければ自動追加しない。既存の Publication Guard、Role 権限、保護 Path、SHA / Tree 検証、承認境界を維持する。
+
+Co-author Email は ASCII の dot-atom local part（`+`、`&`、`!` 等を含む）と、ドットで区切った DNS 形式の domain labels を受け付ける。local part は最大64バイト、domain label は各最大63バイト、アドレス全体は最大254バイトとする。人間向け GitHub noreply は通常形式で受け付けるが、GitHub App `[bot]` noreply は共同著者欄では受け付けない。Quoted local part、IP literal、単一 label、空 label、先頭・末尾がハイフンの label は対象外。形式検証は Email の所有・Verify 状態を証明しない。Git が Author / Committer identity を正規化して設定値を保持できない場合も Commit 前に失敗する。Commit Message の `---`、末尾の `#` 行や旧来の `Conflicts:` ブロックは本文として扱う。Git が認識した既存 Trailer と共同著者を末尾の一つの Trailer block に保持し、`git interpret-trailers --no-divider --parse` で既存 Trailer の順序・内容と共同著者一件を検証する。共同著者付与時は境界検出用に予約した U+001F を含むメッセージや、Trailer の保持を確認できない入力を拒否する。
+
+Repository Variables は管理者が公開を承認した metadata に限定する。Helper の Publication Guard は送信される Patch と dispatch metadata（`--co-author` の指定を含む）を検査するが、後段で Workflow が取得・追加する Bot 名や Co-author 値はその検査範囲外であり、Workflow で形式を検証する。Actions は形式検証前に step の環境変数を表示する場合があるため、未承認の個人情報・Credential・Secret は設定しない。最終 metadata まで Secret Scan の対象とする契約ではない。
 
 ## Records, handoff and continuity
 

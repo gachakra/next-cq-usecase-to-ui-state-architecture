@@ -47,15 +47,24 @@ on:
         required: false
         type: string
       expected_tree_sha:
-        description: Exact resolved tree; required only with merge_main_sha
+        description: Exact inspected tree; required for every patch publication
         required: false
         type: string
       commit_message:
         description: Commit message
         required: false
         type: string
+      co_author:
+        description: Include configured human co-author for substantive collaboration
+        required: false
+        default: false
+        type: boolean
       patch_gzip_base64:
         description: gzip-compressed base64 git patch (small payload)
+        required: false
+        type: string
+      patch_sha256:
+        description: SHA-256 of the exact inspected, uncompressed patch
         required: false
         type: string
       patch_blob_sha:
@@ -117,20 +126,34 @@ permissions: {}
 
 jobs:
   verify-design-bot:
-    # The Design App is configured after this PR is reviewed.
-    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'verify-identity'
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-design.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
+      inputs.operation == 'verify-identity'
+    environment: cdx-design-privileged
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
       - name: Create Design GitHub App token
         id: design-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_DESIGN_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_DESIGN_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
+          private-key: ${{ secrets.CDX_DESIGN_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: read
 
       - name: Verify Design Bot identity and repository access
         env:
@@ -159,7 +182,9 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Verify helper syntax
         run: |
@@ -194,13 +219,22 @@ jobs:
           fi
 
           shift 3
+          # Verify the real JSON/stdin transport. Normalize only inside this
+          # isolated mock so existing field-level assertions remain useful.
+          [[ "$#" == 5 && "$1" == --ref && "$2" == main && "$3" == --repo && "$4" == "github.com/$GITHUB_REPOSITORY" && "$5" == --json ]] || exit 1
+          fields="$(python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)))')"
+          mapfile -d '' -t input_args < <(printf '%s' "$fields" | python3 -c 'import json,sys; sys.stdout.buffer.write(b"".join(b"-f\0" + (k+"="+v).encode() + b"\0" for k,v in json.load(sys.stdin).items()))')
+          set -- --ref main "${input_args[@]}"
 
           found_ref=false
           found_branch=false
           found_base=false
           found_source_sha=false
+          found_tree=false
           found_commit=false
+          found_co_author=false
           found_patch=false
+          found_patch_digest=false
           found_create_pr=false
           found_pr_title=false
           found_pr_body=false
@@ -226,6 +260,17 @@ jobs:
                     ;;
                   "commit_message=${EXPECTED_COMMIT_MESSAGE}")
                     found_commit=true
+                    ;;
+                  "co_author=true")
+                    found_co_author=true
+                    ;;
+                  expected_tree_sha=*)
+                    [[ "${1#expected_tree_sha=}" =~ ^[0-9a-f]{40}$ ]] || exit 1
+                    found_tree=true
+                    ;;
+                  patch_sha256=*)
+                    [[ "${1#patch_sha256=}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+                    found_patch_digest=true
                     ;;
                   patch_gzip_base64=*)
                     [[ "${1#patch_gzip_base64=}" != "" ]] || exit 1
@@ -259,8 +304,11 @@ jobs:
           [[ "$found_branch" == true ]]
           [[ "$found_base" == true ]]
           [[ "$found_source_sha" == true ]]
+          [[ "$found_tree" == true ]]
           [[ "$found_commit" == true ]]
+          [[ "$found_co_author" == "$EXPECTED_CO_AUTHOR" ]]
           [[ "$found_patch" == true ]]
+          [[ "$found_patch_digest" == true ]]
           [[ "$found_create_pr" == true ]]
 
           if [[ "$EXPECTED_CREATE_PR" == true ]]; then
@@ -273,6 +321,8 @@ jobs:
           EOF
 
           chmod +x "$RUNNER_TEMP/cdx-test-bin/gh"
+          # Test-only scanner alongside the mock gh CLI; no live publication.
+          install -m 0755 tests/scripts/fixtures/fake_gitleaks.py "$RUNNER_TEMP/cdx-test-bin/gitleaks"
           export PATH="$RUNNER_TEMP/cdx-test-bin:$PATH"
 
           printf 'helper verification\n' > cdx-design-helper-verification.txt
@@ -282,58 +332,123 @@ jobs:
           EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
           EXPECTED_COMMIT_MESSAGE='test: verify cdx design helper' \
           EXPECTED_CREATE_PR='false' \
+          EXPECTED_CO_AUTHOR='false' \
           EXPECTED_PR_TITLE='' \
           EXPECTED_PR_BODY='' \
             bash scripts/cdx-design.sh \
               feature/cdx-design-test \
-              'test: verify cdx design helper'
+              'test: verify cdx design helper' --all-changes
+
+          EXPECTED_BRANCH='feature/cdx-design-test' \
+          EXPECTED_BASE='main' \
+          EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
+          EXPECTED_COMMIT_MESSAGE='test: verify cdx design helper' \
+          EXPECTED_CREATE_PR='false' \
+          EXPECTED_CO_AUTHOR='true' \
+          EXPECTED_PR_TITLE='' \
+          EXPECTED_PR_BODY='' \
+            bash scripts/cdx-design.sh \
+              feature/cdx-design-test \
+              'test: verify cdx design helper' --co-author --all-changes
 
           EXPECTED_BRANCH='feature/cdx-design-pr-test' \
           EXPECTED_BASE='main' \
           EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
           EXPECTED_COMMIT_MESSAGE='test: verify cdx design helper pr' \
           EXPECTED_CREATE_PR='true' \
+          EXPECTED_CO_AUTHOR='false' \
           EXPECTED_PR_TITLE='test: cdx design helper' \
           EXPECTED_PR_BODY=$'line 1\nline 2' \
             bash scripts/cdx-design.sh \
               feature/cdx-design-pr-test \
-              'test: verify cdx design helper pr' \
+              'test: verify cdx design helper pr' --all-changes \
+              --pr-title 'test: cdx design helper' \
+              --pr-body $'line 1\nline 2'
+
+          EXPECTED_BRANCH='feature/cdx-design-pr-test' \
+          EXPECTED_BASE='main' \
+          EXPECTED_SOURCE_SHA="$(git rev-parse HEAD)" \
+          EXPECTED_COMMIT_MESSAGE='test: verify cdx design helper pr' \
+          EXPECTED_CREATE_PR='true' \
+          EXPECTED_CO_AUTHOR='true' \
+          EXPECTED_PR_TITLE='test: cdx design helper' \
+          EXPECTED_PR_BODY=$'line 1\nline 2' \
+            bash scripts/cdx-design.sh \
+              feature/cdx-design-pr-test \
+              'test: verify cdx design helper pr' --co-author --all-changes \
               --pr-title 'test: cdx design helper' \
               --pr-body $'line 1\nline 2'
 
           rm cdx-design-helper-verification.txt
 
   apply-development:
-    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'development'
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-design.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
+      inputs.operation == 'development'
+    environment: cdx-design-privileged
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - name: Create Design GitHub App token
         id: design-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_DESIGN_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_DESIGN_PRIVATE_KEY }}
+          private-key: ${{ secrets.CDX_DESIGN_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
           permission-contents: write
-          permission-pull-requests: write
+          permission-pull-requests: ${{ inputs.create_pull_request && 'write' || '' }}
 
       - name: Validate inputs and Design Bot identity
         env:
           APP_SLUG: ${{ steps.design-token.outputs.app-slug }}
           BASE_BRANCH: ${{ inputs.base_branch }}
           BRANCH_NAME: ${{ inputs.branch_name }}
-          COMMIT_MESSAGE: ${{ inputs.commit_message }}
           CREATE_PULL_REQUEST: ${{ inputs.create_pull_request }}
           GH_TOKEN: ${{ steps.design-token.outputs.token }}
-          PR_TITLE: ${{ inputs.pull_request_title }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           MERGE_MAIN_SHA: ${{ inputs.merge_main_sha }}
           EXPECTED_TREE_SHA: ${{ inputs.expected_tree_sha }}
-          PATCH_GZIP_BASE64: ${{ inputs.patch_gzip_base64 }}
-          PATCH_BLOB_SHA: ${{ inputs.patch_blob_sha }}
         run: |
           set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! COMMIT_MESSAGE="$(read_publication_input commit_message)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          COMMIT_MESSAGE="${COMMIT_MESSAGE%.}"
+          if ! PR_TITLE="$(read_publication_input pull_request_title)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          PR_TITLE="${PR_TITLE%.}"
 
           if [[ "$APP_SLUG" != 'gachakra-cdx-design' ]]; then
             echo "Unexpected GitHub App slug: $APP_SLUG" >&2
@@ -345,8 +460,14 @@ jobs:
             exit 64
           fi
 
-          git check-ref-format --branch "$BRANCH_NAME" >/dev/null
-          git check-ref-format --branch "$BASE_BRANCH" >/dev/null
+          if ! git check-ref-format --branch "$BRANCH_NAME" >/dev/null 2>&1; then
+            echo 'Invalid branch ref.' >&2
+            exit 64
+          fi
+          if ! git check-ref-format --branch "$BASE_BRANCH" >/dev/null 2>&1; then
+            echo 'Invalid branch ref.' >&2
+            exit 64
+          fi
 
           if [[ ! "$SOURCE_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
             echo "source_sha must be a full 40-character commit SHA." >&2
@@ -358,27 +479,36 @@ jobs:
             exit 64
           fi
 
+          if [[ ! "$EXPECTED_TREE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'expected_tree_sha must be a full tree SHA.' >&2
+            exit 64
+          fi
           if [[ -n "$MERGE_MAIN_SHA" ]]; then
-            if [[ "$BASE_BRANCH" != main || ! "$MERGE_MAIN_SHA" =~ ^[0-9a-f]{40}$ || ! "$EXPECTED_TREE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-              echo 'Main merge requires base main, an exact main SHA, and an exact resolved tree SHA.' >&2
+            if [[ "$BASE_BRANCH" != main || ! "$MERGE_MAIN_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo 'Main merge requires base main and an exact main SHA.' >&2
               exit 64
             fi
-          elif [[ -n "$EXPECTED_TREE_SHA" ]]; then
-            echo 'expected_tree_sha is only accepted with merge_main_sha.' >&2
-            exit 64
           fi
 
-          # The Bot must receive exactly one patch source; invalid input cannot
-          # silently become a no-op or choose an attacker-supplied alternate.
-          if [[ -n "$PATCH_BLOB_SHA" ]]; then
-            if [[ ! "$PATCH_BLOB_SHA" =~ ^[0-9a-f]{40}$ || -n "$PATCH_GZIP_BASE64" ]]; then
-              echo 'Specify a valid blob SHA or inline patch, never both.' >&2
-              exit 64
-            fi
-          elif [[ -z "$PATCH_GZIP_BASE64" ]]; then
-            echo 'A patch input is required.' >&2
-            exit 64
-          fi
+          # Actions prints step env values; inspect patch inputs in the event file.
+          python3 - <<'PY'
+          import json, os, re, sys
+
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  inputs = json.load(event)["inputs"]
+              inline = inputs.get("patch_gzip_base64", "")
+              blob = inputs.get("patch_blob_sha", "")
+              digest = inputs.get("patch_sha256", "")
+              if (not all(isinstance(v, str) for v in (inline, blob, digest))
+                      or bool(inline) == bool(blob)
+                      or (blob and not re.fullmatch(r"[0-9a-f]{40}", blob))
+                      or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                  raise ValueError
+          except (OSError, ValueError, TypeError, KeyError, AttributeError):
+              print("Invalid patch source or SHA-256.", file=sys.stderr)
+              sys.exit(65)
+          PY
 
           if [[ "$CREATE_PULL_REQUEST" == true && -z "${PR_TITLE//[[:space:]]/}" ]]; then
             echo "pull_request_title is required when create_pull_request is true." >&2
@@ -388,7 +518,7 @@ jobs:
           gh api "/users/${APP_SLUG}[bot]" --silent
 
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           token: ${{ steps.design-token.outputs.token }}
           fetch-depth: 0
@@ -466,46 +596,141 @@ jobs:
 
       - name: Apply submitted patch
         env:
-          PATCH_GZIP_BASE64: ${{ inputs.patch_gzip_base64 }}
-          PATCH_BLOB_SHA: ${{ inputs.patch_blob_sha }}
           GH_TOKEN: ${{ steps.design-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
 
-          patch_file="$RUNNER_TEMP/cdx-design.patch"
+          # Read the actual event rather than logging a payload in step env.
+          # Keep the restored patch private; do not print payload or API errors.
+          umask 077
+          patch_dir="$(mktemp -d "$RUNNER_TEMP/cdx-patch.XXXXXX")"
+          trap 'rm -rf -- "$patch_dir"' EXIT
+          patch_file="$patch_dir/patch"
 
-          if [[ -n "$PATCH_BLOB_SHA" ]]; then
-            # Only an unreferenced compressed blob is staged under the gh user's
-            # identity. The Bot retrieves it and performs the sole Commit / Push.
-            gh api --method GET "repos/${GH_REPO}/git/blobs/${PATCH_BLOB_SHA}" --jq '.content' |
-              tr -d '[:space:]' |
-              base64 --decode |
-              gzip --decompress > "$patch_file"
-          else
-            printf '%s' "$PATCH_GZIP_BASE64" |
-              base64 --decode |
-              gzip --decompress > "$patch_file"
+          python3 - "$patch_file" <<'PY'
+          import base64, gzip, hashlib, io, json, os, re, subprocess, sys, zlib
+          from pathlib import Path
+
+          # Same raw-size bound as the local Publication Guard.
+          limit = 16 * 1024 * 1024
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  inputs = json.load(event)["inputs"]
+              inline = inputs.get("patch_gzip_base64", "")
+              blob = inputs.get("patch_blob_sha", "")
+              digest = inputs.get("patch_sha256", "")
+              if (not all(isinstance(v, str) for v in (inline, blob, digest))
+                      or bool(inline) == bool(blob)
+                      or (blob and not re.fullmatch(r"[0-9a-f]{40}", blob))
+                      or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                  raise ValueError
+              if blob:
+                  response = subprocess.run(
+                      ["gh", "api", "--method", "GET",
+                       "repos/" + os.environ["GH_REPO"] + "/git/blobs/" + blob,
+                       "--jq", ".content"],
+                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                      check=True, timeout=120)
+                  encoded = b"".join(response.stdout.split())
+              else:
+                  encoded = inline.encode("ascii")
+              if len(encoded) > (limit + 1024 * 1024) * 2:
+                  raise ValueError
+              compressed = base64.b64decode(encoded, validate=True)
+              with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
+                  patch = stream.read(limit + 1)
+              if (not patch or len(patch) > limit
+                      or hashlib.sha256(patch).hexdigest() != digest):
+                  raise ValueError
+              tree = inputs.get("expected_tree_sha", "")
+              if not isinstance(tree, str) or not re.fullmatch(r"[0-9a-f]{40}", tree):
+                  raise ValueError
+              Path(sys.argv[1]).write_bytes(patch)
+              Path(sys.argv[1] + ".tree").write_text(tree, encoding="ascii")
+              print("Patch integrity verified.")
+          except (OSError, EOFError, ValueError, TypeError, KeyError, AttributeError,
+                  subprocess.SubprocessError, zlib.error):
+              print("Patch restoration or integrity verification failed.", file=sys.stderr)
+              sys.exit(65)
+          PY
+
+          # Apply the patch to the index directly, not by re-enumerating
+          # working-tree files under potentially different ignore rules.
+          if ! git apply --binary --index --check "$patch_file" >/dev/null 2>&1; then
+            echo 'Patch applicability check failed.' >&2
+            exit 65
           fi
-
-          if [[ ! -s "$patch_file" ]]; then
-            echo "Decoded patch is empty." >&2
-            exit 64
+          if ! git apply --binary --index "$patch_file" >/dev/null 2>&1; then
+            echo 'Patch apply failed.' >&2
+            exit 65
           fi
+          if ! staged_tree="$(git write-tree 2>/dev/null)" || [[ "$staged_tree" != "$(cat "$patch_file.tree")" ]]; then
+            echo 'Applied tree does not match inspected publication tree.' >&2
+            exit 65
+          fi
+          # Enforce the policy embedded in the trusted workflow, not a script
+          # from the target worktree. Check the actual staged tree, including
+          # both sides of renames. Never allow a failed inventory to pass.
+          python3 - design <<'PY'
+          import json, os, re, subprocess, sys
 
-          git apply --binary --check "$patch_file"
-          git apply --binary "$patch_file"
-          git add -A
-          # Do not detect renames: inspect both the deleted source and added target.
-          # A protected policy file renamed outside its directory must still be denied.
-          while IFS= read -r -d '' path; do
-            case "$path" in
-              .github/*|.codex/*|scripts/*|AGENTS.md|docs/agent/*)
-                echo "Design publication prohibited for: $path" >&2
-                exit 65
-                ;;
-            esac
-          done < <(git diff --cached --no-renames --name-only -z)
+          def git(*args):
+              return subprocess.run(
+                  ["git", *args], check=True, stdout=subprocess.PIPE,
+                  stderr=subprocess.DEVNULL, timeout=120).stdout
+
+          def changed(*args):
+              result = git("diff", "--no-renames", "--name-only", "-z",
+                           "--no-ext-diff", "--no-textconv", "--no-relative",
+                           "--ignore-submodules=none", *args, "--")
+              if not result:
+                  return set()
+              if not result.endswith(b"\0"):
+                  raise ValueError
+              paths = result[:-1].split(b"\0")
+              if any(not path for path in paths):
+                  raise ValueError
+              return set(paths)
+
+          def protected(path):
+              roots = (b".github", b".codex", b"AGENTS.md", b"docs/agent",
+                       b"scripts/security", b"tests/scripts/fixtures")
+              if any(path == root or path.startswith(root + b"/") for root in roots):
+                  return True
+              if path in (b"scripts", b"tests/scripts", b"docs"):
+                  return True
+              if path.startswith((b"scripts/cdx-", b"tests/scripts/test_cdx_")):
+                  return True
+              return sys.argv[1] == "design" and path.startswith(b"scripts/")
+
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  merge = json.load(event)["inputs"].get("merge_main_sha", "")
+              if not isinstance(merge, str):
+                  raise ValueError
+              protected_changes = {p for p in changed("--cached", "HEAD") if protected(p)}
+              if protected_changes:
+                  # Only a named main merge may inherit protected changes.
+                  # Each changed protected entry must be exactly the main
+                  # version (including absence/mode) and actually changed
+                  # on main since the unique common ancestor.
+                  if not re.fullmatch(r"[0-9a-f]{40}", merge):
+                      raise ValueError
+                  if git("rev-parse", "refs/remotes/origin/main").strip() != merge.encode():
+                      raise ValueError
+                  bases = git("merge-base", "--all", "HEAD", merge).splitlines()
+                  if len(bases) != 1:
+                      raise ValueError
+                  inherited = changed(bases[0].decode("ascii"), merge)
+                  differs_from_main = changed("--cached", merge)
+                  if not protected_changes <= inherited or protected_changes & differs_from_main:
+                      raise ValueError
+          except (OSError, ValueError, KeyError, TypeError, AttributeError,
+                  subprocess.SubprocessError):
+              print("Protected infrastructure publication blocked.", file=sys.stderr)
+              sys.exit(65)
+          PY
 
           if git diff --cached --quiet; then
             echo "Patch produced no staged changes." >&2
@@ -515,6 +740,7 @@ jobs:
       - name: Configure Design Bot Git identity
         id: bot-user
         env:
+          BOT_AUTHOR_NAME: ${{ vars.CDX_DESIGN_AUTHOR_NAME }}
           APP_SLUG: ${{ steps.design-token.outputs.app-slug }}
           GH_TOKEN: ${{ steps.design-token.outputs.token }}
         run: |
@@ -522,22 +748,171 @@ jobs:
 
           user_id="$(gh api "/users/${APP_SLUG}[bot]" --jq .id)"
 
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          BOT_AUTHOR_NAME="${BOT_AUTHOR_NAME:-}"
+          invalid_identity='[[:cntrl:]<>]'
+          if [[ -n "$BOT_AUTHOR_NAME" ]] && { [[ "$BOT_AUTHOR_NAME" =~ $invalid_identity ]] || [[ "$BOT_AUTHOR_NAME" == [[:space:]]* || "$BOT_AUTHOR_NAME" == *[[:space:]] ]]; }; then
+            echo 'Invalid configured Bot author name.' >&2
+            exit 65
+          fi
+          bot_name="${BOT_AUTHOR_NAME:-${APP_SLUG}[bot]}"
+          bot_email="${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git config user.name "$bot_name"
+          git config user.email "$bot_email"
+
+          # Git versions may normalize ident punctuation; do not silently change attribution.
+          expected_identity="$bot_name <$bot_email>"
+          for ident_var in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+            if ! actual_identity="$(git var "$ident_var" 2>/dev/null)"; then
+              echo 'Unable to resolve Bot Git identity.' >&2
+              exit 65
+            fi
+            actual_identity="${actual_identity% *}" # timezone
+            actual_identity="${actual_identity% *}" # timestamp
+            if [[ "$actual_identity" != "$expected_identity" ]]; then
+              echo 'Git cannot preserve the configured Bot identity.' >&2
+              exit 65
+            fi
+          done
 
           echo "login=${APP_SLUG}[bot]" >> "$GITHUB_OUTPUT"
 
       - name: Commit and push
         id: commit
         env:
+          CO_AUTHOR_ENABLED: ${{ inputs.co_author }}
+          CO_AUTHOR_NAME: ${{ inputs.co_author && vars.CDX_CO_AUTHOR_NAME || '' }}
+          CO_AUTHOR_EMAIL: ${{ inputs.co_author && vars.CDX_DESIGN_CO_AUTHOR_EMAIL || '' }}
           BRANCH_NAME: ${{ inputs.branch_name }}
-          COMMIT_MESSAGE: ${{ inputs.commit_message }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           MERGE_MAIN_SHA: ${{ inputs.merge_main_sha }}
           EXPECTED_TREE_SHA: ${{ inputs.expected_tree_sha }}
           GH_TOKEN: ${{ steps.design-token.outputs.token }}
         run: |
           set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! COMMIT_MESSAGE="$(read_publication_input commit_message)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          COMMIT_MESSAGE="${COMMIT_MESSAGE%.}"
+
+          # Attribution values are intentionally public Git metadata, not credentials.
+          # Only a collaborative publication opts in; never infer a co-author from a token.
+          if [[ "${CO_AUTHOR_ENABLED:-false}" == true ]]; then
+            if [[ -n "${CO_AUTHOR_NAME:-}" || -n "${CO_AUTHOR_EMAIL:-}" ]]; then
+              invalid_identity='[[:cntrl:]<>]'
+              co_author_email="${CO_AUTHOR_EMAIL:-}"
+              # Human mailbox only: ASCII dot-atom and DNS labels of 1–63 bytes.
+              email_pattern='^[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'"'"'*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$'
+              local_part="${co_author_email%@*}"
+              if [[ -z "${CO_AUTHOR_NAME:-}" || "$CO_AUTHOR_NAME" =~ $invalid_identity || "$CO_AUTHOR_NAME" == [[:space:]]* || "$CO_AUTHOR_NAME" == *[[:space:]] || "$co_author_email" =~ $invalid_identity || ${#co_author_email} -gt 254 || ${#local_part} -gt 64 ]] || ! ( export LC_ALL=C; [[ "$co_author_email" =~ $email_pattern ]] ); then
+                echo 'Invalid or incomplete configured co-author identity.' >&2
+                exit 65
+              fi
+              co_author_trailer="Co-authored-by: $CO_AUTHOR_NAME <$co_author_email>"
+              # Treat ignored suffixes as literal body; move existing trailers as one block.
+              # Inline code belongs to the trusted workflow revision, not the task checkout.
+              if ! COMMIT_MESSAGE="$(printf '%s\n' "$COMMIT_MESSAGE" | python3 -c '
+          import subprocess
+          import sys
+
+          # Git supplies the trailer boundaries. Markers are temporary and cannot occur
+          # in the input or the validated identity. No trailer grammar is reimplemented.
+          start = "cdx-attribution-start: \x1f"
+          end = "cdx-attribution-end: \x1f"
+          start_line = (start + "\n").encode()
+          end_line = (end + "\n").encode()
+
+          def interpret(message, comment_char, *args, config=()):
+              return subprocess.run(
+                  ["git", "-c", "core.commentChar=" + comment_char,
+                   "-c", "core.commentString=" + comment_char, *config,
+                   "interpret-trailers", "--no-divider", *args],
+                  input=message, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                  check=True,
+              ).stdout
+
+          def parsed(message):
+              return [(line.partition(b":")[0].lower(), line.partition(b":")[2].strip())
+                      for line in interpret(message, "#", "--parse").splitlines()]
+
+          def attribute(message, trailer):
+              if b"\x1f" in message:
+                  raise ValueError
+              message = message.rstrip(b"\n") + b"\n"
+              # Locate the suffix Git ignores (comments and legacy conflict reports).
+              # Take its exact bytes from the original, not from a normalized trailer.
+              probe = interpret(message, "#", "--where", "end", "--if-exists", "add",
+                                "--if-missing", "add", "--trailer", end)
+              if probe.count(end_line) != 1:
+                  raise ValueError
+              suffix = probe.split(end_line, 1)[1]
+              if suffix and not message.endswith(suffix):
+                  raise ValueError
+              prefix = message[:-len(suffix)] if suffix else message
+
+              # Preserve literal hash lines inside the prefix, and delimit the entire
+              # Git-recognized trailer block, including pre-existing trailers.
+              prepared = interpret(prefix, "\x1f", "--if-exists", "addIfDifferent",
+                                   "--if-missing", "add", "--trailer", trailer,
+                                   "--trailer", start, "--trailer", end,
+                                   config=("-c", "trailer.cdx-attribution-start.where=start",
+                                           "-c", "trailer.cdx-attribution-end.where=end",
+                                           "-c", "trailer.co-authored-by.where=end"))
+              if prepared.count(start_line) != 1 or prepared.count(end_line) != 1:
+                  raise ValueError
+              body, rest = prepared.split(start_line, 1)
+              trailers, remaining = rest.split(end_line, 1)
+              if remaining.strip():
+                  raise ValueError
+              if not suffix:
+                  result = body + trailers
+              else:
+                  # Keep the original body boundary when no existing trailers were moved.
+                  if body.rstrip(b"\n") == prefix.rstrip(b"\n"):
+                      body = message
+                  else:
+                      body = body + suffix.lstrip(b"\n")
+                  result = body.rstrip(b"\n") + b"\n\n" + trailers
+
+              # Verify the actual terminal trailer semantics, not just string presence.
+              existing = parsed(message)
+              key, _, value = trailer.encode().partition(b":")
+              requested = (key.lower(), value.strip())
+              expected = existing if requested in existing else existing + [requested]
+              if expected.count(requested) != 1 or parsed(result) != expected:
+                  raise ValueError
+              return result
+
+          try:
+              sys.stdout.buffer.write(attribute(sys.stdin.buffer.read(), sys.argv[1]))
+          except (OSError, ValueError, subprocess.CalledProcessError):
+              sys.exit(65)
+          ' "$co_author_trailer" 2>/dev/null)"; then
+                echo 'Unable to prepare or verify commit attribution.' >&2
+                exit 65
+              fi
+            fi
+          fi
+
+          if [[ ! "$EXPECTED_TREE_SHA" =~ ^[0-9a-f]{40}$ || "$(git write-tree)" != "$EXPECTED_TREE_SHA" || "$(git rev-parse HEAD)" != "$SOURCE_SHA" ]]; then
+            echo 'Publication tree or source changed before commit creation.' >&2
+            exit 66
+          fi
 
           gh auth setup-git
 
@@ -554,13 +929,27 @@ jobs:
               echo 'Resolved tree or source changed before merge commit creation.' >&2
               exit 66
             fi
-            merge_commit="$(git commit-tree "$resolved_tree" -p "$SOURCE_SHA" -p "$MERGE_MAIN_SHA" -m "$COMMIT_MESSAGE")"
+            merge_commit="$(git commit-tree "$resolved_tree" -p "$SOURCE_SHA" -p "$MERGE_MAIN_SHA" -m "$COMMIT_MESSAGE" 2>/dev/null)"
             [[ "$(git show -s --format=%P "$merge_commit")" == "$SOURCE_SHA $MERGE_MAIN_SHA" ]]
             git update-ref "refs/heads/${BRANCH_NAME}" "$merge_commit" "$SOURCE_SHA"
           else
-            git commit -m "$COMMIT_MESSAGE"
+            if ! git commit -m "$COMMIT_MESSAGE" >/dev/null 2>&1; then
+              echo 'Git commit failed.' >&2
+              exit 65
+            fi
           fi
-          git push --set-upstream origin "HEAD:${BRANCH_NAME}"
+          expected_parents="$SOURCE_SHA"
+          if [[ -n "$MERGE_MAIN_SHA" ]]; then
+            expected_parents+=" $MERGE_MAIN_SHA"
+          fi
+          if [[ "$(git rev-parse 'HEAD^{tree}')" != "$EXPECTED_TREE_SHA" || "$(git show -s --format=%P HEAD)" != "$expected_parents" ]]; then
+            echo 'Commit tree or parent identity does not match publication contract.' >&2
+            exit 66
+          fi
+          if ! git push --set-upstream origin "HEAD:${BRANCH_NAME}" >/dev/null 2>&1; then
+            echo 'Git push failed.' >&2
+            exit 65
+          fi
 
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -572,10 +961,42 @@ jobs:
           BRANCH_NAME: ${{ inputs.branch_name }}
           GH_TOKEN: ${{ steps.design-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
-          PR_BODY: ${{ inputs.pull_request_body }}
-          PR_TITLE: ${{ inputs.pull_request_title }}
         run: |
           set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! PR_TITLE="$(read_publication_input pull_request_title)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          PR_TITLE="${PR_TITLE%.}"
+          if ! PR_BODY="$(read_publication_input pull_request_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          PR_BODY="${PR_BODY%.}"
+          # Keep API diagnostics and failed responses out of public logs.
+          gh() {
+            local response
+            if ! response="$(command gh "$@" 2>/dev/null)"; then
+              echo 'GitHub operation failed.' >&2
+              return 65
+            fi
+            printf '%s\n' "$response"
+          }
 
           existing_url="$(
             gh pr list               --repo "$GH_REPO"               --state open               --base "$BASE_BRANCH"               --head "$BRANCH_NAME"               --json url               --jq '.[0].url // empty'
@@ -613,16 +1034,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   manage-pull-request:
-    # 未知の operation もこの job へ送り、token 発行前の validation で拒否する。
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
     if: >-
       github.event_name == 'workflow_dispatch' &&
-      inputs.operation != 'development' &&
-      inputs.operation != 'comment' &&
-      inputs.operation != 'update-comment' &&
-      inputs.operation != 'delete-comment' &&
-      inputs.operation != 'review' &&
-      inputs.operation != 'update-review' &&
-      inputs.operation != 'verify-identity'
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-design.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
+      (inputs.operation == 'create' || inputs.operation == 'update-title' || inputs.operation == 'update-body' || inputs.operation == 'ready-for-review' || inputs.operation == 'convert-to-draft' || inputs.operation == 'update-branch' || inputs.operation == 'close' || inputs.operation == 'reopen')
+    environment: cdx-design-privileged
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -631,7 +1057,6 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR_OPERATION: ${{ inputs.operation }}
       PR_NUMBER: ${{ inputs.pull_request_number }}
-      PR_TITLE: ${{ inputs.pull_request_title }}
       EXPECTED_HEAD_REF: ${{ inputs.expected_head_ref }}
       EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
       PR_DRAFT: ${{ inputs.pull_request_draft }}
@@ -640,30 +1065,59 @@ jobs:
       SOURCE_SHA: ${{ inputs.source_sha }}
       MERGE_MAIN_SHA: ${{ inputs.merge_main_sha }}
       EXPECTED_TREE_SHA: ${{ inputs.expected_tree_sha }}
-      COMMIT_MESSAGE: ${{ inputs.commit_message }}
-      PATCH_GZIP_BASE64: ${{ inputs.patch_gzip_base64 }}
+      COMMIT_MESSAGE: ${{ inputs.commit_message != '' && 'present' || '' }}
+      PATCH_GZIP_BASE64: ${{ (inputs.patch_gzip_base64 != '' || inputs.patch_blob_sha != '' || inputs.patch_sha256 != '') && 'present' || '' }}
       CREATE_PULL_REQUEST: ${{ inputs.create_pull_request }}
-      PR_BODY: ${{ inputs.pull_request_body }}
       COMMENT_PR_NUMBER: ${{ inputs.comment_pull_request_number }}
-      COMMENT_BODY: ${{ inputs.comment_body }}
+      COMMENT_BODY: ${{ inputs.comment_body != '' && 'present' || '' }}
 
     steps:
       - name: Check out workflow implementation
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           # 対象 PR の head code ではなく、dispatch した workflow と同じ revision を実行する。
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
 
       - name: Validate management inputs before issuing credentials
-        run: bash scripts/cdx-design-pr-apply.sh --validate-only
+        run: |
+          set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! PR_TITLE="$(read_publication_input pull_request_title)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          PR_TITLE="${PR_TITLE%.}"
+          if ! PR_BODY="$(read_publication_input pull_request_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          PR_BODY="${PR_BODY%.}"
+          export PR_TITLE PR_BODY
+          bash scripts/cdx-design-pr-apply.sh --validate-only
 
       - name: Create Design GitHub App token for pull request management
         id: design-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_DESIGN_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_DESIGN_PRIVATE_KEY }}
+          private-key: ${{ secrets.CDX_DESIGN_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
           permission-pull-requests: write
           # create の refs 参照には read、Ready / Draft と Designer の限定的 main 取込みには write が必要。
           # 既存 App permission 内で operation ごとに絞り、他の管理操作には付与しない。
@@ -676,12 +1130,52 @@ jobs:
           # create の branch SHA 検証だけに job の既存 Contents read を使う。
           # PR mutation は上記の App token に限定し、App permission は増やさない。
           BRANCH_READ_TOKEN: ${{ github.token }}
-        run: bash scripts/cdx-design-pr-apply.sh
+        run: |
+          set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! PR_TITLE="$(read_publication_input pull_request_title)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          PR_TITLE="${PR_TITLE%.}"
+          if ! PR_BODY="$(read_publication_input pull_request_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          PR_BODY="${PR_BODY%.}"
+          export PR_TITLE PR_BODY
+          bash scripts/cdx-design-pr-apply.sh
 
   post-design-review:
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
     if: >-
       github.event_name == 'workflow_dispatch' &&
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-design.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
       (inputs.operation == 'review' || inputs.operation == 'update-review')
+    environment: cdx-design-privileged
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -690,9 +1184,28 @@ jobs:
           OPERATION: ${{ inputs.operation }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEW_ID: ${{ inputs.review_id }}
-          REVIEW_BODY: ${{ inputs.review_body }}
         run: |
           set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! REVIEW_BODY="$(read_publication_input review_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          REVIEW_BODY="${REVIEW_BODY%.}"
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || exit 64
           [[ -n "${REVIEW_BODY//[[:space:]]/}" ]] || exit 64
           if [[ "$OPERATION" == review ]]; then
@@ -702,10 +1215,12 @@ jobs:
           fi
       - name: Create design GitHub App token
         id: design-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_DESIGN_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_DESIGN_PRIVATE_KEY }}
+          private-key: ${{ secrets.CDX_DESIGN_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
           permission-pull-requests: write
       - name: Create or update design review
         env:
@@ -715,43 +1230,82 @@ jobs:
           OPERATION: ${{ inputs.operation }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEW_ID: ${{ inputs.review_id }}
-          REVIEW_BODY: ${{ inputs.review_body }}
         run: |
           set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! REVIEW_BODY="$(read_publication_input review_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          REVIEW_BODY="${REVIEW_BODY%.}"
+          # Keep API diagnostics and failed responses out of public logs.
+          gh() {
+            local response
+            if ! response="$(command gh "$@" 2>/dev/null)"; then
+              echo 'GitHub operation failed.' >&2
+              return 65
+            fi
+            printf '%s\n' "$response"
+          }
           [[ "$APP_SLUG" == 'gachakra-cdx-design' ]] || exit 65
           gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --silent
           if [[ "$OPERATION" == review ]]; then
             gh api --method POST "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews" \
-              --raw-field event=COMMENT --raw-field body="$REVIEW_BODY"
+              --raw-field event=COMMENT --raw-field body="$REVIEW_BODY" --silent
           else
             owner="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews/${REVIEW_ID}" --jq '.user.login')"
             [[ "$owner" == "${APP_SLUG}[bot]" ]] || { echo "Review is not owned by Design App." >&2; exit 65; }
             gh api --method PUT "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews/${REVIEW_ID}" \
-              --raw-field body="$REVIEW_BODY"
+              --raw-field body="$REVIEW_BODY" --silent
           fi
 
   post-pr-comment:
+    # Privileged dispatch is deliberately unavailable while private on GitHub Free.
     if: >-
       github.event_name == 'workflow_dispatch' &&
-      (inputs.operation == 'comment' ||
-       inputs.operation == 'update-comment' ||
-       inputs.operation == 'delete-comment')
+      (github.repository_id == '1359386446' || github.repository_id == '1462897664') &&
+      github.repository_owner_id == '12749677' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected == true &&
+      github.workflow_ref == format('{0}/.github/workflows/cdx-design.yml@refs/heads/main', github.repository) &&
+      github.actor_id == '12749677' &&
+      github.actor == 'gachakra' &&
+      github.triggering_actor == 'gachakra' &&
+      github.run_attempt == '1' &&
+      (inputs.operation == 'comment' || inputs.operation == 'update-comment' || inputs.operation == 'delete-comment')
+    environment: cdx-design-privileged
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
       - name: Create Design GitHub App token
         id: design-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
         with:
           client-id: ${{ vars.CDX_DESIGN_CLIENT_ID }}
-          private-key: ${{ secrets.CDX_DESIGN_PRIVATE_KEY }}
+          private-key: ${{ secrets.CDX_DESIGN_PRIVILEGED_PRIVATE_KEY_V1 }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
           permission-pull-requests: write
 
       - name: Post pull request conversation comment
         env:
           APP_SLUG: ${{ steps.design-token.outputs.app-slug }}
-          COMMENT_BODY: ${{ inputs.comment_body }}
           COMMENT_ID: ${{ inputs.comment_id }}
           COMMENT_OPERATION: ${{ inputs.operation }}
           GH_REPO: ${{ github.repository }}
@@ -759,6 +1313,35 @@ jobs:
           PR_NUMBER: ${{ inputs.comment_pull_request_number }}
         run: |
           set -euo pipefail
+          # Actions prints step env values. Read text at execution time instead.
+          read_publication_input() {
+            python3 -c '
+          import json, os, sys
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  value = json.load(event)["inputs"].get(sys.argv[1], "")
+              if not isinstance(value, str) or "\0" in value:
+                  raise ValueError
+              # Sentinel preserves trailing newlines through command substitution.
+              sys.stdout.buffer.write(value.encode("utf-8") + b".")
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              sys.exit(65)
+          ' "$1" 2>/dev/null
+          }
+          if ! COMMENT_BODY="$(read_publication_input comment_body)"; then
+            echo 'Unable to read publication input.' >&2
+            exit 65
+          fi
+          COMMENT_BODY="${COMMENT_BODY%.}"
+          # Keep API diagnostics and failed responses out of public logs.
+          gh() {
+            local response
+            if ! response="$(command gh "$@" 2>/dev/null)"; then
+              echo 'GitHub operation failed.' >&2
+              return 65
+            fi
+            printf '%s\n' "$response"
+          }
 
           if [[ "$APP_SLUG" != 'gachakra-cdx-design' ]]; then
             echo "Unexpected GitHub App slug: $APP_SLUG" >&2

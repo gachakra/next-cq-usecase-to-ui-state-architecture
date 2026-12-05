@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -19,21 +20,31 @@ class DesignReviewDispatchTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.directory = Path(temporary.name)
         self.calls = self.directory / 'calls.jsonl'
+        subprocess.run(["git", "init", "-q", str(self.directory)], check=True)
+        subprocess.run(["git", "remote", "add", "origin", "https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture.git"], cwd=self.directory, check=True)
         fake = self.directory / 'gh'
         fake.write_text('#!/usr/bin/env python3\nimport json,os,sys\n'
+                        'args = sys.argv[1:]\n'
+                        "if args[:2] == [\"workflow\", \"run\"]:\n"
+                        "    assert args[3:] == [\"--ref\", \"main\", \"--repo\", \"github.com/gachakra/next-cq-usecase-to-ui-state-architecture\", \"--json\"], args\n"
+                        "    fields = json.load(sys.stdin)\n"
+                        "    args = args[:5] + [item for key, value in fields.items() for item in (\"-f\", key + \"=\" + value)]\n"
                         'with open(os.environ["TEST_CALLS"], "a") as f: '
-                        'f.write(json.dumps(sys.argv[1:]) + "\\n")\n'
+                        'f.write(json.dumps(args) + "\\n")\n'
                         'if sys.argv[1:] == ["auth", "status"]: '
                         'sys.exit(int(os.environ.get("TEST_AUTH_STATUS", "0")))\n'
                         'sys.exit(int(os.environ.get("TEST_DISPATCH_STATUS", "0")))\n')
         fake.chmod(0o755)
+        scanner = self.directory / "gitleaks"
+        shutil.copyfile(ROOT / "tests/scripts/fixtures/fake_gitleaks.py", scanner)
+        scanner.chmod(0o755)
         self.env = {**os.environ, 'PATH': str(self.directory) + os.pathsep + os.environ['PATH'],
                     'TEST_CALLS': str(self.calls), 'TEST_AUTH_STATUS': '0', 'TEST_DISPATCH_STATUS': '0'}
 
     def invoke(self, *args, body='', **env):
         self.calls.unlink(missing_ok=True)
         return subprocess.run(['bash', str(HELPER), *args], input=body, text=True,
-                              env={**self.env, **env}, capture_output=True)
+                              cwd=self.directory, env={**self.env, **env}, capture_output=True)
 
     def recorded(self):
         return [json.loads(line) for line in self.calls.read_text().splitlines()] if self.calls.exists() else []
@@ -50,16 +61,20 @@ class DesignReviewDispatchTest(unittest.TestCase):
 
     def test_explicit_ref_and_stdin_preserve_body(self):
         body = 'line 1\nline 2\n\n'
-        self.assertEqual(self.invoke('55', '--ref', 'test/design-smoke', body=body).returncode, 0)
-        self.assertEqual(self.recorded(), self.expected(body, ref='test/design-smoke'))
+        self.assertEqual(self.invoke('55', '--ref', 'main', body=body).returncode, 0)
+        self.assertEqual(self.recorded(), self.expected(body, ref='main'))
 
     def test_review_update_accepts_both_option_orders(self):
-        for options in (['--ref', 'test/design-smoke', '--review-id', '123'],
-                        ['--review-id', '123', '--ref', 'test/design-smoke']):
+        for options in (['--ref', 'main', '--review-id', '123'],
+                        ['--review-id', '123', '--ref', 'main']):
             with self.subTest(options=options):
                 self.assertEqual(self.invoke('55', *options, 'updated').returncode, 0)
                 self.assertEqual(self.recorded(), self.expected(
-                    'updated', ref='test/design-smoke', operation='update-review', review_id='123'))
+                    'updated', ref='main', operation='update-review', review_id='123'))
+
+    def test_non_main_workflow_ref_is_refused_before_authentication(self):
+        self.assertEqual(self.invoke('55', '--ref', 'feature/untrusted', 'body').returncode, 64)
+        self.assertEqual(self.recorded(), [])
 
     def test_invalid_arguments_never_authenticate_or_dispatch(self):
         for args in (['0', 'body'], ['55', '--ref'], ['55', '--ref', 'bad ref', 'body'],

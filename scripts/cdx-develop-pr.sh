@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 usage() {
   cat <<'USAGE'
@@ -11,7 +12,7 @@ Usage:
   bash scripts/cdx-develop-pr.sh <ready-for-review|convert-to-draft|close|reopen> <PR_NUMBER> [options]
 
 Options:
-  --ref <BRANCH>                 Workflow ref; defaults to main.
+  --ref main                 Trusted workflow ref; only main is accepted.
   --expected-head-ref <BRANCH>   Task branch; defaults to the current branch.
   --expected-head-sha <SHA>      Task commit; defaults to HEAD.
 
@@ -64,7 +65,7 @@ while (( $# > 0 )); do
       shift 2
       ;;
     --draft) draft='true'; shift ;;
-    *) echo "Unsupported argument: $1" >&2; usage >&2; exit 64 ;;
+    *) echo "Unsupported argument." >&2; usage >&2; exit 64 ;;
   esac
 done
 
@@ -90,10 +91,11 @@ if [[ "$operation" == 'create' || "$operation" == 'update-body' ]]; then
       echo '--body-file must identify a readable file.' >&2
       exit 64
     fi
-    # read は EOF で nonzero になるが、末尾の改行も含めて本文を保持する。
-    IFS= read -r -d '' body < "$body_file" || true
+    body="$(python3 "$script_dir/security/read-publication-text.py" "$body_file")"
+    body="${body%.}"
   elif [[ "$operation" == 'update-body' && ! -t 0 ]]; then
-    IFS= read -r -d '' body || true
+    body="$(python3 "$script_dir/security/read-publication-text.py")"
+    body="${body%.}"
   elif [[ "$operation" == 'update-body' ]]; then
     echo 'update-body requires --body-file or stdin.' >&2
     exit 64
@@ -106,9 +108,23 @@ fi
 # task association を helper で具体化する。別 PR を扱う場合も、その task の ref / SHA を明示する。
 expected_head_ref="${expected_head_ref:-$(git symbolic-ref --quiet --short HEAD)}"
 expected_head_sha="${expected_head_sha:-$(git rev-parse HEAD)}"
-git check-ref-format --branch "$workflow_ref" >/dev/null
-git check-ref-format --branch "$expected_head_ref" >/dev/null
-git check-ref-format --branch "$base_branch" >/dev/null
+# Local defense in depth: refuse before any upload or dispatch.
+if [[ "$workflow_ref" != main ]]; then
+  echo 'Privileged publication requires the main workflow ref.' >&2
+  exit 64
+fi
+if ! git check-ref-format --branch "$workflow_ref" >/dev/null 2>&1; then
+  echo 'Invalid branch ref.' >&2
+  exit 64
+fi
+if ! git check-ref-format --branch "$expected_head_ref" >/dev/null 2>&1; then
+  echo 'Invalid branch ref.' >&2
+  exit 64
+fi
+if ! git check-ref-format --branch "$base_branch" >/dev/null 2>&1; then
+  echo 'Invalid branch ref.' >&2
+  exit 64
+fi
 if [[ ! "$expected_head_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
   echo 'expected head SHA must be a full commit SHA.' >&2
   exit 64
@@ -141,5 +157,7 @@ if [[ "$operation" == 'create' || "$operation" == 'update-body' ]]; then
   workflow_args+=(-f "pull_request_body=$body")
 fi
 
-gh "${workflow_args[@]}"
+# Check the exact outbound fields before any workflow dispatch.
+printf '%s\0' "${workflow_args[@]}" |
+  python3 "$script_dir/security/dispatch-metadata.py"
 echo "Dispatched CDX Develop $operation."

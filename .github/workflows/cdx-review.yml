@@ -107,13 +107,21 @@ jobs:
 
       - name: Verify review bot can access pull request
         env:
+          APP_SLUG: ${{ steps.review-token.outputs.app-slug }}
           GH_TOKEN: ${{ steps.review-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
         run: |
           set -euo pipefail
+          if [[ "$APP_SLUG" != 'gachakra-cdx-review' ]]; then
+            echo 'Unexpected Reviewer GitHub App identity.' >&2
+            exit 65
+          fi
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || exit 64
-          gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --silent
+          if ! gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --silent >/dev/null 2>&1; then
+            echo 'Reviewer identity access check failed.' >&2
+            exit 65
+          fi
 
   verify-dispatch-helper:
     if: >-
@@ -294,12 +302,16 @@ jobs:
 
       - name: Validate review operation
         env:
+          APP_SLUG: ${{ steps.review-token.outputs.app-slug }}
           REVIEW_OPERATION: ${{ inputs.review_operation }}
-          REVIEW_EVENT: ${{ inputs.review_event }}
           REVIEW_ID: ${{ inputs.review_id }}
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
           set -euo pipefail
+          if [[ "$APP_SLUG" != 'gachakra-cdx-review' ]]; then
+            echo 'Unexpected Reviewer GitHub App identity.' >&2
+            exit 65
+          fi
           # Actions prints step env values. Read text at execution time instead.
           read_publication_input() {
             python3 -c '
@@ -325,7 +337,12 @@ jobs:
             exit 64
           fi
 
-          review_event="${REVIEW_EVENT:-COMMENT}"
+          if ! review_event="$(read_publication_input review_event)"; then
+            echo 'Unable to read review event.' >&2
+            exit 65
+          fi
+          review_event="${review_event%.}"
+          review_event="${review_event:-COMMENT}"
           case "$review_event" in
             COMMENT|APPROVE|REQUEST_CHANGES) ;;
             *) echo 'Unsupported review event.' >&2; exit 64 ;;
@@ -370,15 +387,19 @@ jobs:
       - name: Create review
         if: inputs.review_operation == 'create'
         env:
+          APP_SLUG: ${{ steps.review-token.outputs.app-slug }}
           GH_TOKEN: ${{ steps.review-token.outputs.token }}
           # Only used for Compare API's read-only commit ancestry check.
           COMPARE_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
-          REVIEW_EVENT: ${{ inputs.review_event }}
         run: |
           set -euo pipefail
+          if [[ "$APP_SLUG" != 'gachakra-cdx-review' ]]; then
+            echo 'Unexpected Reviewer GitHub App identity.' >&2
+            exit 65
+          fi
           # Actions prints step env values. Read text at execution time instead.
           read_publication_input() {
             python3 -c '
@@ -399,7 +420,12 @@ jobs:
             exit 65
           fi
           REVIEW_BODY="${REVIEW_BODY%.}"
-          review_event="${REVIEW_EVENT:-COMMENT}"
+          if ! review_event="$(read_publication_input review_event)"; then
+            echo 'Unable to read review event.' >&2
+            exit 65
+          fi
+          review_event="${review_event%.}"
+          review_event="${review_event:-COMMENT}"
           case "$review_event" in
             COMMENT|APPROVE|REQUEST_CHANGES) ;;
             *) echo 'Unsupported review event.' >&2; exit 64 ;;
@@ -413,8 +439,16 @@ jobs:
           # Only accept native GitHub diff-line coordinates, not arbitrary API fields.
           if ! review_comments="$(printf '%s' "${review_comments:-[]}" | python3 -c '
           import json, sys
-          try:
-              comments = json.load(sys.stdin)
+          def unique_object(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError
+                  result[key] = value
+              return result
+
+          def parse_inline_comments(raw):
+              comments = json.loads(raw, object_pairs_hook=unique_object)
               if not isinstance(comments, list) or len(comments) > 50:
                   raise ValueError
               required = {"path", "body", "line", "side"}
@@ -427,14 +461,19 @@ jobs:
                       raise ValueError
                   if not isinstance(body, str) or not body.strip() or "\0" in body:
                       raise ValueError
+                  path.encode("utf-8", errors="strict")
+                  body.encode("utf-8", errors="strict")
                   line, side = comment["line"], comment["side"]
                   if type(line) is not int or not 1 <= line <= 2147483647 or side not in ("LEFT", "RIGHT"):
                       raise ValueError
                   if optional & comment.keys():
                       if not optional <= comment.keys() or type(comment["start_line"]) is not int or not 1 <= comment["start_line"] < line or comment["start_side"] != side:
                           raise ValueError
+              return comments
+          try:
+              comments = parse_inline_comments(sys.stdin.read())
               sys.stdout.buffer.write(json.dumps(comments, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
-          except (ValueError, TypeError, KeyError, UnicodeError):
+          except (ValueError, TypeError, KeyError, UnicodeError, RecursionError):
               sys.exit(65)
           ' 2>/dev/null)"; then
             echo 'Invalid inline review comments.' >&2
@@ -507,17 +546,27 @@ jobs:
       - name: Verify review ownership
         if: inputs.review_operation == 'update'
         env:
+          APP_SLUG: ${{ steps.review-token.outputs.app-slug }}
           GH_TOKEN: ${{ steps.review-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEW_ID: ${{ inputs.review_id }}
           EXPECTED_LOGIN: gachakra-cdx-review[bot]
         run: |
-          review_facts="$(
+          set -euo pipefail
+          if [[ "$APP_SLUG" != 'gachakra-cdx-review' ]]; then
+            echo 'Unexpected Reviewer GitHub App identity.' >&2
+            exit 65
+          fi
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$REVIEW_ID" =~ ^[1-9][0-9]*$ ]] || exit 64
+          if ! review_facts="$(
             gh api \
               "repos/${GH_REPO}/pulls/${PR_NUMBER}/reviews/${REVIEW_ID}" \
               --jq '[.user.login, .state] | @tsv' 2>/dev/null
-          )"
+          )"; then
+            echo 'Review ownership could not be verified.' >&2
+            exit 65
+          fi
           IFS=$'\t' read -r review_login review_state <<< "$review_facts"
           if [[ "$review_login" != "$EXPECTED_LOGIN" || "$review_state" != COMMENTED ]]; then
             echo 'Only an owned COMMENT review body may be edited; post a new review for a new verdict.' >&2
@@ -527,12 +576,17 @@ jobs:
       - name: Update review
         if: inputs.review_operation == 'update'
         env:
+          APP_SLUG: ${{ steps.review-token.outputs.app-slug }}
           GH_TOKEN: ${{ steps.review-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pull_request_number }}
           REVIEW_ID: ${{ inputs.review_id }}
         run: |
           set -euo pipefail
+          if [[ "$APP_SLUG" != 'gachakra-cdx-review' ]]; then
+            echo 'Unexpected Reviewer GitHub App identity.' >&2
+            exit 65
+          fi
           # Actions prints step env values. Read text at execution time instead.
           read_publication_input() {
             python3 -c '
@@ -639,7 +693,7 @@ jobs:
           }
 
           if [[ "$APP_SLUG" != 'gachakra-cdx-review' ]]; then
-            echo "Unexpected GitHub App slug: $APP_SLUG" >&2
+            echo 'Unexpected Reviewer GitHub App identity.' >&2
             exit 65
           fi
 

@@ -9,14 +9,14 @@ import textwrap
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKFLOWS = ("cdx-review.yml",)
+WORKFLOWS = ("cdx-develop.yml", "cdx-design.yml", "cdx-review.yml")
 
 
 class PublicationLogTests(unittest.TestCase):
     def test_workflow_does_not_export_raw_publication_text(self):
         for name in WORKFLOWS:
             content = (ROOT / ".github/workflows" / name).read_text()
-            self.assertNotRegex(content, r"(?m)^\s+\w+: \$\{\{ inputs\.(?:commit_message|pull_request_title|pull_request_body|comment_body|review_body|review_comments|patch_gzip_base64|patch_blob_sha) \}\}$")
+            self.assertNotRegex(content, r"(?m)^\s+\w+: \$\{\{ inputs\.(?:commit_message|pull_request_title|pull_request_body|comment_body|review_body|review_comments|review_event|patch_gzip_base64|patch_blob_sha) \}\}$")
             self.assertIn("GITHUB_EVENT_PATH", content)
 
     def test_workflow_has_no_unindented_shell_fragments(self):

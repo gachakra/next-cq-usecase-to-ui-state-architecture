@@ -1,4 +1,4 @@
-"""Regression tests for native review submissions anchored to the exact evaluated commit.
+"""Regression tests for COMMENT reviews anchored to the exact evaluated commit.
 
 Runs the real workflow's review-create shell through a fake gh CLI. It checks
 ancestry (including more than 250 commits), casing and role-token boundaries
@@ -20,9 +20,9 @@ NEWER = "b" * 40
 OTHER = "c" * 40
 
 
-def create_review_script():
+def review_script(name="Create review"):
     lines = WORKFLOW.read_text().splitlines()
-    start = lines.index("      - name: Create review")
+    start = lines.index("      - name: " + name)
     begin = lines.index("        run: |", start) + 1
     body = []
     for line in lines[begin:]:
@@ -58,6 +58,8 @@ elif "/compare/" in endpoint:
         print("Compare API not available", file=sys.stderr)
         sys.exit(1)
     print(os.environ["FAKE_MERGE_BASE"])
+elif endpoint.endswith("/pulls/10/reviews/20"):
+    print(os.environ["FAKE_OWNER"] + "\\t" + os.environ["FAKE_REVIEW_STATE"])
 elif endpoint.endswith("/pulls/10"):
     if os.environ.get("GH_TOKEN") != os.environ["FAKE_APP_TOKEN"]:
         print("PR query must use the Reviewer App token", file=sys.stderr)
@@ -78,8 +80,10 @@ else:
 
 class ReviewRevisionTests(unittest.TestCase):
     def invoke(self, head, merge_base=REVIEWED, reviewed=REVIEWED,
-               compare_failure=False, history_length=2, *, review_event="COMMENT",
-               comments="", state="open", draft=False, auto_merge=False):
+               compare_failure=False, history_length=2,
+               slug="gachakra-cdx-review", step="Create review",
+               owner="gachakra-cdx-review[bot]", review_state="COMMENTED",
+               review_event="COMMENT", comments="", state="open", draft=False, auto_merge=False):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             gh = tmp / "gh"
@@ -89,11 +93,23 @@ class ReviewRevisionTests(unittest.TestCase):
             calls = tmp / "gh-calls.jsonl"
             event = tmp / "event.json"
             event.write_text(json.dumps({"inputs": {"review_body": "Independent review details",
-                                                   "review_comments": comments}}))
+                                                        "comment_body": "Independent comment",
+                                                        "review_event": review_event,
+                                                        "review_comments": comments}}))
             environment = dict(
                 os.environ,
                 PATH=f"{directory}:{os.environ['PATH']}",
                 GH_TOKEN="review-app-test-token",
+                APP_SLUG=slug,
+                EXPECTED_LOGIN="gachakra-cdx-review[bot]",
+                FAKE_OWNER=owner,
+                FAKE_REVIEW_STATE=review_state,
+                FAKE_STATE=state,
+                FAKE_DRAFT=str(draft).lower(),
+                FAKE_AUTO_MERGE=str(auto_merge).lower(),
+                REVIEW_ID="20",
+                COMMENT_OPERATION="create", COMMENT_ID="",
+                REVIEW_OPERATION="update" if step == "Update review" else "create",
                 COMPARE_TOKEN="read-only-contents-test-token",
                 FAKE_APP_TOKEN="review-app-test-token",
                 GH_REPO="test/project",
@@ -101,11 +117,7 @@ class ReviewRevisionTests(unittest.TestCase):
                 PR_NUMBER="10",
                 REVIEW_BODY="Independent review details",
                 REVIEWED_SHA=reviewed,
-                REVIEW_EVENT=review_event,
                 FAKE_HEAD=head,
-                FAKE_STATE=state,
-                FAKE_DRAFT=str(draft).lower(),
-                FAKE_AUTO_MERGE=str(auto_merge).lower(),
                 FAKE_MERGE_BASE=merge_base,
                 FAKE_COMPARE_FAILURE="1" if compare_failure else "0",
                 FAKE_HISTORY_LENGTH=str(history_length),
@@ -113,7 +125,7 @@ class ReviewRevisionTests(unittest.TestCase):
                 FAKE_LOG=str(calls),
             )
             result = subprocess.run(
-                ["bash", "-euo", "pipefail", "-c", create_review_script()],
+                ["bash", "-euo", "pipefail", "-c", review_script(step)],
                 cwd=ROOT,
                 env=environment,
                 capture_output=True,
@@ -133,6 +145,40 @@ class ReviewRevisionTests(unittest.TestCase):
         self.assertTrue(body.endswith("\n\nIndependent review details"))
         self.assertIn("--silent", post["args"])
         return body
+
+    def test_wrong_app_is_rejected_before_any_review_api_call(self):
+        for step in ("Verify review bot can access pull request",
+                     "Validate review operation", "Create review",
+                     "Verify review ownership", "Update review",
+                     "Create or update review Bot conversation comment"):
+            for slug in ("unexpected-app", ""):
+                with self.subTest(step=step, slug=slug):
+                    result, post, calls = self.invoke(REVIEWED, slug=slug, step=step)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIsNone(post)
+                    self.assertEqual(calls, [])
+                    self.assertNotIn("unexpected-app", result.stderr)
+
+    def test_identity_check_uses_expected_app_token(self):
+        result, post, calls = self.invoke(REVIEWED,
+                                          step="Verify review bot can access pull request")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIsNone(post)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["token"], "review-app-test-token")
+
+    def test_update_preserves_separate_ownership_check(self):
+        for owner, accepted in (("gachakra-cdx-review[bot]", True),
+                                ("another-bot[bot]", False)):
+            result, post, calls = self.invoke(REVIEWED,
+                                              step="Verify review ownership", owner=owner)
+            self.assertEqual(result.returncode == 0, accepted, result.stderr)
+            self.assertIsNone(post)
+            self.assertEqual(len(calls), 1)
+        result, post, calls = self.invoke(REVIEWED, step="Update review")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PUT", post["args"])
+        self.assertEqual(post["token"], "review-app-test-token")
 
     def test_same_head_anchors_review(self):
         result, post, calls = self.invoke(REVIEWED)
@@ -179,6 +225,7 @@ class ReviewRevisionTests(unittest.TestCase):
         result, post, _ = self.invoke(NEWER, reviewed=REVIEWED.upper())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_post(post)
+
 
     def test_formal_verdicts_for_current_ready_head(self):
         for verdict in ("APPROVE", "REQUEST_CHANGES"):
@@ -244,6 +291,21 @@ class ReviewRevisionTests(unittest.TestCase):
                 self.assertIsNone(post)
                 self.assertEqual(calls, [])
         result, post, calls = self.invoke(REVIEWED, review_event="DISMISS")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIsNone(post)
+        self.assertEqual(calls, [])
+
+    def test_verdict_review_cannot_be_edited(self):
+        for state in ("APPROVED", "CHANGES_REQUESTED"):
+            result, post, calls = self.invoke(REVIEWED, step="Verify review ownership",
+                                              review_state=state)
+            self.assertEqual(result.returncode, 65, result.stderr)
+            self.assertIsNone(post)
+            self.assertEqual(len(calls), 1)
+
+    def test_duplicate_comment_fields_rejected_before_api(self):
+        value = '[{"path":"src/example.ts","body":"first","body":"second","line":7,"side":"RIGHT"}]'
+        result, post, calls = self.invoke(REVIEWED, comments=value)
         self.assertNotEqual(result.returncode, 0)
         self.assertIsNone(post)
         self.assertEqual(calls, [])

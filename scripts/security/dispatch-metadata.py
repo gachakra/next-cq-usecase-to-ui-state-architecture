@@ -17,6 +17,40 @@ MAX_FRAME = 16 * 1024 * 1024
 MAX_REQUEST = 60000
 
 
+# Keep this schema aligned with the trusted workflow's independent validation.
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+def parse_inline_comments(raw):
+    comments = json.loads(raw, object_pairs_hook=unique_object)
+    if not isinstance(comments, list) or len(comments) > 50:
+        raise ValueError
+    required = {"path", "body", "line", "side"}
+    optional = {"start_line", "start_side"}
+    for comment in comments:
+        if not isinstance(comment, dict) or not required <= comment.keys() or comment.keys() - required - optional:
+            raise ValueError
+        path, body = comment["path"], comment["body"]
+        if not isinstance(path, str) or any(part in ("", ".", "..") for part in path.split("/")) or any(ord(c) < 32 or ord(c) == 127 for c in path):
+            raise ValueError
+        if not isinstance(body, str) or not body.strip() or "\0" in body:
+            raise ValueError
+        path.encode("utf-8", errors="strict")
+        body.encode("utf-8", errors="strict")
+        line, side = comment["line"], comment["side"]
+        if type(line) is not int or not 1 <= line <= 2147483647 or side not in ("LEFT", "RIGHT"):
+            raise ValueError
+        if optional & comment.keys():
+            if not optional <= comment.keys() or type(comment["start_line"]) is not int or not 1 <= comment["start_line"] < line or comment["start_side"] != side:
+                raise ValueError
+    return comments
+
+
 def main():
     try:
         frame = sys.stdin.buffer.read(MAX_FRAME + 1)
@@ -42,20 +76,13 @@ def main():
         if len(envelope) > MAX_REQUEST:
             raise ValueError
         scan_frame = frame
-        # Inline comments are nested JSON. Scan decoded text as well as the
-        # exact serialized dispatch fields; escaping must not hide a finding.
+        # Inspect decoded nested fields as well as the exact serialized frame.
+        # Reject ambiguous JSON and unsupported fields before any dispatch.
         if args[2] == "cdx-review.yml" and fields.get("review_comments"):
-            comments = json.loads(fields["review_comments"])
-            if not isinstance(comments, list) or len(comments) > 50:
-                raise ValueError
+            comments = parse_inline_comments(fields["review_comments"])
             for comment in comments:
-                if not isinstance(comment, dict):
-                    raise ValueError
                 for key in ("path", "body"):
-                    value = comment.get(key)
-                    if not isinstance(value, str) or "\0" in value:
-                        raise ValueError
-                    scan_frame += value.encode("utf-8") + b"\0"
+                    scan_frame += comment[key].encode("utf-8") + b"\0"
         subprocess.run([sys.executable, str(DIRECTORY / "check-publication.py")],
                        input=scan_frame, stdout=subprocess.DEVNULL, check=True)
         resolved = subprocess.run(
@@ -75,7 +102,7 @@ def main():
             print("Workflow dispatch failed.", file=sys.stderr)
             return dispatch.returncode if dispatch.returncode > 0 else 65
         return 0
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, TypeError, RecursionError, subprocess.SubprocessError):
         print("Publication blocked: metadata dispatch could not complete.", file=sys.stderr)
         return 65
 
