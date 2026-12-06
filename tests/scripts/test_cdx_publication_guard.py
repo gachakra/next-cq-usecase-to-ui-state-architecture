@@ -328,6 +328,15 @@ class PublicationGuardTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(b"self-test failed", result.stderr)
 
+    def test_missing_app_token_detection_fails_self_test(self):
+        for mode in ("TEST_SCANNER_SKIP_LEGACY_APP", "TEST_SCANNER_SKIP_STATELESS_APP"):
+            with self.subTest(mode=mode):
+                result = self.run_guard(patch=False, **{mode: "yes"})
+                self.assertEqual(result.returncode, 65)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"Scanner detection self-test failed", result.stderr)
+                self.assertNotIn(b"synthetic raw finding", result.stderr)
+
     def test_bad_framing_is_closed(self):
         self.assertNotEqual(self.run_guard(patch=False, metadata=b"unframed").returncode, 0)
 
