@@ -28,7 +28,7 @@ bash scripts/cdx-design.sh feature/design-example "style: update layout" \
 
 ## Guard の検査と限界
 
-`scripts/security/check-publication.py` は Gitleaks 8.30.1 を要求し、合成データによる検出・正常入力の自己診断を行う。明示 Policy を使用し、検出結果や Scanner の生 diagnostics を出力しない。Scanner 不在、異常終了、Version 不一致、検査不能は fail closed。raw Patch（削除行・context も含む）、変更 Path、対象 Blob、Commit / PR / Comment / Review Metadata を検査する。Inline Review Comment は送信前に schema と JSON key の一意性を検証し、serialized dispatch と decode 後の Path / Body を検査する。
+`scripts/security/check-publication.py` は Gitleaks 8.30.1 を要求し、実行時に生成する無効な合成 PAT、旧形式および Stateless 形式の GitHub App Installation Token の検出と、正常入力の通過を自己診断する。Stateless Token は可変長として扱い、標準 Rule に加えて Publication 専用の Rule で検査する。明示 Policy を使用し、検出結果や Scanner の生 diagnostics を出力しない。Scanner 不在、異常終了、Version 不一致、検査不能は fail closed。raw Patch（削除行・context も含む）、変更 Path、対象 Blob、Commit / PR / Comment / Review Metadata を検査する。Inline Review Comment は送信前に schema と JSON key の一意性を検証し、serialized dispatch と decode 後の Path / Body を検査する。
 
 具体的な Home Directory Path、一時作業領域の具体的な絶対 Path、英語・日本語の文脈付き Session UUID、実行履歴の構造化ファイル名も検査する。通常の Domain UUID、Commit SHA、匿名化ラベルを一律拒否しない。一時 Path の検出は命名・文脈に基づく heuristic とし、説明には原則として `<temporary-directory>` 等の匿名化ラベルを用いる。固定の説明用 Path だけを限定的に許容しても、Credential 検査や他の Privacy 検査を免除しない。誤検出時は文意を変えない安全な表現への変更を優先し、Scanner の検出規則を安易に緩和しない。Credential-bearing path、非通常 Git Object、サイズ上限超過等は停止する。検査の成功は全種類の機密情報が存在しないことの証明ではない。
 
@@ -58,7 +58,7 @@ Action Log へ Patch や free-text input を直接展開せず、実行時に Ev
 
 ## 検証の分担
 
-通常 CI は合成 Scanner / Git fixtures を使用する。特権 Job の YAML を Ruby 標準の YAML parser（Psych）で解析し、Environment 名、条件式、Credential 参照、Role / Job ごとの Token Permission を検証するため、当該回帰 Test には Ruby も必要となる。CI は実 Scanner の検出精度、実 Permission、Environment enforcement を証明しない。Owner の Mac / Codex で `python3 scripts/security/check-publication.py --self-test` と合成データを用いた回帰検証を行う。実 Credential、個人 Path、Session の実値を Test fixture にしない。Independent Reviewer は実装・既存契約・統合を検証し、Independent Auditor は Guard の迂回、過去の露出、設定境界、公開可否に関わる残存 Risk を検証する。結果は対象 SHA と実施環境を区別して記録し、未検証を成功と扱わない。
+通常 CI は合成 Scanner / Git fixtures を使用する。特権 Job の YAML を Ruby 標準の YAML parser（Psych）で解析し、Environment 名、条件式、Credential 参照、Role / Job ごとの Token Permission を検証するため、当該回帰 Test には Ruby も必要となる。合成 Scanner の CI は実 Scanner の検出精度を証明しない。実 Scanner 専用 Test は既存 Protected Infrastructure の `scripts/security/tests/` に配置し、通常の Test Discovery とは分離する。別の非特権 CI（`publication-scanner-tests.yml`）では SHA-256 固定の Gitleaks 8.30.1 を使用し、生成した合成 Credential の複数長・入力形式、専用 Rule、Metadata / Frozen Patch の拒否、正常入力を検証する。実 Scanner の検証も全 Credential 形式の網羅、実 Permission、Environment enforcement を証明しない。Owner の Mac / Codex で `python3 scripts/security/check-publication.py --self-test` と合成データを用いた回帰検証を行う。実 Credential、個人 Path、Session の実値を Test fixture にしない。Independent Reviewer は実装・既存契約・統合を検証し、Independent Auditor は Guard の迂回、過去の露出、設定境界、公開可否に関わる残存 Risk を検証する。結果は対象 SHA と実施環境を区別して記録し、未検証を成功と扱わない。
 
 ## Security Assessment の報告境界
 

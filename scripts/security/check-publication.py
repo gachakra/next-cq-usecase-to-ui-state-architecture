@@ -12,6 +12,7 @@ pixels or metadata. Other opaque content is held; no runtime bypass exists.
 """
 
 import argparse
+import base64
 import gzip
 import hashlib
 import json
@@ -166,10 +167,24 @@ class Scanner:
         # credentials. Generate a deterministic, nonexistent credential-shaped
         # fixture in memory. Never store or print it, or contact its provider.
         rng = random.Random(173)
-        marker = ("gh" + "p_" + "".join(rng.choices(
-            string.ascii_letters + string.digits, k=36))).encode("ascii")
-        if self.inspect(b"token = " + marker + b"\n") != FINDING_EXIT:
-            raise PublicationBlocked("Scanner detection self-test failed.")
+        def opaque_marker(kind):
+            return ("gh" + kind + "_" + "".join(rng.choices(
+                string.ascii_letters + string.digits, k=36))).encode("ascii")
+
+        def segment(data):
+            return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+        # This is only a credential-shaped fixture: dummy claims and random
+        # bytes, never a signature, real App identity, or issued credential.
+        jwt = b".".join((
+            segment(b'{"alg":"RS256","typ":"JWT"}'),
+            segment(b'{"iss":"fixture.invalid","sub":"synthetic","exp":0}'),
+            segment(rng.randbytes(256)),
+        ))
+        stateless = b"gh" + b"s_" + b"0_" + jwt
+        for marker in (opaque_marker("p"), opaque_marker("s"), stateless):
+            if self.inspect(b"token = " + marker + b"\n") != FINDING_EXIT:
+                raise PublicationBlocked("Scanner detection self-test failed.")
         if self.inspect(b"ordinary publication self-check\n") != 0:
             raise PublicationBlocked("Scanner clean-input self-test failed.")
 
