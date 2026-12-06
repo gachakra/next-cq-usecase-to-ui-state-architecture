@@ -21,8 +21,22 @@ Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architect
 
 現時点でより発展した Architecture の実装や設計思想の詳細に関心のある方は、Nuxt 版をご覧ください。
 
-### License（ライセンス）
+### AI Agent Infrastructure（AI Agent 開発基盤）
+
+本リポジトリでは、Application Architecture に加え、AI Agent を活用した開発プロセスそのものも研究・検証の対象としています。
+
+サブエージェントによる協業や、GitHub Actions Workflow を介した Bot による投稿・開発操作などを行っており、それらを支える開発基盤も公開しています。
+
+こうした仕組みについては、安全性や情報の保護、権限管理、意図しない操作の防止にもできる限り留意し、継続的な検証と改善を行っていますが、これらは本リポジトリの開発環境と運用方針に合わせて構成されているため、利用する AI Agent や実行環境によって、動作や安全性が異なる可能性があります。
+
+Clone や、特に Fork したリポジトリで AI Agent を初めて利用する際は、まずは外部サービスへの書き込み権限や認証情報を与えない独立した環境で、動作確認をすることをおすすめします。
+
+利用条件および免責事項については [LICENSE.md](LICENSE.md) を参照してください。
+
+### License & Contact（ライセンスとお問い合わせ）
 
 本リポジトリは Architecture Reference Implementation であり、Open Source License は適用していません。
 
 詳細は [LICENSE.md](LICENSE.md) を参照してください。
+
+開発参加やお問い合わせについては [CONTRIBUTING.md](CONTRIBUTING.md) をご覧ください。
