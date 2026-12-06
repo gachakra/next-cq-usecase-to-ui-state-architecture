@@ -9,7 +9,7 @@
 
 Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architecture の考え方をベースとした責務・境界・依存関係の整理や、フロントエンド固有の責務の分類、小さなアプリから大規模な開発までを見据えた構造のあり方についても探求しています。
 
-### Relationship with the Nuxt version（Nuxt 版との関係）
+## Relationship with the Nuxt version（Nuxt 版との関係）
 
 どちらも旅行プランを題材とした同じアプリケーションを実装していますが、単純な移植ではありません。
 
@@ -21,7 +21,7 @@ Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architect
 
 現時点でより発展した Architecture の実装や設計思想の詳細に関心のある方は、Nuxt 版をご覧ください。
 
-### AI Agent Infrastructure（AI Agent 開発基盤）
+## AI Agent Infrastructure（AI Agent 開発基盤）
 
 本リポジトリでは、Application Architecture に加え、AI Agent を活用した開発プロセスそのものも研究・検証の対象としています。
 
@@ -33,7 +33,7 @@ Clone や、特に Fork したリポジトリで AI Agent を初めて利用す�
 
 利用条件および免責事項については [LICENSE.md](LICENSE.md) を参照してください。
 
-### License & Contact（ライセンスとお問い合わせ）
+## License & Contact（ライセンスとお問い合わせ）
 
 本リポジトリは Architecture Reference Implementation であり、Open Source License は適用していません。
 
