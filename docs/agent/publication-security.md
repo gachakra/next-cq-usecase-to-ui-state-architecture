@@ -28,7 +28,7 @@ bash scripts/cdx-design.sh feature/design-example "style: update layout" \
 
 ## Guard の検査と限界
 
-`scripts/security/check-publication.py` は Gitleaks 8.30.1 を要求し、合成データによる検出・正常入力の自己診断を行う。明示 Policy を使用し、検出結果や Scanner の生 diagnostics を出力しない。Scanner 不在、異常終了、Version 不一致、検査不能は fail closed。raw Patch（削除行・context も含む）、変更 Path、対象 Blob、Commit / PR / Comment / Review Metadata を検査する。
+`scripts/security/check-publication.py` は Gitleaks 8.30.1 を要求し、合成データによる検出・正常入力の自己診断を行う。明示 Policy を使用し、検出結果や Scanner の生 diagnostics を出力しない。Scanner 不在、異常終了、Version 不一致、検査不能は fail closed。raw Patch（削除行・context も含む）、変更 Path、対象 Blob、Commit / PR / Comment / Review Metadata を検査する。Inline Review Comment は送信前に schema と JSON key の一意性を検証し、serialized dispatch と decode 後の Path / Body を検査する。
 
 具体的な Home Directory Path、一時作業領域の具体的な絶対 Path、英語・日本語の文脈付き Session UUID、実行履歴の構造化ファイル名も検査する。通常の Domain UUID、Commit SHA、匿名化ラベルを一律拒否しない。一時 Path の検出は命名・文脈に基づく heuristic とし、説明には原則として `<temporary-directory>` 等の匿名化ラベルを用いる。固定の説明用 Path だけを限定的に許容しても、Credential 検査や他の Privacy 検査を免除しない。誤検出時は文意を変えない安全な表現への変更を優先し、Scanner の検出規則を安易に緩和しない。Credential-bearing path、非通常 Git Object、サイズ上限超過等は停止する。検査の成功は全種類の機密情報が存在しないことの証明ではない。
 
@@ -40,7 +40,7 @@ Guard は local defense in depth であり、同じ OS 権限を持つ主体が�
 
 特権 Job は許可された Repository ID / Owner ID、public visibility、保護済み main、正規 Workflow ref、Owner の actor ID / name、triggering actor、初回 Run、許可された operation を条件とする。Role 別 Environment は main のみ許容する設定を Owner が検証する。Feature Branch を実行元とする特権 dispatch は拒否。Feature Branch への公開は従来どおり。通常 PR CI は App Credential を使わない。
 
-外部 Action は full commit SHA 固定。App Token は current Repository に限定し、Operation ごとの必要な Contents / Pull requests scope を要求する。Workflow / Issues write は要求しない。管理用 Helper の checkout は信頼済み workflow SHA を用いる。Patch は Event File から復元し、16 MiB 上限と SHA-256 を照合する。`git apply --index` により適用・staging を行い、適用後・Commit 前の Tree が `expected_tree_sha` と一致することを要求する。Commit 前の source SHA と Push 前の Commit Tree / Parent SHA（通常一親、main merge 二親）も照合する。Digest / Tree SHA は整合性検査であって Guard 実行の証明ではない。Reviewer の Identity 確認、Review / Comment 操作は Role の App slug を API 操作前に照合し、更新対象の所有者確認も別途維持する。
+外部 Action は full commit SHA 固定。App Token は current Repository に限定し、Operation ごとの必要な Contents / Pull requests scope を要求する。Workflow / Issues write は要求しない。管理用 Helper の checkout は信頼済み workflow SHA を用いる。Patch は Event File から復元し、16 MiB 上限と SHA-256 を照合する。`git apply --index` により適用・staging を行い、適用後・Commit 前の Tree が `expected_tree_sha` と一致することを要求する。Commit 前の source SHA と Push 前の Commit Tree / Parent SHA（通常一親、main merge 二親）も照合する。Digest / Tree SHA は整合性検査であって Guard 実行の証明ではない。Reviewer の Identity 確認、Review / Comment 操作は Role の App slug を API 操作前に照合し、更新対象の所有者確認も別途維持する。正式 Review State と非空 Inline Comment は検証済み HEAD / Base ref / Base SHA の一致を API 投稿直前に照合する。 PR API の取得結果は Shell 変数に格納せず、gh CLI の stdout をバイト列のまま検証器へ渡す。strict UTF-8 decode 後に JSON を解析し、必要項目の存在・型を検証する。不正バイト列・欠落・異常値・API 取得失敗は拒否し、生の応答や診断を Log に出さない。draft は boolean、auto_merge は明示的な null または object を要求し、APPROVE は null の場合のみ許可する。本文編集では所有者・COMMENTED state・commit_id を再確認し、既存の生成済み Scope Metadata のみを保持する。照合と GitHub API 更新は原子的ではない。
 
 Protected Infrastructure の変更を両 Role で制限する。対象は Workflow 内の実装を正とし、.github、.codex、Root AGENTS.md、docs/agent、CDX Helper / Security Policy / 関連 fixture・test を含む。Designer の scripts 全体の制限を維持する。Rename の両側、削除、取得失敗を検査し、明示 main merge のときだけ最新 main 由来で同一内容・mode・存在状態の継承を許容する。GitHub の Designer update-branch は既存の限定 operation として維持する。
 
