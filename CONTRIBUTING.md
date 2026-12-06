@@ -20,4 +20,4 @@ Architecture や設計思想、AI Agent を活用した開発プロセスなど�
 
 何かありましたら、[GitHub Profile](https://github.com/gachakra) に掲載している SNS などを通じて、お気軽にご連絡ください。
 
-なお、セキュリティ上の問題を発見された場合は、GitHub の非公開脆弱性報告機能をご利用いただけると幸いです。
+セキュリティ上の問題を発見された場合は、公開 Issue ではなく、リポジトリの Security and quality → [Report a vulnerability](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/security/advisories/new) から非公開でご報告いただけると幸いです。
