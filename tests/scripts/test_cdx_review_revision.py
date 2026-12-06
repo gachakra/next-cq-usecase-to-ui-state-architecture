@@ -76,8 +76,12 @@ elif endpoint.endswith("/pulls/10"):
             sys.exit(86)
         print(os.environ["FAKE_HEAD"])
     elif "--silent" not in args:
-        # Return the raw API JSON; the production validator must check types.
-        print(os.environ["FAKE_PR_RESPONSE"])
+        # Preserve exact bytes, including invalid UTF-8 and NUL.
+        sys.stdout.buffer.write(Path(os.environ["FAKE_PR_RESPONSE_FILE"]).read_bytes())
+        sys.stdout.buffer.flush()
+        if os.environ.get("FAKE_PR_FAILURE") == "1":
+            print("FIXTURE_RAW_API_DIAGNOSTIC", file=sys.stderr)
+            sys.exit(1)
 elif "/pulls/10/commits" in endpoint:
     # GitHub's pull-request commit listing omits older commits past 250.
     for index in range(250):
@@ -95,7 +99,7 @@ class ReviewRevisionTests(unittest.TestCase):
                owner="gachakra-cdx-review[bot]", review_state="COMMENTED",
                review_event="COMMENT", comments="", state="open", draft=False, auto_merge=False,
                base_ref="main", base_sha=BASE, reviewed_base_ref=None, reviewed_base_sha=None,
-               old_body=None, old_commit=REVIEWED, pr_response=None):
+               old_body=None, old_commit=REVIEWED, pr_response=None, pr_failure=False):
         if pr_response is None:
             pr_response = json.dumps({
                 "head": {"sha": head},
@@ -119,6 +123,8 @@ class ReviewRevisionTests(unittest.TestCase):
             capture = tmp / "capture.json"
             calls = tmp / "gh-calls.jsonl"
             event = tmp / "event.json"
+            response_file = tmp / "pr-response.bin"
+            response_file.write_bytes(pr_response.encode("utf-8") if isinstance(pr_response, str) else pr_response)
             event.write_text(json.dumps({"inputs": {"review_body": "Independent review details",
                                                         "comment_body": "Independent comment",
                                                         "review_event": review_event,
@@ -133,7 +139,8 @@ class ReviewRevisionTests(unittest.TestCase):
                 EXPECTED_LOGIN="gachakra-cdx-review[bot]",
                 FAKE_OWNER=owner,
                 FAKE_REVIEW_STATE=review_state,
-                FAKE_PR_RESPONSE=pr_response,
+                FAKE_PR_RESPONSE_FILE=str(response_file),
+                FAKE_PR_FAILURE="1" if pr_failure else "0",
                 FAKE_REVIEW_COMMIT=old_commit,
                 FAKE_REVIEW_BODY=old_body,
                 REVIEW_ID="20",
@@ -306,6 +313,57 @@ class ReviewRevisionTests(unittest.TestCase):
                     self.assertEqual(len(calls), 1)
                     self.assertNotIn("--method", calls[0]["args"])
                     self.assertNotIn("--jq", calls[0]["args"])
+
+    def test_bound_reviews_reject_invalid_response_bytes(self):
+        valid = json.dumps({
+            "head": {"sha": REVIEWED}, "base": {"ref": "main", "sha": BASE},
+            "state": "open", "draft": False, "auto_merge": None,
+            "title": "FIXTURE_PRIVATE_RESPONSE",
+        }).encode("utf-8")
+        marker = b"FIXTURE_PRIVATE_RESPONSE"
+        invalid = (
+            valid.replace(b'"draft": false', b'"draft": fal\x00se'),
+            valid.replace(marker, marker + b"\x00"),
+            valid + b"\x00",
+            valid.replace(marker, marker + b"\xff"),
+            valid.replace(marker, marker + b"\xc3"),
+            valid.replace(marker, marker + b"\xed\xa0\x80"),
+            valid.decode("utf-8").encode("utf-16"),
+        )
+        for verdict, comments in (("APPROVE", ""), ("REQUEST_CHANGES", ""),
+                                  ("COMMENT", json.dumps(INLINE))):
+            for response in invalid:
+                with self.subTest(verdict=verdict, response=response):
+                    result, post, calls = self.invoke(REVIEWED, review_event=verdict,
+                                                      comments=comments, pr_response=response)
+                    self.assertEqual(result.returncode, 65, result.stderr)
+                    self.assertIsNone(post)
+                    self.assertEqual(len(calls), 1)
+                    self.assertNotIn("--method", calls[0]["args"])
+                    self.assertNotIn("FIXTURE_PRIVATE_RESPONSE", result.stdout + result.stderr)
+                    self.assertNotIn("ignored null byte", result.stderr)
+
+    def test_bound_reviews_accept_valid_utf8_response(self):
+        valid = json.dumps({
+            "head": {"sha": REVIEWED}, "base": {"ref": "main", "sha": BASE},
+            "state": "open", "draft": False, "auto_merge": None,
+            "title": "日本語のタイトル",
+        }, ensure_ascii=False).encode("utf-8")
+        result, post, _ = self.invoke(REVIEWED, review_event="APPROVE", pr_response=valid)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_post(post)
+        self.assertNotIn("日本語のタイトル", result.stdout + result.stderr)
+
+    def test_bound_reviews_reject_failed_api_with_valid_stdout(self):
+        for verdict, comments in (("APPROVE", ""), ("REQUEST_CHANGES", ""),
+                                  ("COMMENT", json.dumps(INLINE))):
+            with self.subTest(verdict=verdict):
+                result, post, calls = self.invoke(REVIEWED, review_event=verdict,
+                                                  comments=comments, pr_failure=True)
+                self.assertEqual(result.returncode, 65, result.stderr)
+                self.assertIsNone(post)
+                self.assertEqual(len(calls), 1)
+                self.assertNotIn("FIXTURE_RAW_API_DIAGNOSTIC", result.stdout + result.stderr)
 
     def test_known_active_auto_merge_does_not_block_nonapproval(self):
         for verdict, comments in (("REQUEST_CHANGES", ""),

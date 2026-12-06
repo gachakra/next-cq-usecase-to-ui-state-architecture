@@ -524,9 +524,10 @@ jobs:
               exit 64
             fi
             reviewed_base_sha="$(printf '%s' "$reviewed_base_sha" | tr 'A-F' 'a-f')"
-            # Validate the original JSON before any lossy projection. Missing
-            # fields and malformed types must not become ready/disabled facts.
-            if ! gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" | python3 -c '
+            # Stream CLI stdout directly: Bash command substitution can discard
+            # NUL bytes. Validate the original bytes before any lossy projection.
+            # pipefail rejects an API failure even if stdout looks valid.
+            if ! command gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" 2>/dev/null | python3 -c '
           import json, sys
 
           def unique_object(pairs):
@@ -542,7 +543,8 @@ jobs:
 
           try:
               head, base_ref, base_sha, event = sys.argv[1:]
-              pr = json.load(sys.stdin, object_pairs_hook=unique_object, parse_constant=reject_constant)
+              response = sys.stdin.buffer.read().decode("utf-8", errors="strict")
+              pr = json.loads(response, object_pairs_hook=unique_object, parse_constant=reject_constant)
               if not isinstance(pr, dict) or not isinstance(pr["head"], dict) or not isinstance(pr["base"], dict):
                   raise ValueError
               draft, auto_merge = pr["draft"], pr["auto_merge"]
