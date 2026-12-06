@@ -4,14 +4,12 @@ on:
   pull_request:
     paths:
       - 'scripts/security/**'
-      - 'tests/scripts/publication_scanner_real.py'
       - '.github/workflows/publication-scanner-tests.yml'
       - 'docs/agent/publication-security.md'
   push:
     branches: [main]
     paths:
       - 'scripts/security/**'
-      - 'tests/scripts/publication_scanner_real.py'
       - '.github/workflows/publication-scanner-tests.yml'
       - 'docs/agent/publication-security.md'
 
@@ -43,4 +41,4 @@ jobs:
           tar -xzf "$archive" gitleaks
           printf '%s\n' "$install_dir" >> "$GITHUB_PATH"
       - name: Verify actual scanner and publication guard
-        run: python tests/scripts/publication_scanner_real.py
+        run: python scripts/security/tests/publication_scanner_real.py

@@ -21,6 +21,7 @@ PROTECTED = (
     "docs/agent/rules.md",
     "scripts/cdx-design.sh",
     "scripts/security/policy.py",
+    "scripts/security/tests/publication_scanner_real.py",
     "tests/scripts/fixtures/fake_gitleaks.py",
     "tests/scripts/test_cdx_example.py",
 )
@@ -85,6 +86,19 @@ class DesignPublicationGuardTest(unittest.TestCase):
                     self.git("reset", "--hard", "HEAD")
                     self.git("mv", source, "src/app/moved-" + Path(source).name)
                     self.assert_blocked(role)
+
+    def test_real_scanner_suite_is_protected_for_both_roles(self):
+        path = "scripts/security/tests/publication_scanner_real.py"
+        self.assertTrue((ROOT / path).is_file())
+        for role in ROLES:
+            with self.subTest(role=role):
+                self.git("reset", "--hard", "HEAD")
+                self.write(path, "changed\n")
+                self.git("add", "-A")
+                self.assert_blocked(role)
+                self.git("reset", "--hard", "HEAD")
+                self.git("rm", path)
+                self.assert_blocked(role)
 
     def test_protected_direct_edit_delete_and_add_are_rejected(self):
         for role in ROLES:

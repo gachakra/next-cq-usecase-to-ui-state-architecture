@@ -58,7 +58,7 @@ Action Log へ Patch や free-text input を直接展開せず、実行時に Ev
 
 ## 検証の分担
 
-通常 CI は合成 Scanner / Git fixtures を使用する。特権 Job の YAML を Ruby 標準の YAML parser（Psych）で解析し、Environment 名、条件式、Credential 参照、Role / Job ごとの Token Permission を検証するため、当該回帰 Test には Ruby も必要となる。合成 Scanner の CI は実 Scanner の検出精度を証明しない。別の非特権 CI（`publication-scanner-tests.yml`）では SHA-256 固定の Gitleaks 8.30.1 を使用し、生成した合成 Credential の複数長・入力形式、専用 Rule、Metadata / Frozen Patch の拒否、正常入力を検証する。実 Scanner の検証も全 Credential 形式の網羅、実 Permission、Environment enforcement を証明しない。Owner の Mac / Codex で `python3 scripts/security/check-publication.py --self-test` と合成データを用いた回帰検証を行う。実 Credential、個人 Path、Session の実値を Test fixture にしない。Independent Reviewer は実装・既存契約・統合を検証し、Independent Auditor は Guard の迂回、過去の露出、設定境界、公開可否に関わる残存 Risk を検証する。結果は対象 SHA と実施環境を区別して記録し、未検証を成功と扱わない。
+通常 CI は合成 Scanner / Git fixtures を使用する。特権 Job の YAML を Ruby 標準の YAML parser（Psych）で解析し、Environment 名、条件式、Credential 参照、Role / Job ごとの Token Permission を検証するため、当該回帰 Test には Ruby も必要となる。合成 Scanner の CI は実 Scanner の検出精度を証明しない。実 Scanner 専用 Test は既存 Protected Infrastructure の `scripts/security/tests/` に配置し、通常の Test Discovery とは分離する。別の非特権 CI（`publication-scanner-tests.yml`）では SHA-256 固定の Gitleaks 8.30.1 を使用し、生成した合成 Credential の複数長・入力形式、専用 Rule、Metadata / Frozen Patch の拒否、正常入力を検証する。実 Scanner の検証も全 Credential 形式の網羅、実 Permission、Environment enforcement を証明しない。Owner の Mac / Codex で `python3 scripts/security/check-publication.py --self-test` と合成データを用いた回帰検証を行う。実 Credential、個人 Path、Session の実値を Test fixture にしない。Independent Reviewer は実装・既存契約・統合を検証し、Independent Auditor は Guard の迂回、過去の露出、設定境界、公開可否に関わる残存 Risk を検証する。結果は対象 SHA と実施環境を区別して記録し、未検証を成功と扱わない。
 
 ## Security Assessment の報告境界
 

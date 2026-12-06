@@ -16,7 +16,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 GUARD = ROOT / "scripts/security/check-publication.py"
 POLICY = GUARD.with_name("gitleaks.toml")
 STATELESS_RULE = "cdx-github-app-stateless-token"
@@ -191,8 +191,13 @@ class RealPublicationScannerTests(unittest.TestCase):
         git("commit", "-qm", "Synthetic old fixture")
         deletion_source = git("rev-parse", "HEAD").decode("ascii").strip()
         path.write_bytes(b"clean replacement\n")
-        self.assert_blocked(self.run_guard(b"message\0", freeze(deletion_source),
-                                           cwd=repo, env=env), "patch")
+        sealed = self.directory / "deleted-sealed.gz"
+        result = self.run_guard(
+            b"message\0", (*freeze(deletion_source), "--compressed-output", str(sealed)),
+            cwd=repo, env=env,
+        )
+        self.assert_blocked(result, "patch")
+        self.assertFalse(sealed.exists())
 
 
 if __name__ == "__main__":
