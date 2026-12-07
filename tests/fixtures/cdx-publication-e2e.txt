@@ -1,4 +1,4 @@
 CDX publication E2E fixture (do not merge).
 Reviewer check: initial
 Developer check: verified
-Designer check: initial
+Designer check: verified
