@@ -66,7 +66,7 @@ TravelPlanSummary / list Query / HTTP GET / Fake / Fixture / Home / PlanList、r
 | framework/error/UseCaseError.ts, UseCaseErrorOptions.ts, RepositoryError.ts | alias のみ変更、code / userMessage / cause / traceId の契約維持 |
 | framework/error/internal/ErrorTranslation.ts, UseCaseErrorTranslation.ts, RepositoryErrorTranslation.ts | alias のみ変更。標準 decorator の機械的変換責務を維持。Next/SWC で decorated class を実行する検証は後続 |
 | support/Error/Errors.ts, support/Http/HttpStatus.ts, support/Http/errors/{ApiError,HttpApiError,ApiRequestSchemaContractError,ApiResponseSchemaContractError}.ts | 元実装を維持（alias のみ変更）。technical failure と AppError を分離 |
-| support/Object/Objects.ts | 必要な isRecord のみ移植、未使用 mapOwnProperties とその型は見送り |
+| support/Object/Objects.ts | 当初 isRecord のみ移植。Principal Architect 中間 Review に従いファイル全体を復元（下記参照） |
 | framework/error/UiError.ts | Nuxt/H3 payload 再構成の分岐を除外。同一 runtime の UseCaseError と安全な fallback を維持 |
 | TravelPlan/infrastructure/errors/TravelPlanRepositoryError.ts | Visit / NotFound / Conflict（未導入操作）固有分岐を除外。422、5xx、request/response contract、Domain 再構成 failure と cause を維持 |
 | TravelPlan/usecases/errors/TravelPlanCreateUseCaseError.ts, TravelPlanUseCaseErrorDefinitions.ts | Visit / 他操作固有分岐・定義を除外。一般入力拒否文言は先の Principal 指示の Plan 本体向け文言を採用 |
@@ -106,3 +106,14 @@ tests/travel-plan-create-contracts.test.mjs: Nu の tests/contexts/TravelPlanHtt
 ### 中間再 Review 対応（2026-12-08）
 
 `cf0e71435bc1b756bb7cf9ef3cb639e5feec6016` の再 Review で、未使用 context 引数の削除により getter / setter まで適用可能になったことが判明した。Nu の ClassMethodDecoratorContext 制約を復元し、意図的に未使用の引数だけを理由付きの局所 ESLint 例外とする。Repository 全体の Lint Policy は変更しない。両公開 Decorator の getter / setter 拒否を型テストに追加し、直接呼出 Test も元の引数形状へ戻す。未使用という理由だけで型契約を削減しない。実 Next/SWC 接続検証は引き続き後続の対象とする。
+
+## Principal Architect 中間 Checkpoint（2026-12-08）
+
+[確認コメント](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/30#issuecomment-7519365146) / Reviewed Ne HEAD c4baec4dd6dc9f4d88fa0eb07e35bb40debf0396。Architecture Checkpoint 通過。最終 Review / Merge 承認ではない。
+
+- P3: Nu b6130c8 の app/support/Object/Objects.ts をファイル全体で直接移植。isRecord、mapOwnProperties と関連型・JSDoc を変更しない。現 Create の利用箇所を捏造しない。既に採用した coherent Support Concept の API は現時点の未使用のみを理由に縮小しない。独立した未導入 Concept まで無条件に移植するわけではない。
+- tests/objects.test.mjs: Nu tests/support/Objects.test.ts の全12ケースを Node Test へ適応。null prototype を含めた strict equality、property presence、継承、symbol / numeric / non-enumerable key、getter、this、failure identity を検証。追加2ケースで未読 mapper / 非関数拒否と処理順を検証。
+- tests/types/Objects.typecheck.ts: Nu 同名ファイルの assertion を維持。CostEstimateChanges / Money / Visit ID は同等の test-local structural fixture（Visit ID の nominal 制約を含む）で代替し対象外 Kernel を導入しない。既存 typecheck の対象。
+- P3: tests/error-utilities.test.mjs に Nu tests/support/ErrorUtilities.test.ts の純粋 assertion 6ケースを移植。TraceId、Strings、Errors、Objects.isRecord。isRecord は plain object 限定ではなく、null / Array を除く object という契約を追加ケースでも固定する。ofetch/H3/Logger のテストは対象外。
+
+後続の比較候補は実装計画に追記する。現行 Error 分類・Decorator、Query cancellation、ready 表示を今回変更しない。Principal Architect の判定を独立最終 Review や Owner の Merge 承認と混同しない。

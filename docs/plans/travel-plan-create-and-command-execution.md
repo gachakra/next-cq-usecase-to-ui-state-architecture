@@ -138,3 +138,20 @@ Idle、成功/失敗/同期 throw/void、Error identity/cause、開始時 outcom
 Form 初期化/地域 prefill・初回タイトル・上書き防止・検索候補・chip/Highlight Keyboard Focus・IME、日付交換/未定/同日/不正日付、Validation と再入 submit、POST 201 / 400 (不正 JSON) / 422 (入力拒否) / 503、DTO null/undefined own property、Server mutation 不正時なし、GET 取得と新規一覧表示・Home の optional date。Sample source の実開発/本番 runtime で POST→GET と新規一覧 mount を確認。保存中に Header/Toast/Tab/Escape/Scroll を抑止、成功後 Route 切替までの連続 Loading、遷移先 Query 開始時の解放、中断時の回復、失敗の入力保持・Focus・再送。Desktop/Mobile 320px、短高180px、SSR/Hydration、既存 Home/List / dev test routing / production guard、既存 Toast/Loading の回帰。IME 実機等の実施不能範囲を明示。Visual 差分に必要な検証を行い共通 UI の不要な全画素比較はしない。
 
 Lint / Typecheck / Node tests / Build、実ブラウザ・HTTP、CI、git diff --check、独立 Review を固定 Revision で区別して報告。移植元 Test の assertion と Ne での検証結果・差分理由を報告する。確立した恒久的契約は Ne の Architecture Specification として別記し、Nu #96 の invocation return / watcher、Nu #45 の refresh 問題への知見還元は実測後の提案とする。
+
+## 10. Principal Architect 中間 Checkpoint（2026-12-08）
+
+[Principal Architect の確認コメント](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/30#issuecomment-7519365146) は c4baec4 の段階移植について Checkpoint 通過と後続実装への進行を認める。追加 P3 2件は Objects の完全移植と Support の対応 Test 補完（移植記録参照）。最終 Review / Merge 承認ではない。
+
+### 確認済み方針
+
+- 採用した coherent abstraction の公開 API・型契約は、現時点で未使用という理由だけでは削減しない。独立 Concept の見送り・業務 Scope 外の除外は別判断。Method 限定の context と理由付き局所 Lint 例外を維持。
+- Create UseCase の本体・Output TravelPlan を固定元から移植し、Visit 依存だけ除外、DI を Ne に適応する。現行 Nu Error 分類を維持して接続する。例外の発生箇所・Concrete Error/code・狭い catch を比較するが Decorator の廃止を前提としない。Nu への Planned 記録は Principal Architect 側の改善候補。
+- Home の分類に TravelPlanTemporalStatus.from(plan, today) を利用する方向を推奨。JST 基準日は呼び出し元、選別・sort・件数は用途側。ready は準備状態で Temporal とは別概念であり、廃止の製品判断は別途協議する。
+- Command は React State + 独立 Completion Listener の初期案を検証する。個別 result/event と aggregate state の区別、reaction failure、clear、逆順、batching、reentry、Strict Mode、Unmount、複数 subscriber を確認する。External Store は具体的理由が得られた場合に再協議。
+
+### HTTP Client の比較案（未決）
+
+Nu 固定 SHA の app/support/Http/HttpApiClient.ts は Promise-based HttpApiTransport を注入し、Nuxt Reactive API / $fetch に直接依存しない。Request schema の parse output を送信し、transport / response schema failure を区別する。HttpApiClient 本体と HttpMethod / HttpErrors / 対応 Test の直接移植を優先的に調査する。Context は schema 選択と mapping、fetch adapter は status / JSON / trace の technical boundary を所有する。Nuxt 固有 factory は移植しない。既存 Ne の Query AbortSignal を public request から transport adapter まで維持する具体案を検証する。Command に Query cancellation を流用しない。汎用 HTTP Client の採用や API 変更はまだ確定していない。
+
+実 Next/SWC の decorated method、201 / 422 / 503 / 異常応答、送信前拒否、cause / trace、内部診断非露出、POST→GET と JSON presence、既存 sample ID / visitNames と UUID v7 の整合を検証する。UUID の契約を緩めない。正式 UI Reference Handoff、実 HTTP / Browser 検証、固定 HEAD の独立最終 Review、Owner の Merge 判断は引き続き必要。
