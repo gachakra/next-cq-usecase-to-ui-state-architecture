@@ -152,6 +152,42 @@ for (const description of [{}, { description: undefined }, { description: '' }, 
   })
 }
 
+test('帰着日確定・description・複数 Highlight の Create→保存→GET', async () => {
+  const before = travelPlanStore.list().length
+  const input = {
+    title: '関西への旅',
+    destinationRegionIds: ['kansai'],
+    startDate: '2027-04-01',
+    endDate: '2027-04-03',
+    description: '春の旅行',
+    highlights: ['美術館をめぐる', '街を散策する'],
+  }
+  const created = await createUseCase.execute(input)
+  assert.equal(TravelPlanId.isValid(created.id), true)
+  assert.deepEqual(created, { ...input, id: created.id })
+  assert.equal(travelPlanStore.list().length, before + 1)
+  const stored = travelPlanStore.list().find(plan => plan.id === created.id)
+  assert.deepEqual(stored, {
+    id: created.id,
+    title: input.title,
+    destination_region_ids: input.destinationRegionIds,
+    start_date: input.startDate,
+    end_date: input.endDate,
+    description: input.description,
+    highlights: input.highlights,
+  })
+  const summary = (await listUseCase.execute()).find(plan => plan.id === created.id)
+  assert.deepEqual(summary, {
+    id: created.id,
+    title: input.title,
+    ready: false,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    regions: ['関西'],
+    visitNames: [],
+  })
+})
+
 test('同時 POST は201、別々の v7、既存値の copy、no-store / trace', async () => {
   const before = travelPlanStore.list().length
   const responses = await Promise.all(Array.from({ length: 10 }, () => post(body)))
