@@ -29,6 +29,29 @@ class CheckedErrorDecoratorUse {
   // @ts-expect-error AppErrorへの変換だけではUseCase Errorのnominal契約を満たさない。
   @UseCaseErrorTranslation((error: unknown): AppError => TravelPlanCreateUseCaseError.from(error))
   public async tooBroad(): Promise<void> {}
+  // @ts-expect-error UseCase Error Translation は getter に適用できない。
+  @UseCaseErrorTranslation(TravelPlanCreateUseCaseError.from)
+  public get useCaseGetter(): string {
+    return this.prefix
+  }
+
+  // @ts-expect-error UseCase Error Translation は setter に適用できない。
+  @UseCaseErrorTranslation(TravelPlanCreateUseCaseError.from)
+  public set useCaseSetter(value: string) {
+    void value
+  }
+
+  // @ts-expect-error Repository Error Translation は getter に適用できない。
+  @RepositoryErrorTranslation(TravelPlanRepositoryError.from)
+  public get repositoryGetter(): string {
+    return this.prefix
+  }
+
+  // @ts-expect-error Repository Error Translation は setter に適用できない。
+  @RepositoryErrorTranslation(TravelPlanRepositoryError.from)
+  public set repositorySetter(value: string) {
+    void value
+  }
 }
 
 void CheckedErrorDecoratorUse

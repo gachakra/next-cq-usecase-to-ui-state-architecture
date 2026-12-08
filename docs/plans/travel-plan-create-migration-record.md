@@ -102,3 +102,7 @@ tests/travel-plan-create-contracts.test.mjs: Nu の tests/contexts/TravelPlanHtt
 - Nu 由来の素の RangeError / TypeError の意味分類は、発生箇所によっては予期しない例外を入力不正や応答不正に誤分類し得る。現行の移植契約は維持し、接続時に狭い catch・typed error・Decorator の比較を行う。Nu への還元候補とする。
 - Form / Client DTO / Server DTO の共通入力ケース（9地域、UUID version/variant、暦日の境界、JSON presence）を比較し、独立した境界の意図的な差も記録する。
 - Errors.extractMessage と今回未使用の HTTP status は直接移植の比較対象として保持しているが、現時点で実使用済みとみなさない。接続後に採用範囲を再評価する。
+
+### 中間再 Review 対応（2026-12-08）
+
+`cf0e71435bc1b756bb7cf9ef3cb639e5feec6016` の再 Review で、未使用 context 引数の削除により getter / setter まで適用可能になったことが判明した。Nu の ClassMethodDecoratorContext 制約を復元し、意図的に未使用の引数だけを理由付きの局所 ESLint 例外とする。Repository 全体の Lint Policy は変更しない。両公開 Decorator の getter / setter 拒否を型テストに追加し、直接呼出 Test も元の引数形状へ戻す。未使用という理由だけで型契約を削減しない。実 Next/SWC 接続検証は引き続き後続の対象とする。
