@@ -185,3 +185,17 @@ UI Composition では planListUseCase → planListQuery、planCreateUseCase → 
 ### 継続する未決事項
 
 §5〜8、§10 の案は引き続き実装・検証を通じて確定する。特に Completion 購読 identity / callback closure / reentry、UiError projection、HTTP transport の AbortSignal、既存 Summary の ID / region / visitNames、ready（Temporal と独立）、Navigation の失敗・中断回復を報告する。未決事項の確定と独立最終 Review を経た後、Merge は Owner の別途承認を必要とする。
+
+### 11.1 CommandExecution 初期実装と React 固有の論点
+
+今回の初期実装は useState の単一 Snapshot を維持し、内部を pendingInvocations: ReadonlySet<symbol> と outcome: CommandExecutionCompletion<Data> | undefined とした。公開 pendingCount は Set.size、data/error/status/flags は Snapshot から導出する。単純な +1/-1 は startTransition の低優先度開始更新が未 commit の間に通常優先度の完了更新を適用すると、別 Invocation の count を誤って減らし得るため、各 Invocation の ID を開始時に発行して同じ ID を完了時に削除する。Updater の外側で ID を発行し、Set を毎回 immutable に更新する。React の rebase にも対応する意図であり、Suspense / startTransition を使った実 React Test で確認する。React の未 commit 更新は公開 Snapshot に同期反映されない。この限界を隠すための ref による二重 State は持たない。Create の送信開始は通常の UI event、Navigation のみ Transition とする方針を検証する。すべての priority を跨いで厳密に現在の aggregate を観測する契約が必要なら External Store との比較材料にする。
+
+- CommandExecutionCompletionType / CommandExecutionCompletion は Success/Failure の union。undefined/void 成功、原 Error、非 Error cause を維持。UseCase の同期 throw を Promise rejection に変換し、既に settlement した Promise と同じ非同期通知経路を通す。Watcher 内の再入 execute が発行中の fan-out に割り込まない。
+- CommandExecutionCompletionSource は Mount の stable subscription identity だけを所有する。過去結果・pending 状態は保持しない。subscribeCompletion を低レベル公開境界とし、通常 UI は専用 Watcher Hook を利用。購読ごとの identity、発行開始時の購読集合、途中解除、途中追加、同期 throw / async rejection の診断を扱う。Reaction の完了を execute が await せず、Application Result へ変換しない。
+- Watcher は useLayoutEffect で subscribe / cleanup、React 19.2 useEffectEvent を Effect 内の bridge で呼び、最新 committed Callback を使用する（[React documentation](https://react.dev/reference/react/useEffectEvent)）。購読の有効期間は setup から cleanup。Snapshot object 自体は依存対象にしない。onFailure は移植済み UiError.from で投影し、Execution.error / Invocation Completion の Error は保持。
+- Mount scope で集約し、UseCase identity が変わっても進行中 Invocation を破棄しない。各 execute は呼出時の UseCase を保持。意図的な scope 変更は remount。Unmount で Watcher は解除されるが、開始済み Operation / Promise は完了する。既に開始した非同期 Reaction の cancellation は保証しない。
+- tests/command-execution.test.mjs と tests/types/CommandExecution.typecheck.ts に、単一・並行・逆順・clear・Batching・void・Error identity/cause・最新 Closure・Strict Mode・複数購読・購読解除・Unmount・UseCase identity 変更・再入・Reaction failure・priority rebase・同期 throw の順序・Input/Output の型検証を追加。初期実装に対する検証は CI と独立 Review で確認し、実際の Create の利用経路で再評価する。External Store / TanStack Query は未導入。
+
+### 11.2 HTTP Client 調査（次の接続段階）
+
+固定 Nu の app/support/Http/HttpApiClient.ts / HttpMethod.ts / HttpErrors.ts を確認。Client の request/response generic と NoInfer、parse output の送信、transport failure / schema failure の区別は維持できると考える。HttpApiTransport は同ファイルの type であり、現在 options は body/method のみ。既存 Ne の TravelPlanHttpApi.list(signal?) は fetch 前・HTTP 後・JSON 後に throwIfAborted を実施し、cache:no-store と Query stale suppression に依存する。このため HttpApiRequestOptions と HttpApiTransport options に optional AbortSignal を同時に追加し、fetch adapter に伝播する案を優先検証する。Command には signal を追加しない。fetch adapter は method / body JSON / response.ok / JSON parse / traceId / no-store を担当し、自動再試行しない。HTTP 非成功と不正 JSON の分類・abort reason と cause の保持は実接続 Test で確認する。旧 GET の Summary DTO と canonical Create DTO の整合、Repository error translation の scope は別途検証。HttpApiClient の移植・接続自体は未実施。
