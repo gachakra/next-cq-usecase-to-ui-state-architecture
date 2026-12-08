@@ -25,18 +25,28 @@ test('公開 UseCase Hook は React と共通 Provider を利用し、具象取�
   assert.ok([...files].every((file) => file === provider
       || file.startsWith(`${travelPlanSource}/domain/`)
       || file.startsWith(`${travelPlanSource}/usecases/`)
-      || file.startsWith('framework/query/')))
+      || file.startsWith('framework/cq-execution/usecases/')))
   assert.deepEqual([...packages], ['react'])
 })
 
 test('Query Execution は特定の Context や UI へ依存しない', () => {
-  const queryRoot = 'framework/query/'
+  const queryRoot = 'framework/cq-execution/query/'
+  const useCaseRoot = 'framework/cq-execution/usecases/'
   const { files, packages } = importGraph([`${queryRoot}useQueryExecution.ts`])
 
   assert.ok(files.has(`${queryRoot}QueryExecution.ts`))
-  assert.ok(files.has(`${queryRoot}QueryInvocationOptions.ts`))
-  assert.ok([...files].every((file) => file.startsWith(queryRoot)))
+  assert.ok(files.has(`${useCaseRoot}QueryUseCase.ts`))
+  assert.ok(files.has(`${useCaseRoot}QueryInvocationOptions.ts`))
+  assert.ok([...files].every((file) => file.startsWith(queryRoot) || file.startsWith(useCaseRoot)))
   assert.deepEqual([...packages], ['react'])
+})
+
+test('QueryUseCase 契約は Execution や React に依存しない', () => {
+  const root = 'framework/cq-execution/usecases/'
+  const { files, packages } = importGraph([`${root}QueryUseCase.ts`])
+
+  assert.deepEqual([...files].sort(), [`${root}QueryInvocationOptions.ts`, `${root}QueryUseCase.ts`])
+  assert.deepEqual([...packages], [])
 })
 
 test('Domain の Repository Contract と一覧データは Domain 内だけに依存する', () => {
@@ -89,7 +99,7 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
   assert.ok(files.has(`${travelPlanSource}/providers/testing/TravelPlanFakeDataSourceProvider.tsx`))
   assert.ok(travelPlanComponents.every((file) => files.has(`${travelPlanUi}/${file}`)))
   assert.ok(files.has(loadingRegion))
-  assert.ok(files.has('framework/query/useQueryExecution.ts'))
+  assert.ok(files.has('framework/cq-execution/query/useQueryExecution.ts'))
   assert.equal([...files].some((file) => file.startsWith('server/')
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
 })

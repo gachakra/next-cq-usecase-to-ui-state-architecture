@@ -6,7 +6,7 @@ import { Window } from 'happy-dom'
 import { act, createElement, StrictMode, useLayoutEffect } from 'react'
 import ts from 'typescript'
 import { TravelPlanFakeDataSource } from '../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/repositories/testing/TravelPlanFakeDataSource.ts'
-import { useQueryExecution } from '../src/framework/query/useQueryExecution.ts'
+import { useQueryExecution } from '../src/framework/cq-execution/query/useQueryExecution.ts'
 
 const window = new Window()
 globalThis.window = window

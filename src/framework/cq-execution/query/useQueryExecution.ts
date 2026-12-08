@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { QueryExecution, QueryOperation } from './QueryExecution'
+import type { QueryExecution } from './QueryExecution'
+import type { QueryUseCase } from '../usecases/QueryUseCase'
 
 type QueryOutcome<Data> =
     | { kind: 'success'; data: Data; completedAt: number }
     | { kind: 'error'; error: Error; failureId: symbol }
 
-type QueryScope<Data> = { query: QueryOperation<Data> }
+type QueryScope<Data> = { query: QueryUseCase<Data> }
 
 type QuerySnapshot<Data> = { scope: QueryScope<Data> } & (
     | { pending: true; outcome?: QueryOutcome<Data> }
@@ -19,14 +20,14 @@ type RunningQuery<Data> = {
   request: AbortController | null
 }
 
-function initialQuerySnapshot<Data>(query: QueryOperation<Data>): QuerySnapshot<Data> {
+function initialQuerySnapshot<Data>(query: QueryUseCase<Data>): QuerySnapshot<Data> {
   return { scope: { query }, pending: true }
 }
 
 /**
  * 画面ごとに Query の実行と取得状態を所有する。取得元が変わると新しい初回取得になる。
  */
-export function useQueryExecution<Data>(query: QueryOperation<Data>): QueryExecution<Data> {
+export function useQueryExecution<Data>(query: QueryUseCase<Data>): QueryExecution<Data> {
 
   const runningQuery = useRef<RunningQuery<Data> | null>(null)
   const [snapshot, setSnapshot] = useState(() => initialQuerySnapshot(query))
