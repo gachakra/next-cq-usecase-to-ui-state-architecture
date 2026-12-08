@@ -205,3 +205,37 @@ Ne としては 1 を本体で限定的に検証する価値があると考え�
 ### 後続の設計確認
 
 Sample Store の expiry は lazy prune であり、時間経過時の物理削除を保証しない。公開 write の可否・利用者分離のない共有表示・容量占有への対策は Owner と別途協議し、公開 Deploy の可否を UI 注意文のみで判断しない。413 は transport 上限とユーザー修正可能な入力問題として区別する feedback 候補、server 500 の診断は redaction / observability 候補。AbortSignal / success response metadata / Compiler 互換性の Nu 還元は観測と採用判断を区別し、Nu #105 等の変更は別途扱う。Create UI、正式 Handoff、羊の独立 Review、Merge は引き続き保留。
+
+
+## #31 — 限定 Compiler 適応の本体実験（2026-12-09）
+
+[Principal Architect の限定検証許可](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/31#issuecomment-7526687807) に従い、標準 Method Decorator の型・Runtime・Error 意味契約を変更せず本体で再検証した。恒久採用は未承認。
+
+### 本体での限定適用
+
+[55ffd50](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/55ffd5007c4df5e709877fc6af43b9c6552d7e58) の実験は `next.config.ts` の basename rule と、対象 source path に一致する condition を併用し、さらに loader の resourcePath guard で対象2ファイル以外を拒否する。Next 付属 SWC の標準 2022-03 transform、ESM output、sourceMaps を使用。Next / TypeScript / dependencies / tsconfig / 既定 Turbopack / Application / CommandExecution / Error Translation / CI workflow は変更しない。[通常 CI](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48129966575) は Install / Lint / Typecheck / Runtime Test 237件 / Production Build の全項目成功。これは最小再現ではなく本体の通常 build。
+
+### 実 Next / Browser の検証
+
+[診断 runner の固定 source](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/a6561d8a4b42e97ec2567bdd084f7334107ba72b/scripts/diagnostics/application-decorator-probe.mjs) は fresh CI checkout に一時的な Client Component の診断 route と同名の対象外 module を生成し、実 Next production build/start および dev を loopback に限定して起動する。実 Chrome の CDP で hydration 後の button click から、既存 React DI / 実 UseCase / HTTP Repository / native fetch を実行した。診断 route は終了時に削除する。初回 [CI](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48130361192) では production loader/map/SSR・static chunk/実 HTTP まで成功したが、初回 navigation 中の CDP evaluation failure で停止。Application failure の証拠ではない。browser context の準備待ちを a6561d8 で修正し、[再検証 CI](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48130630910) が全項目成功した（通常237件 + 診断1件、fail/skip なし、診断終了後の通常 build も成功）。
+
+| 検証 | 観測結果 |
+| --- | --- |
+| Loader の適用対象 | production/development 両 log に対象2ファイルの適用、標準 Helper、nonempty source map |
+| 同名の対象外 module | 診断 route の通常 TS module が正常 import され、loader の対象外 guard に抵触しない。診断の実行結果も成功 |
+| SSR / prerender / browser chunk | production build 成功、実 UseCase を含む server/static chunk を確認。実 Chrome でも hydrated click 成功 |
+| 実 Next server | production/dev 両方で Home 200、POST 201 + canonical UUID v7、422 + trace header、GET の新規 plan を確認 |
+| 実 decorated Method | production/dev 両方で React DI → UseCase → Repository → 実 POST → GET。trim された title、id、endDate、順序付き highlights を検証（receiver / arguments / result） |
+| Error contract | production/dev 両方で title failure を Concrete UseCaseError + original RangeError に変換、実 HTTP 422 を RepositoryError → UseCaseError に変換し status/trace/UI-safe message を保持、synthetic async network rejection の original Error instance を cause chain 内で保持 |
+| Toolchain | Lint / Typecheck / 既存 runtime・型 test / import 解決 / 通常 Build 成功。SWC map 生成と loader callback への引渡しを確認。最終 bundler map の合成精度、DevTools/stack の original TypeScript 行番号への対応は未検証 |
+| 範囲外 | Create UI の実製品経路、全 browser/OS、開発 HMR の decorator 更新挙動、将来 Next version、完全な source-map/stack 検証は未確認 |
+
+比較診断の test entry / runner と build log marker は本 commit で撤去する。上記固定 SHA と CI log を再現証拠として保持する。診断用公開 route / product test route は追加しない。通常 build が成立する2ファイル限定 Loader は、Principal Architect が差分を評価できるよう実験状態で残す（恒久採用ではない）。
+
+### 採否・保守性
+
+- 直接移植した Nu の source / 型 / 意味契約を維持でき、本体 build と browser の両方で有効性を確認した。前回 f11f951 の失敗理由が path mismatch だったことまでは直接観測していない。
+- next.config と loader guard に対象 path が重複し、新しい decorated source の登録漏れが発生し得る。未登録時に通常 build が必ず fail する保証もない（過去 probe では wrapper が実行されないケースもあった）。恒久採用するなら小さな明示的 target list と、TypeScript AST で実 Decorator 使用箇所・登録集合を比較する回帰 check を検討する。規則のために Domain directory / naming を変更しない。今回は guard 以上の汎用機構を導入していない。
+- `next/dist/build/swc` は Next の内部 API。lockfile で現行 Next 16.4.6 の挙動を確認したが、更新時には通常の production/dev、actual decorated method の success/failure、map/stack の回帰が必要。現行 package.json の version range は変更しない。
+- Nu との source 共通性を実験上重視するなら限定 Loader は成立する。特殊な build 設定を長期運用したくないなら明示 catch が依然最も単純な代替案。将来の library 内部の decorated source は事前変換済み JS と型宣言で配布できる可能性があるが、利用側 Application が Decorator を自身の source に適用する場合はその compiler の互換性が必要。全体 bundler 変更、legacy 化、型契約の緩和を推奨しない。
+- Ne の現段階の提案は、今回の成功を証拠として Principal Architect と採否を協議すること。恒久採用、正式 Architecture Specification、Create UI / Reference Handoff、羊の独立 Review、Merge は未承認。実験差分は config と loader の2ファイルを戻すことで既定設定へ復元できる。最終 cleanup commit の CI は別途確認する。

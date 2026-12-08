@@ -26,12 +26,5 @@ module.exports = function standardMethodDecoratorLoader(source) {
     },
     module: { type: 'es6' },
   })
-  // 調査時だけ出力する build evidence。生成 JS に marker を混ぜず source map を保つ。
-  if (process.env.NE_DECORATOR_DIAGNOSTICS === '1') {
-    console.log('NE_DECORATOR_LOADER', target, JSON.stringify({
-      helper: code.includes('_apply_decs_2203_r'),
-      sourceMap: Boolean(map && JSON.parse(map).mappings),
-    }))
-  }
   this.callback(null, code, map ? JSON.parse(map) : undefined)
 }
