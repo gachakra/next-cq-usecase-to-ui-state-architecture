@@ -1,9 +1,3 @@
-import type { QueryInvocationOptions } from './QueryInvocationOptions'
-
-export interface QueryOperation<Data> {
-  execute(options?: QueryInvocationOptions): Promise<Data>
-}
-
 /**
  * 画面が購読する取得状態。再取得中は直前の Data または Error を保持する。
  */

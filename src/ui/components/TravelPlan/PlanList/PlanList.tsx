@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
-import { useQueryExecution } from '@/framework/query/useQueryExecution'
+import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'

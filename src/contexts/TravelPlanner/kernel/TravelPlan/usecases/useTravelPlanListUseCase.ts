@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { QueryOperation } from '@/framework/query/QueryExecution'
-import type { QueryInvocationOptions } from '@/framework/query/QueryInvocationOptions'
+import type { QueryUseCase } from '@/framework/cq-execution/usecases/QueryUseCase'
+import type { QueryInvocationOptions } from '@/framework/cq-execution/usecases/QueryInvocationOptions'
 import type { TravelPlanRepository } from '../domain/repositories/TravelPlanRepository'
 import type { TravelPlanSummary } from '../domain/TravelPlanSummary'
 import { useTravelPlanRepository } from '../providers/TravelPlanRepositoryProvider'
 
-type TravelPlanListQuery = QueryOperation<readonly TravelPlanSummary[]>
+type TravelPlanListQuery = QueryUseCase<readonly TravelPlanSummary[]>
 
 /**
  * 取得元へ中断を伝え、取得後に中断済みの一覧を返さない。

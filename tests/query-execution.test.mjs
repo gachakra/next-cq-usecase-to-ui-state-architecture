@@ -3,7 +3,7 @@ import { after, test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { Window } from 'happy-dom'
 import { act, createElement, StrictMode, useEffect, useLayoutEffect } from 'react'
-import { useQueryExecution } from '../src/framework/query/useQueryExecution.ts'
+import { useQueryExecution } from '../src/framework/cq-execution/query/useQueryExecution.ts'
 
 const window = new Window()
 globalThis.window = window

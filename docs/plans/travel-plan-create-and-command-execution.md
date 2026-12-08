@@ -1,0 +1,157 @@
+# TravelPlan Create / CommandExecution — 実装計画・設計協議
+
+2026-12-08 / 初期提案。以下は本 Vertical Slice の設計協議用であり、現行 main の実装や恒久的な Architecture Specification ではない。決定済みの意味契約と、実装前に協議する具体案を区別する。
+
+## 1. 目的・基準
+
+Ne の初期独立設計を経て、共通の CQ Architecture Philosophy と Semantic Contract を React / Next.js の実行モデルに合わせて検証する。Nu の Framework-independent な実装は原則直接移植し、名称・責務・型・意味契約・Concept-owned Operations・JSDoc・対応 Test を維持する。不要な業務 Scope を削減し、React / Next.js 固有の機構のみ適応する。Nu の全 Architecture / 文書を一括移植しない。比較可能な React State ベースの初期実装を残す。
+
+- Ne 基準 main: [17f201e](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/17f201e9b2d0c20d1107a7766d3b0b51b0982a4e)。
+- 現行 AGENTS.md、DESIGN.md、docs/agent/coding-rules.md、codex-orchestration.md、既存の docs/architecture-evolution/ と実装を優先する。Ne には Nu と同型の体系的な docs/architecture/README.md を現時点で確認できていない。確立した契約を本計画と区別して記録する。
+- Nu 参照基準: [b6130c8](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/tree/b6130c8b92022d761fcb1e62ae4d5915b266cd0b) の [CQ specification](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/blob/b6130c8b92022d761fcb1e62ae4d5915b266cd0b/docs/architecture/03-cq-usecases-and-execution.md)、CommandUseCase / CommandExecution / createCommandExecution / watchCommandExecution、TravelPlanContentForm、Create UseCase / Page、Temporal Status。参照は今回の必要範囲に限る。
+- Product Reference: [Nu #135](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/pull/135) の [package @ 09fd30f](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/tree/09fd30f5ea9d3cee771962be005f40e563b00044/docs/next-ui-reference/plan-create/package)。参照元 b6130c8。静的 HTML/CSS、behavior.md、表示 Fixture、Assets、License は製品参照であり実装 Template ではない。正式受入済み Revision を調整してから package/ の内容のみ docs/ui-reference/plan-create/ へ移送する。coordination/ は対象外。Screenshot の未公開分や第三者著作物を無断追加しない。暫定資料では高さ180px以下の Toast Close Focus 輪郭の最終確認が残る。正式移送前の設計参照と最終 Handoff を区別する。
+
+## 1.1 直接移植方針（決定済み）
+
+固定 Nu SHA b6130c8 を実装資産の出発点とする。新規設計案より既存の Framework-independent 実装を優先する。import alias / root path とテスト Runner の適応は業務 Semantics の変更と区別する。
+
+| 移植元 Concept | 方針 |
+| --- | --- |
+| CommandUseCase、ExecutionStatus | 同じ契約・名称を維持 |
+| TravelPlanTitle、TravelPlanId、RegionId、DateTimes、YmdFormat、Strings、Uuids | 既存実装を優先。必要な依存と Unit Test を確認 |
+| TravelPlanContent、TravelPlan、TravelPlanInvariantError、DomainInvariantError | 6基本項目と ID / 地域 Invariant を残し、Visit 固有の処理を除外 |
+| TravelPlanInput、TravelPlanCreateUseCase、TravelPlanRepository.create | 既存の名称と Domain Input/Output を維持。Visit 引数を現行契約から除外（保持方法は §1.2）。Create の Output は TravelPlan（ID だけの新規 Result 型は作らない） |
+| TravelPlanContentForm、TravelPlanContentFormValidation、formatDestinationRegions | Context 内 presentation/view-models、validations、converters の責務と Concept-owned Operations を維持。Visit / Edit 固有操作のみ除外 |
+| RegionId / Region | Nu の Place Kernel が所有する地域 Identity・カタログを起点とする。UI Fixture を runtime の正本にせず、Place/Spot 全体を持ち込まない |
+| Client / Server の TravelPlanCreateRequestSchema、TravelPlanResponseSchema、DestinationRegionIdsSchema、TravelPlanDateSchema、TravelPlanMapper | Zod・snake_case DTO・presence・validation の方向・mapping を維持し Visit 固有部分を除外。Client と Server の検証境界を保持 |
+| TravelPlanCreateUseCaseError、TravelPlanRepositoryError、各 Error 定義、AppError / UseCaseError / RepositoryError / ErrorTranslation | 必要な純粋実装と cause/trace の契約を直接移植。Visit/他 Operation 固有の分岐を削減。標準 Decorator の toolchain 対応を検証し、必要なら明示 catch で同じ意味を維持 |
+| UiError | 同一 runtime の UseCaseError から安全な文言へ変換する純粋部分を優先移植。Nuxt/H3 hydration 固有分岐・未使用機構は除外。Watcher における投影の契約を協議 |
+| TravelPlanTemporalStatus と表示変換 | 純粋な日付分類を直接移植する候補。ready 廃止の製品判断と独立。Archive は未導入 |
+| 関連 Test | Nu の invariant・値境界・Form・mapping・Error・Create/List flow の assertion を保ち、Visit 等の対象外と Vue/H3/Vitest 固有 harness を除外・適応 |
+
+既存 Ne の読み取り契約（AbortSignal、Home/List の表示・順序、visitNames、cover 選択、開発用 Fake）を維持するため、Summary と canonical TravelPlan の差異は明示的に設計する。無理に同じ型へ統合しない。
+
+実装報告では各主要 Abstraction の出典 path / 固定 SHA / Ne path / 変更理由 / Test 対応を記録し、(1) 無変更移植（パス変更のみは別記）、(2) Scope 削減、(3) Framework 適応、(4) Ne 整合、(5) 設計改善候補を区別する。複数の分類に該当するときは変更単位で理由を分ける。未検証の移植を成功扱いしない。
+
+## 1.2 段階的移植と Scope 外処理の扱い（決定済み）
+
+今回の研究対象は Framework 間の移植性に加えて、段階的な機能導入に対する Architecture / 業務仕様 / 型契約の安定性も含む。本書の「Scope 削減」は有効な実装・契約から対象外機能を除くことを意味し、必ずしも元のコードをすべて物理削除することではない。
+
+後続 Vertical Slice で復元する意味のある処理は、適切な場合に限りコメントアウトして保持してよい。削除・コメントアウト・ファイル単位での移植見送りを、以下の基準で個別に判断する。
+
+- 後続の機能導入時に復元する具体的な意味があるか。
+- Nu の固定 Revision との差分や段階導入の経緯を把握しやすくなるか。
+- 現行コードの可読性、責務、型安全性を損なわないか。
+- 現行の有効な契約と将来候補を混同しないか。
+
+例えば Visit の Domain Validation / Application Operation / Form Model の項目は、関連する有効コードの文脈が残り、復元箇所を理解する助けとなるなら保持候補とする。反対に、Visit 専用ファイル群や今回の実装から独立した Budgeting / Edit 等は、復元時に固定 SHA から取得する方が明快であれば移植を見送る。すべてを機械的にコメントアウトしたり、未使用の依存や型・実行経路を有効なまま残したりしない。既存 Ne の Visit 表示データは今回も有効な読み取り契約として維持する。
+
+コメントには必要に応じて対象機能・無効化理由・復元時に確認すべき契約を明記する。将来の処理を示すコメントは、現行の公開型、実行時 Validation、HTTP Schema、依存関係、Test の受入条件を拡張しない。コメントアウトされた処理は未検証の将来候補であり、現行の正式契約でも無条件の採用決定でもない。型を緩める、ダミー値を補う、Scope 外の依存を実行するなどして、将来コードとの互換性を先取りしない。
+
+移植報告の Scope Reduction 内で、削除 / コメント保持 / ファイル単位の移植見送りを区別し、出典 SHA・対象 Concept / Path・判断理由・関連 Test を記録する。後続 Vertical Slice では保持した処理を再評価し、無変更で復元できた部分、Scope 拡張に伴う変更、型・責務・依存・Invariant の再設計が必要になった部分とその理由、復元後の検証結果を研究記録に残す。コメントを外せたことだけで復元成功とみなさない。
+
+## 2. 製品 Scope（決定済み）
+
+/travel-plans/new を既存 Home / PlanList の入口から利用可能にする。Create Page、プラン名、行き先地域複数選択、出発日、任意帰着日、補足説明、Highlight、Validation、保存・Feedback・Navigation・Responsive・Keyboard / Accessibility。
+
+- 初期 region の反復 URL 値は既知 ID を初出順に重複除去し初回だけ読む。直接アクセス時は空。初回選択でタイトル「地域名・地域名への旅」を生成し、生成済み・手入力・消去後は上書きしない。地域の選択・検索・候補表示・IME・Focus の具体契約は behavior.md に従う。
+- Title は trim 後1〜80文字（JS文字列長）、既知の9地域を1件以上重複なく選択、実在 Gregorian YYYY-MM-DD（0001〜9999）、任意帰着日は出発日以上、Highlight は各非空（trim しない）、説明は任意。両日付が有効かつ逆順なら入力確定時のみ交換。同日・過去日可。保存時にも検証。
+- 作成不可の送信拒否。Highlight の通常 Enter で暗黙 submit しない方向（元画面からの変更候補）。IME 確定操作、他の Keyboard 操作、保存ボタンと native form semantics を維持する。
+- 成功は「旅行プランを作成しました。」、今回の遷移先は /travel-plans（Detail 未実装）。通常 GET で作成済み Plan を表示する。失敗時は全入力保持、Focus 復帰、再送。入力拒否の候補「旅行プランの入力内容を確認してください。」、利用不可と一般失敗を区別する。
+- 保存開始から Route 切替まで Header / Toast を含む全画面操作抑止。「旅行プランを保存しています…」。遷移先 Query の完了は待たない。未保存確認は追加しない。成功済みの POST は再送しない。
+- 対象外: Visit（場所取得・保存依存も含む）、Budgeting、Detail / Edit、Home Region Picker と開始入力 State、Analytics、DB、TanStack Query、汎用 Form Framework、CQ 全体の一括再編。後続 Home では成功時のみ開始入力を初期化する製品契約を実装する。
+
+## 3. 現行 Ne との整合
+
+- framework/query/ の QueryOperation<Data> は execute(options?: QueryInvocationOptions): Promise<Data>。useQueryExecution は取得元 identity / AbortController / 古い結果の抑止と initial pending / refresh(): boolean を所有。QueryUseCase へ改名するが、Query の挙動は変更しない。Query 再実行の pending guard と必須 refresh の分離は将来検討（今回は遷移先の新規 Query で取得）。
+- TravelPlanListUseCase は private class + 公開 DI Hook、useState lazy initializer で Repository の寿命に固定。Repository は list のみ。HTTP GET no-store、900ms サンプル遅延、日付の形式検証、server-only Fixture。既存 Fake は list の Queue と Abort を持つ。
+- UI は app の Route Composition → Context Provider → ui/components/TravelPlan/...。ui/layouts/Shell は Server Component、Header に ReactNode Navigation を注入。既存 LoadingRegion は local / Header 下 coverage のみであり全画面 Modal ではない。ToastContainer は Shell 寿命で現在 error 用（autoClose:false / role:alert / aria-label:エラー通知）。Create で success status / 2500ms を安全に追加し、error と lifetime を維持する。共通 CSS / Assets は必要な差分のみ。NavigationLinks は exact pathname で Active 判定しているため Create では一覧を aria-current=location とする契約へ対応し、一覧自体は page のまま。
+- Summary は ready:boolean、startDate/endDate:string、regions/visitNames。PlanCard は ready を準備完了/下書きに、日付を常に2つの time で表示する。Home は endDate < today を除外、ongoing を endDate 順、upcoming を取得順で最大3件。日付の optional 化は全参照先と Test を追随する。
+
+## 4. CQ 契約（決定済み）
+
+CommandUseCase<Inputs extends unknown[], Output> の execute(...inputs: Inputs): Promise<Output> は命令的 Application Operation。React State / Hooks / Navigation / Toast / Query refresh / Execution State は持たない。TravelPlanCreateUseCase は既存 DI Hook 方式。QueryOperation を QueryUseCase に改名し、Abort 契約は保持。
+
+CommandExecution<Data, Inputs> は data/error/status/pendingCount/isIdle/isPending/isSuccess/isError/execute/clear を公開する。execute の戻り値は Promise<CommandExecutionCompletion<Data>>、type: success + data または failure + error の discriminated union。undefined / void 成功も failure と区別する。Error は同一 instance、非 Error の throw だけ cause 付き native Error に wrap。
+
+各 execute は独立、開始 +1、完了 -1。後発・先発どちらの完了も捨てない。最後の完了 outcome が data/error を決め、未完了があれば status=Pending、全件完了後は outcome に従う。clear は outcome のみ消去、未完了件数・実行・通知に影響しない。開始時に既存 outcome を消去しない。status と flags は単一 Snapshot から導出する。UI 多重送信 guard は Execution ではない。Server-side ordering は別契約。
+
+useCommandExecutionWatcher は Invocation 固有 Result から Toast / Navigation / Focus / refresh 等の命令的反応を行う。購読後の各完了を有効な Subscriber に一度ずつ、過去の replay なし、解除後の新規通知なし。宣言的 UI State のコピー、単一最新 completion の Effect 監視、State Updater 内の副作用を禁止。Watcher failure は Application Operation failure とは別。
+
+## 5. CQ 配置（決定済み）と React 実装案（協議対象）
+
+```text
+src/framework/cq-execution/
+  usecases/QueryUseCase.ts
+  usecases/QueryInvocationOptions.ts
+  usecases/CommandUseCase.ts
+  shared/ExecutionStatus.ts
+  query/QueryExecution.ts
+  query/useQueryExecution.ts
+  command/CommandExecution.ts
+  command/CommandExecutionCompletion.ts
+  command/useCommandExecution.ts
+  command/useCommandExecutionWatcher.ts
+```
+
+CQ の発展方向が明確になったため、既存 framework/query を framework/cq-execution/query へ移し、usecases / shared / command と同じ Concept の配下に直接集約する。中間段階は設けない。QueryUseCase と、その execute 引数の QueryInvocationOptions は usecases に置く案（UseCase 契約が Execution に逆依存しないため）。既存 Query の Abort / refresh semantics は変更せず、import と境界 Test を追随させる。Command 用 ExecutionStatus は Nu の as const + 同名型を直接移植する。内部通知源を別ファイルにするかは実装責務による。
+
+- useState<CommandSnapshot<Data>>({pendingCount:0,outcome:undefined}) を唯一の表示 State とし、開始/完了/clear は pure functional update。outcome は completion union。execute は UseCase の await だけを try/catch、開始時に選んだ UseCase を invocation ごとに保持。完了時に Snapshot 更新を enqueue → completion を通知 → invocation Result を返す。Callback から同期的に更新後 Snapshot を読める保証は設けない。
+- 各 Hook mount の stable event source（lazy useState で生成した Listener Set 等、data/error/pendingCount は保持しない）。公開 snapshot object の参照を購読 key にしない。低レベルの read-only subscribeCompletion(listener): unsubscribe を CommandExecution に追加する案。publish は内部限定。毎回新しい completion を発行。fan-out は発行時点の購読リストを使い解除済み Listener を飛ばす。callback の同期 throw / Promise rejection を個別に診断し、他 Listener・結果・件数に影響させない。Async reaction の完了を execute が待たない。解除は既に開始済みの async reaction を取消すものではない。
+- Watcher は commit phase の購読と cleanup（useLayoutEffect 候補）。React 19.2 の useEffectEvent を購読 Effect 内の bridge に使い最新 committed callback を読む案を優先検証する。実際の lint / React version と Effect Event の利用制約を確認。必要なら commit phase に callback ref を更新する案。render 中に ref を書き換えない。購読の有効期間は setup から cleanup まで。Strict Mode の setup/cleanup 再実行でも重複しない。完了は React の render / batching と独立。
+- UseCase は Provider scope で安定。Execution identity は mount scope とし、UseCase が変わった時の新旧 invocation の扱いを明文化する（候補: mount 内は同じ集約、各 execute は呼出時の UseCase を使う。意図的な scope reset は key/remount）。古い invocation を無効化しない。unmount 後はその Component の表示 State は利用されず、その Subscriber は反応しない。送信済み operation の完了と戻り値は維持する。別の有効な購読者まで無条件に抑止しない。stale handle を新しい処理開始に用いることは保証外とする案。
+- Nu watcher の onFailure は UiError へ変換する。直接移植方針により必要な純粋 Error / Translation / UiError を導入候補とし、Nu の onFailure(UiError) の契約を維持する方向で協議する。Execution の data/error/Completion には raw Error を保持する。Nuxt/H3 固有の投影や logger 全体を機械的に移植しない。React State 方式で解決不能な問題を実証した場合のみ external store 比較を提案する。
+
+## 6. Form / Domain / HTTP / Server の案（協議対象）
+
+- Nu の Context 所有 TravelPlanContentForm / TravelPlanContentFormValidation を直接移植し、Form State は Page-local immutable とする。new / initialTitle / isValid / orderDates / toInput を維持し、Visit / Edit 固有 Operation は有効な契約から除外する（保持方法は §1.2）。UI 固有の title initialization flag、Region Picker の検索語 / 開閉 / active option は保存対象ではない。Nu の RegionId / Region を必要範囲で移植し、表示 Fixture を Runtime の正本にしない。RegionPicker は controlled selected IDs、local interaction、Stacked のみ。将来 Home で共有し得る範囲のみ抽出。Highlight の行 identity / focus は index の DOM 再利用による誤操作を防ぐ。isValid/canEdit/canCreate は導出。
+- Form → TravelPlanInput → TravelPlanCreateUseCase → repository.create(TravelPlanContent) → TravelPlan。Nu の Input / Content / Entity / title / UUID v7 ID を維持し、Visit 引数・関連 Invariant を現行の有効な契約から除外する（保持方法は §1.2）。帰着日は own property + undefined、DTO は required end_date:null。description は Nu の optional property / absence / own undefined / DTO null を区別する契約を維持し、Form の toInput は空文字を own undefined へ写す。配列は独立 snapshot。Form / UseCase / Domain / HTTP の責務を混同しない。
+- HTTP POST /api/travel-plans は JSON Schema を検証し、201 + server-generated id。Zod を追加する案を優先、locked dependency を確認し既存 GET Response も optional date を含め整合させる。request shape と response shape を分ける。実在日、逆順、重複/未知地域、型・長さ、空 Highlight を server でも検査し Nu と同じ schema validation failure は 422 を基本とし、JSON parse failure 等の transport-level 400 と区別する。不正時は一切保存しない。Nu の Error / Translation を必要範囲で移植し、request rejection と invalid response の区別、cause / HTTP status / traceId の保持、安全な UI message を維持する。503 の文言を区別し内部 Error message を表示しない。
+- 既存 TravelPlanRepository と HTTP Provider を拡張。既存 FakeDataSource が同じ interface を実装しているため create をどう支えるか明示する（候補: 今回は list test 専用の fake に明示的な unsupported create、別 create test は injection/HTTP mock。通常 Create に test harness を混入しない）。契約の分割は実需で判断し fake success を偽装しない。
+- server-only の Sample Data Source を GET/POST が同一 route handler module から利用。fixture seed を不変に保ち、作成済み full content を保存して一覧 DTO に projection。ID 発行・validation 後の append は同期的な一貫した変更。Response の失敗/通信断で結果不明となる場合に再送で重複し得る制約を明記し、今回はサーバー冪等性を保証しない。Node runtime の単一 process を実測範囲とし process/worker/HMR/restart/serverless 間の共有・永続性を保証しない。無条件に globalThis singleton を導入しない。Test ごとに独立 data source を生成できるようにする。GET no-store と既存 dev Rewrite / production guard を維持。
+
+## 7. 帰着日と Status の案
+
+endDate:string|undefined（必須 own property）へ変更。Nu の canonical DTO は end_date:string|null。description は optional presence を維持する（帰着日と同じ必須キーにしない）。PlanCard は未定時に空 time を作らず「帰着日未定」を表示する案（既存の見た目に合わせる）。Home は JST 基準日: startDate > today は Upcoming、endDate が存在し today より前は Past、その他は Ongoing（予定期間内で実際に旅行中とは断定しない）。Ongoing の確定帰着日を昇順、未定は末尾、同値/未定同士・Upcoming は取得順を維持する候補。Nu の TemporalStatus の意味と整合し、基準日を明示的に渡す。Boundary / UTC 日付や不正日付の Test を追加。
+
+ready は現行 UI の「準備完了/下書き」の唯一の根拠であり、現時点で業務上の遷移操作・判定規則がない。今回新規作成の初期値を false として維持する最小案と、根拠のない準備状態を除去し TemporalStatus へ切り替える案を比較する。後者を推奨候補とするが既存製品表示・fixture/DTO の変更なので Principal Architect と協議。Archive は実データ・操作がないため導入しない。日付分類の導入と ready 廃止は別の決定。
+
+## 8. 全画面 Loading と Navigation の案
+
+Create Page が Command State と Navigation State を所有。useTransition で router.replace('/travel-plans') を起動する候補（push か replace かは協議、成功後の Create 履歴を残さない replace を推奨）。router.push/replace は await できる route completion Promise ではない。usePathname / Route subtree unmount / transition 状態を実測し、遷移先の取得完了と分離する。React [useTransition](https://react.dev/reference/react/useTransition)、[useEffectEvent](https://react.dev/reference/react/useEffectEvent)、Next [useRouter](https://nextjs.org/docs/app/api-reference/functions/use-router)。
+
+- Command success watcher で成功通知と Navigation を開始。isPending(command) || isNavigating を全画面抑止へ導出し、success の反映と navigation 開始の間に隙間がないことをテストする。UI の同期 submit gate（ref 候補）は同一 render 中の再入抑止だけを担い表示 State として扱わない。失敗で解除、成功後は再 POST を禁止する。
+- Query LoadingRegion を全画面 Modal とみなさない。Create scope の native dialog.showModal() / top-layer + scroll lock / focus 管理を候補にする。Header/Toast/背景/Tab/Escape/Scroll を抑止し、low viewport / IME / reduced motion を確認。既存 LoadingIndicator を再利用。Root Shell に Create State を持ち上げる必然性がなければ行わない。cleanup で scroll lock を解除し、失敗時のみ有効な元の起点へ Focus を戻す。
+- Navigation が中断/失敗した時は block を解除し、成功済みとして編集/再送禁止を維持。安全な一覧へ進む再試行（POST ではなく Navigation のみ）を提供する案。永続 Loading を避ける有限の待ち時間/回復 UI と、遅れて route が commit する場合を設計協議する。Router の cancel を偽装しない。Native modal は browser の Back/Reload まで止めない。
+- 成功 Toast は route を跨いで保持、role=status/2500ms（hover/focus loss pause）、Error は従来 role=alert/manual Close。現行共通 container の aria-label と狭幅/短高 Focus を新契約に必要な範囲で調整。既存 Header のルーティング分離を維持。
+
+## 9. 実装前の協議・検証
+
+主な未決事項: (1) subscribeCompletion の公開境界、最新 callback と reentrant / unmount の契約、(2) 必要な Error / UiError / Decorator の移植範囲と診断、(3) ready / temporal labels と未定日 sort、(4) sample persistence / DTO / Fake write の方針、既存の sample-* / referenceId と Nu の UUID v7 の整合、地域コードと表示名・visitNames を維持する Summary projection、(5) navigation pending の検出と失敗・中断回復、(6) Enter / IME と正式 UI Handoff。提案を採用済み規則にしない。
+
+段階: 設計協議・正式 Reference 移送 → CQ contract + Hook/Watcher + Test → Form / domain / HTTP / sample source / 既存 Query optional-date 対応 → Create UI / Region Picker / Modal / Feedback → 統合・独立 Review。意味のある単位で Commit。Agent Rules に従い、固定 SHA の独立 Reviewer が実装者の結論を追認するだけでなく React / Next.js での自然さを評価する。実装開始前は Draft で設計協議し、具体案の Review に移る段階の Ready 化は現行規則と指示に従う。Merge は Owner 承認が別途必要。
+
+### Command Test
+Idle、成功/失敗/同期 throw/void、Error identity/cause、開始時 outcome 保持、並行と逆順完了・aggregate count/status、最後の完了 snapshot、clear 中の完了、同一 Output/Error の複数通知、同一 batch 複数 completion、複数 Watcher、購読前/解除後、callback 更新/abandoned render、Strict Mode、Unmount 後の Promise result、callback sync throw/rejection と他 Listener、reentry。React happy-dom/act の既存方式を活用し、実ブラウザで必要な境界も検証する。
+
+### Vertical Slice Test
+Form 初期化/地域 prefill・初回タイトル・上書き防止・検索候補・chip/Highlight Keyboard Focus・IME、日付交換/未定/同日/不正日付、Validation と再入 submit、POST 201 / 400 (不正 JSON) / 422 (入力拒否) / 503、DTO null/undefined own property、Server mutation 不正時なし、GET 取得と新規一覧表示・Home の optional date。Sample source の実開発/本番 runtime で POST→GET と新規一覧 mount を確認。保存中に Header/Toast/Tab/Escape/Scroll を抑止、成功後 Route 切替までの連続 Loading、遷移先 Query 開始時の解放、中断時の回復、失敗の入力保持・Focus・再送。Desktop/Mobile 320px、短高180px、SSR/Hydration、既存 Home/List / dev test routing / production guard、既存 Toast/Loading の回帰。IME 実機等の実施不能範囲を明示。Visual 差分に必要な検証を行い共通 UI の不要な全画素比較はしない。
+
+Lint / Typecheck / Node tests / Build、実ブラウザ・HTTP、CI、git diff --check、独立 Review を固定 Revision で区別して報告。移植元 Test の assertion と Ne での検証結果・差分理由を報告する。確立した恒久的契約は Ne の Architecture Specification として別記し、Nu #96 の invocation return / watcher、Nu #45 の refresh 問題への知見還元は実測後の提案とする。
+
+## 10. Principal Architect 中間 Checkpoint（2026-12-08）
+
+[Principal Architect の確認コメント](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/30#issuecomment-7519365146) は c4baec4 の段階移植について Checkpoint 通過と後続実装への進行を認める。追加 P3 2件は Objects の完全移植と Support の対応 Test 補完（移植記録参照）。最終 Review / Merge 承認ではない。
+
+### 確認済み方針
+
+- 採用した coherent abstraction の公開 API・型契約は、現時点で未使用という理由だけでは削減しない。独立 Concept の見送り・業務 Scope 外の除外は別判断。Method 限定の context と理由付き局所 Lint 例外を維持。
+- Create UseCase の本体・Output TravelPlan を固定元から移植し、Visit 依存だけ除外、DI を Ne に適応する。現行 Nu Error 分類を維持して接続する。例外の発生箇所・Concrete Error/code・狭い catch を比較するが Decorator の廃止を前提としない。Nu への Planned 記録は Principal Architect 側の改善候補。
+- Home の分類に TravelPlanTemporalStatus.from(plan, today) を利用する方向を推奨。JST 基準日は呼び出し元、選別・sort・件数は用途側。ready は準備状態で Temporal とは別概念であり、廃止の製品判断は別途協議する。
+- Command は React State + 独立 Completion Listener の初期案を検証する。個別 result/event と aggregate state の区別、reaction failure、clear、逆順、batching、reentry、Strict Mode、Unmount、複数 subscriber を確認する。External Store は具体的理由が得られた場合に再協議。
+
+### HTTP Client の比較案（未決）
+
+Nu 固定 SHA の app/support/Http/HttpApiClient.ts は Promise-based HttpApiTransport を注入し、Nuxt Reactive API / $fetch に直接依存しない。Request schema の parse output を送信し、transport / response schema failure を区別する。HttpApiClient 本体と HttpMethod / HttpErrors / 対応 Test の直接移植を優先的に調査する。Context は schema 選択と mapping、fetch adapter は status / JSON / trace の technical boundary を所有する。Nuxt 固有 factory は移植しない。既存 Ne の Query AbortSignal を public request から transport adapter まで維持する具体案を検証する。Command に Query cancellation を流用しない。汎用 HTTP Client の採用や API 変更はまだ確定していない。
+
+実 Next/SWC の decorated method、201 / 422 / 503 / 異常応答、送信前拒否、cause / trace、内部診断非露出、POST→GET と JSON presence、既存 sample ID / visitNames と UUID v7 の整合を検証する。UUID の契約を緩めない。正式 UI Reference Handoff、実 HTTP / Browser 検証、固定 HEAD の独立最終 Review、Owner の Merge 判断は引き続き必要。
