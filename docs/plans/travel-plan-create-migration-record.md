@@ -56,3 +56,29 @@ Node Test の alias 解決のみ harness で適応する。独立 Review / CI / 
 ### 現段階で変更しないもの
 
 TravelPlanSummary / list Query / HTTP GET / Fake / Fixture / Home / PlanList、ready の表示契約。TemporalStatus の移植は純粋分類機構に限り、ready 廃止や既存画面の製品仕様変更を確定しない。Application Create UseCase、Repository.create、HTTP Schema / Mapper / Error translation の接続、CommandExecution / Watcher、POST / Create UI は後続段階。Reference package の正式移送も未実施。
+
+## 第2段階: Error / Transport の純粋契約
+
+### Direct Port / Scope Reduction / Adaptation
+
+| Nu source path（app/ → src/、server/ → src/server/） | 移植・変更理由 |
+| --- | --- |
+| framework/error/UseCaseError.ts, UseCaseErrorOptions.ts, RepositoryError.ts | alias のみ変更、code / userMessage / cause / traceId の契約維持 |
+| framework/error/internal/ErrorTranslation.ts, UseCaseErrorTranslation.ts, RepositoryErrorTranslation.ts | alias のみ変更。標準 decorator の機械的変換責務を維持。Next/SWC で decorated class を実行する検証は後続 |
+| support/Error/Errors.ts, support/Http/HttpStatus.ts, support/Http/errors/{ApiError,HttpApiError,ApiRequestSchemaContractError,ApiResponseSchemaContractError}.ts | 元実装を維持（alias のみ変更）。technical failure と AppError を分離 |
+| support/Object/Objects.ts | 必要な isRecord のみ移植、未使用 mapOwnProperties とその型は見送り |
+| framework/error/UiError.ts | Nuxt/H3 payload 再構成の分岐を除外。同一 runtime の UseCaseError と安全な fallback を維持 |
+| TravelPlan/infrastructure/errors/TravelPlanRepositoryError.ts | Visit / NotFound / Conflict（未導入操作）固有分岐を除外。422、5xx、request/response contract、Domain 再構成 failure と cause を維持 |
+| TravelPlan/usecases/errors/TravelPlanCreateUseCaseError.ts, TravelPlanUseCaseErrorDefinitions.ts | Visit / 他操作固有分岐・定義を除外。一般入力拒否文言は先の Principal 指示の Plan 本体向け文言を採用 |
+| TravelPlan/infrastructure/schemas/{DestinationRegionIdsSchema,TravelPlanDateSchema,TravelPlanCreateRequestSchema,TravelPlanResponseSchema}.ts | Nu の snake_case、strict、required nullable end_date、optional description、地域と日付の検証を維持。Visit field は有効 schema から除外（復元箇所をコメント） |
+| TravelPlan/infrastructure/mappers/TravelPlanMapper.ts | toCreateRequest / toDomain を維持し Visit mapping をコメント保持。Find / Rename / Update mapping は見送り。validation timing は Ne HTTP adapter に接続予定 |
+| server/contexts/TravelPlanner/persistence/StoredRegionId.ts, http/schemas/{RegionIdSchema,DestinationRegionIdsSchema,TravelPlanDateSchema,TravelPlanIdSchema}.ts | 無変更移植。Server は Client Domain / Schema に依存しない |
+| server/contexts/TravelPlanner/http/schemas/{TravelPlanCreateRequestSchema,TravelPlanResponseSchema}.ts | Visit field を除外（復元箇所をコメント）。Server ingress の trim と authoritative schema を維持 |
+
+TravelPlan/ の相対パスは contexts/TravelPlanner/kernel/TravelPlan/ 配下を指す。Nu と Ne の lockfile に既に同一 version / integrity の Zod 4.6.7 が存在していたため、Ne では direct runtime dependency (^4.6.7) に変更した。既存 lock entry の dev flag のみを削除した。
+
+### Test adaptation
+
+tests/travel-plan-create-contracts.test.mjs: Nu の tests/contexts/TravelPlanHttpApi.test.ts、TravelPlanHttpContracts.test.ts、TravelPlanWriteErrors.test.ts のうち Create に対応する純粋 contract / Error assertion を Node Test へ適応。Client/Server schema の日付範囲・strict・ID・null/presence、Mapper の copy、Error code/cause/trace/安全な文言を確認する。Decorator wrapper の同期/非同期挙動、trace 循環防止も確認する。実 HTTP POST / 201 / 422 / 保存結果・Repository transport invocation・Next の decorator compile/runtime は未接続であり、これらの実 HTTP / UseCase 検証を代替しない。
+
+既存 GET / TravelPlanSummary / Fake / Fixture / ready / Home / PlanList には未変更。CommandExecution、Create UseCase の DI と Repository.create、Route Handler / Persistence、UI は次の接続段階。Nu の canonical Create response と Ne の既存 Summary read contract は別概念とし、次段階で optional endDate / 新規 Plan の一覧 projection / 既存 ID と visitNames の扱いを決定する。
