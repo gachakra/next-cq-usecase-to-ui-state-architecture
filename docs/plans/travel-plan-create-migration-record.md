@@ -32,7 +32,7 @@ UUID v7 検証には Nu と同じ uuid 14.0.3 を直接依存として追加。N
 
 | Concept / source path | コメント保持 | 削除 / 見送り |
 | --- | --- | --- |
-| domain/entities/TravelPlan.ts | visits field、親 ID 一致・重複・Place ID 検証、defensive copy、assertValidVisitPlaces | createWithPlaces（独立した関連取得）、Visit / PlaceId imports |
+| domain/entities/TravelPlan.ts | visits field、copy の復元位置、親 ID 一致・Spot ID・Place / Visit ID 一意性の復元条件（短い注記） | 長い無効化ブロック・assertValidVisitPlaces の本体は固定元から再取得。createWithPlaces（独立した関連取得）、Visit / PlaceId imports |
 | domain/errors/TravelPlanInvariantError.ts | Entity 側の参照箇所に復元候補を保持 | Visit 固有 code / message は現行 union から除外 |
 | usecases/dto/TravelPlanInput.ts | placeIdsToVisit field | PlaceId import、Visit 固有 JSDoc |
 | presentation/view-models/TravelPlanContentForm.ts | visits field / 初期化 / fromPlan / toInput の Visit mapping | toUpdateInput、Update / Visit imports。日付操作の Vue 固有 timing 説明は入力更新後へ適応 |
@@ -48,7 +48,7 @@ Ne の tests/travel-plan-domain-presentation.test.mjs は、以下の Nu Test �
 - tests/contexts/TravelPlanPresentation.test.ts: Form validity、初期 title、独立配列、任意日、明示的日付調整、fromPlan。toUpdateInput / Rename は対象外。
 - tests/contexts/TravelPlanStatus.test.ts: Temporal の全9日付ケース。Archive 集約は対象外。
 - tests/contexts/Place.test.ts: Region 順序・名称。Spot persistence / HTTP は対象外。
-- tests/support/DateTimes.test.ts: 暦日の形式・実在性、UTC parse / difference、timezone formatter の runtime assertion。TS の型拒否テストは別途必要。
+- tests/support/DateTimes.test.ts: 暦日の形式・実在性、UTC parse / difference、timezone formatter の runtime assertion。TS の型拒否 assertion は下記中間 Review 対応で追加。
 - tests/support/UuidAndStringValidation.test.ts: UUID v7 と TravelPlanId、文字列長。Visit / CostEstimate / Place の ID は対象外。
 
 Node Test の alias 解決のみ harness で適応する。独立 Review / CI / 実ブラウザ結果はこの記録とは別に報告する。
@@ -82,3 +82,23 @@ TravelPlan/ の相対パスは contexts/TravelPlanner/kernel/TravelPlan/ 配下�
 tests/travel-plan-create-contracts.test.mjs: Nu の tests/contexts/TravelPlanHttpApi.test.ts、TravelPlanHttpContracts.test.ts、TravelPlanWriteErrors.test.ts のうち Create に対応する純粋 contract / Error assertion を Node Test へ適応。Client/Server schema の日付範囲・strict・ID・null/presence、Mapper の copy、Error code/cause/trace/安全な文言を確認する。Decorator wrapper の同期/非同期挙動、trace 循環防止も確認する。実 HTTP POST / 201 / 422 / 保存結果・Repository transport invocation・Next の decorator compile/runtime は未接続であり、これらの実 HTTP / UseCase 検証を代替しない。
 
 既存 GET / TravelPlanSummary / Fake / Fixture / ready / Home / PlanList には未変更。CommandExecution、Create UseCase の DI と Repository.create、Route Handler / Persistence、UI は次の接続段階。Nu の canonical Create response と Ne の既存 Summary read contract は別概念とし、次段階で optional endDate / 新規 Plan の一覧 projection / 既存 ID と visitNames の扱いを決定する。
+
+## 中間 Review 対応（2026-12-08）
+
+[Review](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/30#pullrequestreview-6240183520) 対象 HEAD: 4e2975301ccb3856c0cf70f90dc9902aac362962。
+
+- P2: Nu tests/types の TravelPlanContent / TravelPlanId / TravelPlanInput / TravelPlanStatus / ErrorTranslationDecorators.typecheck.ts と tests/support/DateTimes.test.ts の型拒否 assertion を Ne tests/types/ に適応した。現行 Scope の branded ID/title、必須 endDate、内部 null 拒否、Region、Temporal literal と operation、日付形式、Decorator の converter 境界と標準 Method Decorator の型を検証する。Visit / Update / Archive / ReadPort 固有 assertion は見送り。既存 tsconfig の **/*.ts と npm run typecheck の対象（実行時 test ではない）。
+- P3: ErrorTranslation の未使用 context 引数を除去し、直接呼び出す runtime Test を追随させた。標準 Decorator としての型検証を追加。実際の Next/SWC 実行は接続時に確認する。
+- P3: TravelPlan の長い無効化コードは復元条件と固定出典の注記に縮約。型・copy の復元位置は保持。Form / Input / Mapper の短いコメントは維持する。元コードの物理保持を優先することが研究目的ではない。
+
+### 後続接続時の確認（未確定・未検証）
+
+- 実際に decorate した UseCase / Repository を Next/SWC 上で実行し、送信前拒否 / HTTP 422 / 503 / 不正成功応答の区別、cause / traceId / UI 文言を確認する。Server traceId の取得元を明示し、内部 cause/message を HTTP に serialize しない。
+- Create 201 は ingress と保存値で日付順を保証する。汎用 Response Schema / Mapper の逆順読取許容（Nu と同じ）は変更しない。異常な Create 成功応答を拒否する必要性は Create 固有契約として検討する。
+- POST→GET、JSON presence（end_date:null、description の省略/null/文字列）、拒否時の保存値不変、UUID v7 と既存 sample ID / visitNames の共存、未定帰着日の Home/List を検証する。
+
+### Architecture 研究候補（採用決定ではない）
+
+- Nu 由来の素の RangeError / TypeError の意味分類は、発生箇所によっては予期しない例外を入力不正や応答不正に誤分類し得る。現行の移植契約は維持し、接続時に狭い catch・typed error・Decorator の比較を行う。Nu への還元候補とする。
+- Form / Client DTO / Server DTO の共通入力ケース（9地域、UUID version/variant、暦日の境界、JSON presence）を比較し、独立した境界の意図的な差も記録する。
+- Errors.extractMessage と今回未使用の HTTP status は直接移植の比較対象として保持しているが、現時点で実使用済みとみなさない。接続後に採用範囲を再評価する。

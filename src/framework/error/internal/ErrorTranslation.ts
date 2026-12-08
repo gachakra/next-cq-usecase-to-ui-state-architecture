@@ -5,7 +5,7 @@ import type { AppError } from '@/framework/error/AppError'
  *
  * - 変換元はunknown、変換先はAppErrorに限定する。
  * - この内部DecoratorはErrorの分類・message・traceId・cause chainを解釈しない。
- * - 標準TypeScript Method Decorator契約（value / context）を使用する。
+ * - 標準TypeScript Method Decoratorのvalueを使用する。contextは利用しない。
  * - 同期throwと、通常のasync methodが返すnative Promiseのrejectionを変換する。
  * - 引数・this・正常完了値と同期戻り値を維持する。Promiseはcatchを接続した新しいPromiseを返す。
  *
@@ -21,7 +21,6 @@ export function ErrorTranslation<ErrorType extends AppError>(
 
   return function<This, Args extends unknown[], Output>(
       originalMethod: (this: This, ...args: Args) => Output,
-      _context: ClassMethodDecoratorContext<This, (this: This, ...args: Args) => Output>,
   ): (this: This, ...args: Args) => Output {
 
     return function(this: This, ...args: Args): Output {

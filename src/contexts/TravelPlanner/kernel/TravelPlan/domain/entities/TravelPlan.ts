@@ -28,21 +28,9 @@ export const TravelPlan = {
 
     TravelPlan.assertValidDestinationRegions(plan.destinationRegionIds)
 
-    // Deferred: Visit の親 ID 一致、Place ID・重複禁止、Visit ID の検証。
-    // if (plan.visits
-    //     .some(visit => visit.travelPlanId !== plan.id)) {
-    //
-    //   throw new TravelPlanInvariantError(
-    //       TravelPlanInvariantErrorCode.VisitParentMismatch)
-    // }
-    //
-    // TravelPlan.assertValidVisitPlaces(
-    //     plan.visits
-    //         .map(visit => visit.placeId))
-    //
-    // if (new Set(plan.visits.map(visit => visit.id)).size !== plan.visits.length) {
-    //   throw new TravelPlanInvariantError(TravelPlanInvariantErrorCode.DuplicateVisitId)
-    // }
+    // Deferred: Visit 導入時は親 ID 一致、Spot ID、Place / Visit ID の一意性を
+    // 検証し、配列と各 Visit を defensive copy する。Visit 型・Error code・PlaceId
+    // と併せ、Nu b6130c8 の TravelPlan.ts（移植記録 §第1段階）から復元を再評価する。
 
     return {
       ...plan,
@@ -67,22 +55,4 @@ export const TravelPlan = {
       throw new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidDestinationRegions)
     }
   },
-
-  // Deferred: Visit の入力契約導入時に復元候補とする。
-  // /**
-  //  * Visit は Spot の ID を使い、同一 Plan で同じ Spot を重複させない。
-  //  * 保存済みかどうかは Server が確認する。複数回訪問・日時導入時に重複の規則を再評価する。
-  //  */
-  // assertValidVisitPlaces(placeIds: readonly PlaceId[]): void {
-  //
-  //   if (!Array.from(placeIds).every(PlaceId.isValid)) {
-  //     throw new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidVisitPlace)
-  //   }
-  //
-  //   if (new Set(placeIds).size !== placeIds.length) {
-  //
-  //     throw new TravelPlanInvariantError(
-  //         TravelPlanInvariantErrorCode.DuplicateVisit)
-  //   }
-  // },
 } as const
