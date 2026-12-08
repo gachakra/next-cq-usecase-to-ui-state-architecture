@@ -96,14 +96,25 @@ async function browserSmoke(base) {
       return new Promise((resolve, reject) => {
         const requestId = ++id
         pending.set(requestId, message => {
-          if (message.error || message.result?.exceptionDetails) reject(new Error('CDP evaluation failed'))
+          if (message.error || message.result?.exceptionDetails) reject(new Error('CDP evaluation failed: ' + (message.error?.message ?? message.result?.exceptionDetails?.text ?? 'unknown')))
           else resolve(message.result?.result?.value)
         })
         socket.send(JSON.stringify({ id: requestId, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
       })
     }
-    await poll(() => evaluate("document.documentElement.dataset.decoratorProbeReady === 'true'"), 'browser hydration')
-    await evaluate("document.querySelector('#probe-run').click()")
+    // 初回 navigation が完了する前は execution context が破棄され得る。
+    // hydration と同一 context の button を確認してから一度だけ click する。
+    let lastEvaluationError
+    await poll(async () => {
+      try {
+        return await evaluate("document.documentElement?.dataset.decoratorProbeReady === 'true' && !!document.querySelector('#probe-run')")
+      }
+      catch (error) {
+        lastEvaluationError = error
+        return false
+      }
+    }, 'browser hydration').catch(error => { throw new Error(error.message, { cause: lastEvaluationError }) })
+    await evaluate("document.querySelector('#probe-run').click(); true")
     const result = await poll(async () => {
       const value = await evaluate("document.querySelector('#probe-result')?.textContent")
       return value && value !== 'idle' ? value : false
