@@ -61,7 +61,9 @@ before(async () => {
       }
       const webRequest = new Request(url, options)
       const result = await (method === 'POST' ? POST(webRequest) : GET(webRequest))
-      response.writeHead(result.status, Object.fromEntries(result.headers))
+      // この bridge は Next の HTTP server 自体ではない。idle connection の再利用や
+      // request stream の cancel を後続の Application assertion に持ち込まない。
+      response.writeHead(result.status, { ...Object.fromEntries(result.headers), connection: 'close' })
       response.end(Buffer.from(await result.arrayBuffer()))
     }
     catch {
