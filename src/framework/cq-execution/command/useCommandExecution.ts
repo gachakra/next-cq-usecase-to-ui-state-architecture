@@ -21,7 +21,11 @@ interface CommandSnapshot<Data> {
  *
  * Execution の集約範囲は Hook の Mount。各 execute は呼出時の UseCase を捕捉し、
  * UseCase 変更や後発 Invocation によって進行中の処理を破棄しない。
- * Mount 終了後も開始済み Operation とその Promise は完了するが、UI の購読は解除される。
+ * Mount 終了後も開始済み Operation とその Promise は完了する。Watcher の購読は
+ * Layout Effect の有効期間に限られ、Suspense の非表示でも解除され得る。
+ * 開始更新を Transition に入れない通常の UI Event で利用することを初期方針とする。
+ * React の未適用更新は Snapshot に現れないため、異なる Update Priority を跨ぐ
+ * 実時間の aggregate pending は保証しない。Invocation Result の契約は独立して維持する。
  * 古い Mount の handle から新規操作を開始することは利用契約に含めない。
  */
 export function useCommandExecution<Data, Inputs extends unknown[]>(

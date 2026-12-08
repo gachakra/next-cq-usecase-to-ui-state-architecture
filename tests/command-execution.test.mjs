@@ -425,3 +425,169 @@ test('既に settlement した Promise と後発の同期 throw の通知順を�
   assert.deepEqual(seen, ['first', error])
   assertState(view.current, ExecutionStatus.Error, 0, undefined, error)
 })
+
+test('低優先度の B が未完了でも A の完了で Success が commit され得る（React State の制約）', async t => {
+  const view = mountExecution(t)
+  const { useCase, calls } = controlledCommand()
+  const gate = Promise.withResolvers()
+  const attempted = []
+  const seen = []
+  let blocked = true
+  await view.render(useCase, [{ onSuccess: value => { seen.push(value) } }], command => {
+    // B の開始更新を含む render を、A の完了後の rebase も含めて保留する。
+    if (blocked && (command.pendingCount === 2
+        || (command.pendingCount === 1 && command.data === 'A'))) {
+      attempted.push([command.pendingCount, command.data])
+      throw gate.promise
+    }
+  })
+
+  let a, b
+  let bCompleted = false
+  try {
+    await act(async () => { a = view.current.execute('A') })
+    await act(async () => {
+      startTransition(() => {
+        b = view.current.execute('B')
+        void b.then(() => { bCompleted = true })
+      })
+    })
+    assert.deepEqual(calls.map(call => call.inputs), [['A'], ['B']])
+    assert.ok(attempted.some(([count, data]) => count === 2 && data === undefined))
+    assertState(view.current, ExecutionStatus.Pending, 1, undefined, undefined)
+
+    const before = view.commits.length
+    await act(async () => calls[0].resolve('A'))
+    assert.deepEqual(await a, { type: Completion.Success, data: 'A' })
+    assert.ok(attempted.some(([count, data]) => count === 1 && data === 'A'))
+    assert.equal(bCompleted, false)
+    assertState(view.current, ExecutionStatus.Success, 0, 'A', undefined)
+    assert.ok(view.commits.slice(before).some(command =>
+      command.status === ExecutionStatus.Success && command.pendingCount === 0))
+    assert.deepEqual(seen, ['A'])
+
+    blocked = false
+    await act(async () => gate.resolve())
+    assertState(view.current, ExecutionStatus.Pending, 1, 'A', undefined)
+    assert.equal(bCompleted, false)
+    assert.deepEqual(seen, ['A'])
+
+    await act(async () => calls[1].resolve('B'))
+    assert.deepEqual(await b, { type: Completion.Success, data: 'B' })
+    assertState(view.current, ExecutionStatus.Success, 0, 'B', undefined)
+    assert.deepEqual(seen, ['A', 'B'])
+  }
+  finally {
+    blocked = false
+    await act(async () => gate.resolve())
+  }
+})
+
+test('Suspense の非表示期間は Watcher の購読だけ解除し、再表示で replay せず購読を再開する', async t => {
+  const container = window.document.createElement('div')
+  const root = createRoot(container)
+  const { useCase, calls } = controlledCommand()
+  const gate = Promise.withResolvers()
+  const hiddenSeen = []
+  const visibleSeen = []
+  const lifecycle = []
+  const committed = []
+  let renderAttempts = 0
+  let blocked = false
+
+  function SuspendedWatcher({ command, hide }) {
+    useCommandExecutionWatcher(command, {
+      onSuccess: value => { hiddenSeen.push(value) },
+      onFailure: error => { hiddenSeen.push(error.cause) },
+    })
+    useLayoutEffect(() => {
+      lifecycle.push('setup')
+      return () => { lifecycle.push('cleanup') }
+    }, [])
+    if (hide && blocked) {
+      renderAttempts++
+      throw gate.promise
+    }
+    return createElement('span', { id: 'watcher-content' }, 'visible')
+  }
+
+  function Probe({ hide }) {
+    const command = useCommandExecution(useCase)
+    useCommandExecutionWatcher(command, {
+      onSuccess: value => { visibleSeen.push(value) },
+      onFailure: error => { visibleSeen.push(error.cause) },
+    })
+    useLayoutEffect(() => {
+      committed.push(command)
+    }, [command])
+    return createElement(Suspense, {
+      fallback: createElement('span', { id: 'watcher-fallback' }, 'hidden'),
+    }, createElement(SuspendedWatcher, { command, hide }))
+  }
+
+  async function render(hide) {
+    await act(async () => {
+      root.render(createElement(StrictMode, null, createElement(Probe, { hide })))
+    })
+  }
+
+  t.after(async () => {
+    blocked = false
+    await act(async () => {
+      gate.resolve()
+      root.unmount()
+    })
+  })
+
+  await render(false)
+  const source = committed.at(-1).subscribeCompletion
+  assert.equal(lifecycle.at(-1), 'setup')
+  const initialLifecycleCount = lifecycle.length
+
+  let first
+  await act(async () => { first = committed.at(-1).execute('visible') })
+  await act(async () => calls[0].resolve('visible'))
+  assert.deepEqual(await first, { type: Completion.Success, data: 'visible' })
+  assert.deepEqual(hiddenSeen, ['visible'])
+  assert.deepEqual(visibleSeen, ['visible'])
+
+  let a, b
+  await act(async () => {
+    a = committed.at(-1).execute('hidden-success')
+    b = committed.at(-1).execute('hidden-failure')
+  })
+  blocked = true
+  await render(true)
+  assert.ok(renderAttempts > 0)
+  assert.ok(container.querySelector('#watcher-fallback'))
+  assert.deepEqual(lifecycle.slice(initialLifecycleCount), ['cleanup'])
+
+  const failure = new Error('hidden failure')
+  await act(async () => {
+    calls[1].resolve('hidden-success')
+    calls[2].reject(failure)
+    await Promise.all([a, b])
+  })
+  assert.deepEqual(await a, { type: Completion.Success, data: 'hidden-success' })
+  assert.deepEqual(await b, { type: Completion.Failure, error: failure })
+  assertState(committed.at(-1), ExecutionStatus.Error, 0, undefined, failure)
+  assert.equal(committed.at(-1).subscribeCompletion, source)
+  assert.deepEqual(hiddenSeen, ['visible'])
+  assert.deepEqual(visibleSeen, ['visible', 'hidden-success', failure])
+  assert.ok(container.querySelector('#watcher-fallback'))
+
+  blocked = false
+  await act(async () => gate.resolve())
+  assert.equal(container.querySelector('#watcher-fallback'), null)
+  assert.ok(container.querySelector('#watcher-content'))
+  assert.equal(lifecycle.at(-1), 'setup')
+  assert.equal(committed.at(-1).subscribeCompletion, source)
+  assert.deepEqual(hiddenSeen, ['visible'])
+
+  let last
+  await act(async () => { last = committed.at(-1).execute('revealed') })
+  await act(async () => calls[3].resolve('revealed'))
+  assert.deepEqual(await last, { type: Completion.Success, data: 'revealed' })
+  assert.deepEqual(hiddenSeen, ['visible', 'revealed'])
+  assert.deepEqual(visibleSeen, ['visible', 'hidden-success', failure, 'revealed'])
+})
