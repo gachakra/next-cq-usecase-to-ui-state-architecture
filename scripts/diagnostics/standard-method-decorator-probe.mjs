@@ -64,8 +64,8 @@ async function inspectTransform(label, compile) {
     const code = compile()
     console.log('NE_PROBE_EMIT', label, JSON.stringify(helperMarkers(code)))
     // 自分で作成した固定 probe の生成 JavaScript のみ実行する。
-    const module = await import('data:text/javascript;base64,' + Buffer.from(code + '\n// ' + label).toString('base64'))
-    assert.equal(module.runProbe(), 'receiver:value')
+    const compiledProbe = await import('data:text/javascript;base64,' + Buffer.from(code + '\n// ' + label).toString('base64'))
+    assert.equal(compiledProbe.runProbe(), 'receiver:value')
     console.log('NE_PROBE_RESULT', label, 'success')
     return { label, success: true, code }
   }
