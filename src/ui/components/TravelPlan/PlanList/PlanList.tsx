@@ -15,15 +15,8 @@ const refreshLabel = '旅行プラン一覧を更新'
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
 export function PlanList() {
-  const useCase = useTravelPlanListUseCase()
-  const {
-    data,
-    isPending: loading,
-    isSuccess,
-    isError:   failed,
-    failureId,
-    refresh:   refreshPlans,
-  } = useQueryExecution(useCase)
+  const planListUseCase = useTravelPlanListUseCase()
+  const planListQuery = useQueryExecution(planListUseCase)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
@@ -31,22 +24,22 @@ export function PlanList() {
   const notifiedFailure = useRef<symbol | undefined>(undefined)
 
   useLayoutEffect(function restoreFocusAfterRefresh() {
-    if (loading || !restoreFocusOnSuccess.current) {
+    if (planListQuery.isPending || !restoreFocusOnSuccess.current) {
       return
     }
 
     restoreFocusOnSuccess.current = false
-    if (isSuccess && document.activeElement === document.body) {
+    if (planListQuery.isSuccess && document.activeElement === document.body) {
       focusAndReveal(refreshRef.current)
     }
-  }, [loading, isSuccess])
+  }, [planListQuery.isPending, planListQuery.isSuccess])
 
   useEffect(function notifyPlanListQueryFailure() {
-    if (failureId === undefined || notifiedFailure.current === failureId) {
+    if (planListQuery.failureId === undefined || notifiedFailure.current === planListQuery.failureId) {
       return
     }
 
-    notifiedFailure.current = failureId
+    notifiedFailure.current = planListQuery.failureId
     notifyError(errorNotice, {
       closeOnClick: true,
       canFocusOnReveal: () => Boolean(headingRef.current?.getClientRects().length),
@@ -60,22 +53,22 @@ export function PlanList() {
         return focusAndReveal(action?.closest('[inert]') ? heading : action)
       },
     })
-  }, [failureId])
+  }, [planListQuery.failureId])
 
   function refresh() {
     const hadFocus = document.activeElement === refreshRef.current
-    if (refreshPlans()) {
+    if (planListQuery.refresh()) {
       restoreFocusOnSuccess.current = hadFocus
     }
   }
 
-  const plans = data ?? []
+  const plans = planListQuery.data ?? []
 
   return (
       <LoadingRegion
           coverage="viewport"
           anchorId={headerId}
-          isPending={loading}
+          isPending={planListQuery.isPending}
           label="旅行プランを読み込んでいます…"
       >
         <main className={styles.page}>
@@ -85,7 +78,7 @@ export function PlanList() {
                 <p className={styles.kicker}>YOUR JOURNEYS</p>
                 <h1 id="list-title" ref={headingRef} tabIndex={-1}>旅行プラン一覧</h1>
               </div>
-              <div className={styles.actions} inert={loading}>
+              <div className={styles.actions} inert={planListQuery.isPending}>
                 <Link className={styles.createLink} href="/travel-plans/new" prefetch={false}>
                   <span className={styles.createIcon} aria-hidden="true">+</span>
                   新しいプランを作成
@@ -96,7 +89,7 @@ export function PlanList() {
                     type="button"
                     aria-label={refreshLabel}
                     title={refreshLabel}
-                    disabled={loading}
+                    disabled={planListQuery.isPending}
                     onClick={refresh}
                 >
                   <span className={styles.refreshIcon} aria-hidden="true"/>
@@ -104,14 +97,14 @@ export function PlanList() {
               </div>
             </header>
 
-            <LoadingContent isPending={loading}>
-              {failed && (
+            <LoadingContent isPending={planListQuery.isPending}>
+              {planListQuery.isError && (
                   <div className={styles.error} role="alert">
                     <span>旅行プランの読み込みに失敗しました。右上の更新ボタンから再試行できます。</span>
                   </div>
               )}
 
-              {isSuccess && plans.length === 0 && (
+              {planListQuery.isSuccess && plans.length === 0 && (
                   <p className={styles.empty}>旅行プランはまだありません。最初の旅を作成してください。</p>
               )}
 
