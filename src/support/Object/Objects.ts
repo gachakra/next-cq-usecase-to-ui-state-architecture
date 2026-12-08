@@ -20,6 +20,7 @@ type SourcePropertyKey<Source, Key> = Key extends keyof Source
  */
 type OwnPropertyMapping<Output extends object> = Output extends unknown
     ? Partial<Output> & {
+      // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types -- Object.prototype の標準 member を型から除外するために必要。
       [Key in Exclude<keyof Object, keyof Output>]?: never
     }
     : never

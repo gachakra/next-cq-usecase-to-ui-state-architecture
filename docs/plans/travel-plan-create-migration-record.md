@@ -111,9 +111,13 @@ tests/travel-plan-create-contracts.test.mjs: Nu の tests/contexts/TravelPlanHtt
 
 [確認コメント](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/30#issuecomment-7519365146) / Reviewed Ne HEAD c4baec4dd6dc9f4d88fa0eb07e35bb40debf0396。Architecture Checkpoint 通過。最終 Review / Merge 承認ではない。
 
-- P3: Nu b6130c8 の app/support/Object/Objects.ts をファイル全体で直接移植。isRecord、mapOwnProperties と関連型・JSDoc を変更しない。現 Create の利用箇所を捏造しない。既に採用した coherent Support Concept の API は現時点の未使用のみを理由に縮小しない。独立した未導入 Concept まで無条件に移植するわけではない。
+- P3: Nu b6130c8 の app/support/Object/Objects.ts をファイル全体で直接移植。isRecord、mapOwnProperties と関連型・JSDoc を変更しない（下記の局所 Lint 適応のみ）。現 Create の利用箇所を捏造しない。既に採用した coherent Support Concept の API は現時点の未使用のみを理由に縮小しない。独立した未導入 Concept まで無条件に移植するわけではない。
 - tests/objects.test.mjs: Nu tests/support/Objects.test.ts の全12ケースを Node Test へ適応。null prototype を含めた strict equality、property presence、継承、symbol / numeric / non-enumerable key、getter、this、failure identity を検証。追加2ケースで未読 mapper / 非関数拒否と処理順を検証。
 - tests/types/Objects.typecheck.ts: Nu 同名ファイルの assertion を維持。CostEstimateChanges / Money / Visit ID は同等の test-local structural fixture（Visit ID の nominal 制約を含む）で代替し対象外 Kernel を導入しない。既存 typecheck の対象。
 - P3: tests/error-utilities.test.mjs に Nu tests/support/ErrorUtilities.test.ts の純粋 assertion 6ケースを移植。TraceId、Strings、Errors、Objects.isRecord。isRecord は plain object 限定ではなく、null / Array を除く object という契約を追加ケースでも固定する。ofetch/H3/Logger のテストは対象外。
 
 後続の比較候補は実装計画に追記する。現行 Error 分類・Decorator、Query cancellation、ready 表示を今回変更しない。Principal Architect の判定を独立最終 Review や Owner の Merge 承認と混同しない。
+
+### Ne Lint への適応
+
+完全一致の初回移植では Next.js CI の ESLint が `keyof Object` を no-wrapper-object-types で拒否した。ここで `Object` は wrapper を値の型として採用する意図ではなく Object.prototype の標準 member の key 集合を抽出するための型であり、`keyof object` への置換は意味を失う。型定義・実行コードを変更せず該当行のみ理由付き ESLint 例外とした。型テストの未マップ key 拒否 assertion は `void` を付け、no-unused-expressions 警告を解消する。Repository 全体の Lint Policy は変更しない。

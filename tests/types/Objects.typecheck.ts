@@ -57,7 +57,7 @@ Objects.mapOwnProperties(changes, { name: (name: number) => name })
 
 const onlyName = Objects.mapOwnProperties(changes, { name: name => name?.length ?? 0 })
 // @ts-expect-error mapper 未指定の key は結果型に含まれない。
-onlyName.amount
+void onlyName.amount
 
 const validated: CostEstimateChanges = Objects.mapOwnProperties(changes, {
   name:    name => name ?? '',
