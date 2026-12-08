@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
 import { after, test } from 'node:test'
 import { Window } from 'happy-dom'
 import { act, createElement, StrictMode, useLayoutEffect } from 'react'
-import ts from 'typescript'
-import { TravelPlanFakeDataSource } from '../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/repositories/testing/TravelPlanFakeDataSource.ts'
+import { registerApplicationModules } from './support/registerApplicationModules.mjs'
 import { useQueryExecution } from '../src/framework/cq-execution/query/useQueryExecution.ts'
 
 const window = new Window()
@@ -18,31 +15,8 @@ after(() => window.happyDOM.close())
 
 const travelPlanRoot = new URL('../src/contexts/TravelPlanner/kernel/TravelPlan/', import.meta.url)
 
-// Next で解決される相対 import と Provider の TSX を Node のテストで読み込む。
-const resolver = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (context.parentURL?.startsWith(travelPlanRoot.href) && specifier.startsWith('.')) {
-      const target = ['.ts', '.tsx']
-          .map((extension) => new URL(`${specifier}${extension}`, context.parentURL))
-          .find((candidate) => existsSync(candidate))
-      if (target) {
-        return nextResolve(target.href, context)
-      }
-    }
-    return nextResolve(specifier, context)
-  },
-  load(url, context, nextLoad) {
-    if (url.startsWith(travelPlanRoot.href) && url.endsWith('.tsx')) {
-      const source = readFileSync(new URL(url), 'utf8')
-      const { outputText } = ts.transpileModule(source, {
-        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
-      })
-      return { format: 'module', source: outputText, shortCircuit: true }
-    }
-    return nextLoad(url, context)
-  },
-})
-
+const resolver = registerApplicationModules()
+const { TravelPlanFakeDataSource } = await import(new URL('infrastructure/repositories/testing/TravelPlanFakeDataSource.ts', travelPlanRoot))
 const useCaseModule = await import(new URL('usecases/useTravelPlanListUseCase.ts', travelPlanRoot))
 const { useTravelPlanListUseCase } = useCaseModule
 const { TravelPlanRepositoryProvider, useTravelPlanRepository } = await import(

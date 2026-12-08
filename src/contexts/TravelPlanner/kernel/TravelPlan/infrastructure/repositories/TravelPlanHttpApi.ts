@@ -1,67 +1,47 @@
+import type { TravelPlan } from '../../domain/entities/TravelPlan'
+import type { TravelPlanContent } from '../../domain/TravelPlanContent'
 import type { TravelPlanRepository } from '../../domain/repositories/TravelPlanRepository'
 import type { TravelPlanSummary } from '../../domain/TravelPlanSummary'
+import { TravelPlanRepositoryError } from '../errors/TravelPlanRepositoryError'
+import { TravelPlanMapper } from '../mappers/TravelPlanMapper'
+import { TravelPlanCreateRequestSchema } from '../schemas/TravelPlanCreateRequestSchema'
+import { TravelPlanResponseSchema } from '../schemas/TravelPlanResponseSchema'
+import { TravelPlanSummaryListResponseSchema } from '../schemas/TravelPlanSummaryListResponseSchema'
+import { RepositoryErrorTranslation } from '@/framework/error/RepositoryErrorTranslation'
+import type { HttpApiClient } from '@/support/Http/HttpApiClient'
+import { HttpMethod } from '@/support/Http/HttpMethod'
 
-const endpoint = '/api/travel-plans'
-const calendarDate = /^\d{4}-\d{2}-\d{2}$/
-
+/**
+ * TravelPlanRepository port を HTTP API で直接実現する Context Infrastructure adapter。
+ * Domain と transport DTO の mapping、endpoint / method / schema の選択を所有し、
+ * HTTP 実行と validation timing は HttpApiClient に任せる。
+ */
 export class TravelPlanHttpApi implements TravelPlanRepository {
 
-  readonly #fetchPlans: typeof fetch
+  public constructor(private readonly apiClient: HttpApiClient) {}
 
-  constructor(fetchPlans: typeof fetch = fetch) {
-    this.#fetchPlans = fetchPlans
+  /**
+   * 既存 Ne の読み取り projection と Query 中断理由を維持する。
+   * Create 用 Error translation を Query に適用して abort reason を変えない。
+   */
+  public async list(signal?: AbortSignal): Promise<readonly TravelPlanSummary[]> {
+    const response = await this.apiClient.request('/api/travel-plans', {
+      method:         HttpMethod.Get,
+      responseSchema: TravelPlanSummaryListResponseSchema,
+      signal,
+    })
+    return response.map(plan => ({ ...plan, endDate: plan.endDate ?? undefined }))
   }
 
-  async list(signal?: AbortSignal): Promise<readonly TravelPlanSummary[]> {
-    signal?.throwIfAborted()
-    const fetchPlans = this.#fetchPlans
-    const response = await fetchPlans(endpoint, { cache: 'no-store', signal })
-    signal?.throwIfAborted()
-
-    if (!response.ok) {
-      throw new Error(`Travel plan list returned HTTP ${response.status}`)
-    }
-
-    const body: unknown = await response.json()
-    signal?.throwIfAborted()
-
-    if (!Array.isArray(body)) {
-      throw invalidResponse()
-    }
-
-    return body.map(projectTravelPlan)
+  /** ID を指定せず作成し、Server が発行した ID を含む response を Domain として返す。 */
+  @RepositoryErrorTranslation(TravelPlanRepositoryError.from)
+  public async create(content: TravelPlanContent): Promise<TravelPlan> {
+    const response = await this.apiClient.request('/api/travel-plans', {
+      body:           TravelPlanMapper.toCreateRequest(content),
+      method:         HttpMethod.Post,
+      requestSchema:  TravelPlanCreateRequestSchema,
+      responseSchema: TravelPlanResponseSchema,
+    })
+    return TravelPlanMapper.toDomain(response)
   }
-}
-
-// 通常 API の応答から、一覧に必要な値だけを取り出す。
-function projectTravelPlan(item: unknown): TravelPlanSummary {
-  if (typeof item !== 'object' || item === null) {
-    throw invalidResponse()
-  }
-
-  const { id, title, ready, startDate, endDate, regions, visitNames } = item as Record<string, unknown>
-  if (typeof id !== 'string'
-      || typeof title !== 'string'
-      || typeof ready !== 'boolean'
-      || !isCalendarDate(startDate)
-      || !isCalendarDate(endDate)
-      || !isStringArray(regions)
-      || !isStringArray(visitNames)) {
-
-    throw invalidResponse()
-  }
-
-  return { id, title, ready, startDate, endDate, regions, visitNames }
-}
-
-function isCalendarDate(value: unknown): value is string {
-  return typeof value === 'string' && calendarDate.test(value)
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string')
-}
-
-function invalidResponse() {
-  return new TypeError(`Invalid travel plan list response from ${endpoint}`)
 }

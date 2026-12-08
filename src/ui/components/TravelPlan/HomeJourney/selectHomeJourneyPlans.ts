@@ -1,3 +1,4 @@
+import { TravelPlanTemporalStatus } from '@/contexts/TravelPlanner/kernel/TravelPlan/domain/statuses/TravelPlanTemporalStatus'
 import type { TravelPlanSummary } from '@/contexts/TravelPlanner/kernel/TravelPlan/domain/TravelPlanSummary'
 
 const japanDateFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -17,7 +18,7 @@ export function japanCalendarDate(instant: Date): string {
 }
 
 /**
- * 旅行中のプランは終了日順に並べ、同日と出発前のプランは取得順を保つ。
+ * 予定期間内のプランは確定した帰着日順、未定はその後。同日・未定同士・出発前は取得順を保つ。
  */
 export function selectHomeJourneyPlans(
     plans: readonly TravelPlanSummary[],
@@ -28,21 +29,25 @@ export function selectHomeJourneyPlans(
   const upcoming: TravelPlanSummary[] = []
 
   for (const plan of plans) {
-    if (plan.endDate < today) {
-      continue
-    }
-
-    if (plan.startDate <= today) {
+    const temporalStatus = TravelPlanTemporalStatus.from(plan, today)
+    if (temporalStatus === TravelPlanTemporalStatus.Ongoing) {
       ongoing.push(plan)
     }
-    else {
+    else if (temporalStatus === TravelPlanTemporalStatus.Upcoming) {
       upcoming.push(plan)
     }
   }
 
   ongoing
-      .sort((first, second) =>
-          first.endDate.localeCompare(second.endDate))
+      .sort((first, second) => {
+        if (first.endDate === undefined) {
+          return second.endDate === undefined ? 0 : 1
+        }
+        if (second.endDate === undefined) {
+          return -1
+        }
+        return first.endDate.localeCompare(second.endDate)
+      })
 
   return [...ongoing, ...upcoming]
       .slice(0, 3)

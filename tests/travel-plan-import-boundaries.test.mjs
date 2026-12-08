@@ -25,8 +25,12 @@ test('公開 UseCase Hook は React と共通 Provider を利用し、具象取�
   assert.ok([...files].every((file) => file === provider
       || file.startsWith(`${travelPlanSource}/domain/`)
       || file.startsWith(`${travelPlanSource}/usecases/`)
-      || file.startsWith('framework/cq-execution/usecases/')))
-  assert.deepEqual([...packages], ['react'])
+      || file.startsWith('framework/cq-execution/usecases/')
+      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')
+      || file.startsWith('contexts/TravelPlanner/shared/errors/')
+      || file === 'framework/error/AppError.ts'
+      || file.startsWith('support/')))
+  assert.deepEqual([...packages].sort(), ['react', 'uuid'])
 })
 
 test('Query Execution は特定の Context や UI へ依存しない', () => {
@@ -53,8 +57,12 @@ test('Domain の Repository Contract と一覧データは Domain 内だけに�
   const { files, packages } = importGraph([`${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`])
 
   assert.ok(files.has(`${travelPlanSource}/domain/TravelPlanSummary.ts`))
-  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)))
-  assert.deepEqual([...packages], [])
+  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)
+      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')
+      || file.startsWith('contexts/TravelPlanner/shared/errors/')
+      || file === 'framework/error/AppError.ts'
+      || file.startsWith('support/')))
+  assert.deepEqual([...packages], ['uuid'])
 })
 
 test('TravelPlan Context のモジュールから UI へ逆依存しない', () => {
