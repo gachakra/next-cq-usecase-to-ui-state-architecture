@@ -1,22 +1,9 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { registerHooks } from 'node:module'
 import { test, mock } from 'node:test'
 import { z, ZodError } from 'zod'
+import { registerApplicationModules } from './support/registerApplicationModules.mjs'
 
-const root = new URL('../src/', import.meta.url)
-const resolver = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (context.parentURL?.startsWith(root.href)) {
-      const base = specifier.startsWith('@/') ? new URL(specifier.slice(2), root)
-          : specifier.startsWith('.') ? new URL(specifier, context.parentURL) : undefined
-      if (base && existsSync(new URL(base.href + '.ts'))) {
-        return nextResolve(base.href + '.ts', context)
-      }
-    }
-    return nextResolve(specifier, context)
-  },
-})
+const resolver = registerApplicationModules()
 const { HttpApiClient } = await import('../src/support/Http/HttpApiClient.ts')
 const { HttpMethod } = await import('../src/support/Http/HttpMethod.ts')
 const { HttpErrors } = await import('../src/support/Http/HttpErrors.ts')
