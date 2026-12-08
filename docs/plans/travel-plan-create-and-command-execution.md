@@ -20,7 +20,7 @@ Ne の初期独立設計を経て、共通の CQ Architecture Philosophy と Sem
 | CommandUseCase、ExecutionStatus | 同じ契約・名称を維持 |
 | TravelPlanTitle、TravelPlanId、RegionId、DateTimes、YmdFormat、Strings、Uuids | 既存実装を優先。必要な依存と Unit Test を確認 |
 | TravelPlanContent、TravelPlan、TravelPlanInvariantError、DomainInvariantError | 6基本項目と ID / 地域 Invariant を残し、Visit 固有の処理を除外 |
-| TravelPlanInput、TravelPlanCreateUseCase、TravelPlanRepository.create | 既存の名称と Domain Input/Output を維持。Visit 引数を削減。Create の Output は TravelPlan（ID だけの新規 Result 型は作らない） |
+| TravelPlanInput、TravelPlanCreateUseCase、TravelPlanRepository.create | 既存の名称と Domain Input/Output を維持。Visit 引数を現行契約から除外（保持方法は §1.2）。Create の Output は TravelPlan（ID だけの新規 Result 型は作らない） |
 | TravelPlanContentForm、TravelPlanContentFormValidation、formatDestinationRegions | Context 内 presentation/view-models、validations、converters の責務と Concept-owned Operations を維持。Visit / Edit 固有操作のみ除外 |
 | RegionId / Region | Nu の Place Kernel が所有する地域 Identity・カタログを起点とする。UI Fixture を runtime の正本にせず、Place/Spot 全体を持ち込まない |
 | Client / Server の TravelPlanCreateRequestSchema、TravelPlanResponseSchema、DestinationRegionIdsSchema、TravelPlanDateSchema、TravelPlanMapper | Zod・snake_case DTO・presence・validation の方向・mapping を維持し Visit 固有部分を除外。Client と Server の検証境界を保持 |
@@ -32,6 +32,23 @@ Ne の初期独立設計を経て、共通の CQ Architecture Philosophy と Sem
 既存 Ne の読み取り契約（AbortSignal、Home/List の表示・順序、visitNames、cover 選択、開発用 Fake）を維持するため、Summary と canonical TravelPlan の差異は明示的に設計する。無理に同じ型へ統合しない。
 
 実装報告では各主要 Abstraction の出典 path / 固定 SHA / Ne path / 変更理由 / Test 対応を記録し、(1) 無変更移植（パス変更のみは別記）、(2) Scope 削減、(3) Framework 適応、(4) Ne 整合、(5) 設計改善候補を区別する。複数の分類に該当するときは変更単位で理由を分ける。未検証の移植を成功扱いしない。
+
+## 1.2 段階的移植と Scope 外処理の扱い（決定済み）
+
+今回の研究対象は Framework 間の移植性に加えて、段階的な機能導入に対する Architecture / 業務仕様 / 型契約の安定性も含む。本書の「Scope 削減」は有効な実装・契約から対象外機能を除くことを意味し、必ずしも元のコードをすべて物理削除することではない。
+
+後続 Vertical Slice で復元する意味のある処理は、適切な場合に限りコメントアウトして保持してよい。削除・コメントアウト・ファイル単位での移植見送りを、以下の基準で個別に判断する。
+
+- 後続の機能導入時に復元する具体的な意味があるか。
+- Nu の固定 Revision との差分や段階導入の経緯を把握しやすくなるか。
+- 現行コードの可読性、責務、型安全性を損なわないか。
+- 現行の有効な契約と将来候補を混同しないか。
+
+例えば Visit の Domain Validation / Application Operation / Form Model の項目は、関連する有効コードの文脈が残り、復元箇所を理解する助けとなるなら保持候補とする。反対に、Visit 専用ファイル群や今回の実装から独立した Budgeting / Edit 等は、復元時に固定 SHA から取得する方が明快であれば移植を見送る。すべてを機械的にコメントアウトしたり、未使用の依存や型・実行経路を有効なまま残したりしない。既存 Ne の Visit 表示データは今回も有効な読み取り契約として維持する。
+
+コメントには必要に応じて対象機能・無効化理由・復元時に確認すべき契約を明記する。将来の処理を示すコメントは、現行の公開型、実行時 Validation、HTTP Schema、依存関係、Test の受入条件を拡張しない。コメントアウトされた処理は未検証の将来候補であり、現行の正式契約でも無条件の採用決定でもない。型を緩める、ダミー値を補う、Scope 外の依存を実行するなどして、将来コードとの互換性を先取りしない。
+
+移植報告の Scope Reduction 内で、削除 / コメント保持 / ファイル単位の移植見送りを区別し、出典 SHA・対象 Concept / Path・判断理由・関連 Test を記録する。後続 Vertical Slice では保持した処理を再評価し、無変更で復元できた部分、Scope 拡張に伴う変更、型・責務・依存・Invariant の再設計が必要になった部分とその理由、復元後の検証結果を研究記録に残す。コメントを外せたことだけで復元成功とみなさない。
 
 ## 2. 製品 Scope（決定済み）
 
@@ -87,8 +104,8 @@ CQ の発展方向が明確になったため、既存 framework/query を frame
 
 ## 6. Form / Domain / HTTP / Server の案（協議対象）
 
-- Nu の Context 所有 TravelPlanContentForm / TravelPlanContentFormValidation を直接移植し、Form State は Page-local immutable とする。new / initialTitle / isValid / orderDates / toInput を維持し、Visit / Edit 固有 Operation は削減する。UI 固有の title initialization flag、Region Picker の検索語 / 開閉 / active option は保存対象ではない。Nu の RegionId / Region を必要範囲で移植し、表示 Fixture を Runtime の正本にしない。RegionPicker は controlled selected IDs、local interaction、Stacked のみ。将来 Home で共有し得る範囲のみ抽出。Highlight の行 identity / focus は index の DOM 再利用による誤操作を防ぐ。isValid/canEdit/canCreate は導出。
-- Form → TravelPlanInput → TravelPlanCreateUseCase → repository.create(TravelPlanContent) → TravelPlan。Nu の Input / Content / Entity / title / UUID v7 ID を維持し、Visit 引数・関連 Invariant を削減する。帰着日は own property + undefined、DTO は required end_date:null。description は Nu の optional property / absence / own undefined / DTO null を区別する契約を維持し、Form の toInput は空文字を own undefined へ写す。配列は独立 snapshot。Form / UseCase / Domain / HTTP の責務を混同しない。
+- Nu の Context 所有 TravelPlanContentForm / TravelPlanContentFormValidation を直接移植し、Form State は Page-local immutable とする。new / initialTitle / isValid / orderDates / toInput を維持し、Visit / Edit 固有 Operation は有効な契約から除外する（保持方法は §1.2）。UI 固有の title initialization flag、Region Picker の検索語 / 開閉 / active option は保存対象ではない。Nu の RegionId / Region を必要範囲で移植し、表示 Fixture を Runtime の正本にしない。RegionPicker は controlled selected IDs、local interaction、Stacked のみ。将来 Home で共有し得る範囲のみ抽出。Highlight の行 identity / focus は index の DOM 再利用による誤操作を防ぐ。isValid/canEdit/canCreate は導出。
+- Form → TravelPlanInput → TravelPlanCreateUseCase → repository.create(TravelPlanContent) → TravelPlan。Nu の Input / Content / Entity / title / UUID v7 ID を維持し、Visit 引数・関連 Invariant を現行の有効な契約から除外する（保持方法は §1.2）。帰着日は own property + undefined、DTO は required end_date:null。description は Nu の optional property / absence / own undefined / DTO null を区別する契約を維持し、Form の toInput は空文字を own undefined へ写す。配列は独立 snapshot。Form / UseCase / Domain / HTTP の責務を混同しない。
 - HTTP POST /api/travel-plans は JSON Schema を検証し、201 + server-generated id。Zod を追加する案を優先、locked dependency を確認し既存 GET Response も optional date を含め整合させる。request shape と response shape を分ける。実在日、逆順、重複/未知地域、型・長さ、空 Highlight を server でも検査し Nu と同じ schema validation failure は 422 を基本とし、JSON parse failure 等の transport-level 400 と区別する。不正時は一切保存しない。Nu の Error / Translation を必要範囲で移植し、request rejection と invalid response の区別、cause / HTTP status / traceId の保持、安全な UI message を維持する。503 の文言を区別し内部 Error message を表示しない。
 - 既存 TravelPlanRepository と HTTP Provider を拡張。既存 FakeDataSource が同じ interface を実装しているため create をどう支えるか明示する（候補: 今回は list test 専用の fake に明示的な unsupported create、別 create test は injection/HTTP mock。通常 Create に test harness を混入しない）。契約の分割は実需で判断し fake success を偽装しない。
 - server-only の Sample Data Source を GET/POST が同一 route handler module から利用。fixture seed を不変に保ち、作成済み full content を保存して一覧 DTO に projection。ID 発行・validation 後の append は同期的な一貫した変更。Response の失敗/通信断で結果不明となる場合に再送で重複し得る制約を明記し、今回はサーバー冪等性を保証しない。Node runtime の単一 process を実測範囲とし process/worker/HMR/restart/serverless 間の共有・永続性を保証しない。無条件に globalThis singleton を導入しない。Test ごとに独立 data source を生成できるようにする。GET no-store と既存 dev Rewrite / production guard を維持。
