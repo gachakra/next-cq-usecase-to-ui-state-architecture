@@ -15,18 +15,19 @@ const projectPackage = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8
 // 実業務 / CQ / Error に依存しない。異なる proposal の calling convention を
 // runtime log で観測し、実際に method を wrap して receiver と result を検証する。
 const probe = `
-function decorate<This, Args extends unknown[], Output>(
-    original: (this: This, ...args: Args) => Output,
-    context: ClassMethodDecoratorContext<This, (this: This, ...args: Args) => Output>,
-): (this: This, ...args: Args) => Output {
+function decorate<This>(
+    original: (this: This, value: string) => string,
+    context: ClassMethodDecoratorContext<This, (this: This, value: string) => string>,
+): (this: This, value: string) => string {
   console.log('NE_DECORATOR_CALL', JSON.stringify({
     firstType: typeof original,
     firstKind: Reflect.get(Object(original), 'kind') ?? null,
     secondType: typeof context,
     secondKind: context?.kind ?? null,
   }))
-  return function(this: This, ...args: Args): Output {
-    return original.apply(this, args)
+  return function(this: This, value: string): string {
+    console.log('NE_DECORATOR_WRAPPER')
+    return original.call(this, value) + ':decorated'
   }
 }
 
@@ -40,7 +41,7 @@ class Probe {
 
 export function runProbe(): string {
   const result = new Probe().execute('value')
-  if (result !== 'receiver:value') {
+  if (result !== 'receiver:value:decorated') {
     throw new Error('NE_DECORATOR_RESULT mismatch: ' + result)
   }
   console.log('NE_DECORATOR_RESULT', result)
@@ -56,6 +57,7 @@ function helperMarkers(source) {
     '_apply_decs_2203',
     '_decorate(',
     'An element descriptor',
+    'NE_PROBE_LOADER_OUTPUT',
   ].filter(marker => source.includes(marker))
 }
 
@@ -65,7 +67,7 @@ async function inspectTransform(label, compile) {
     console.log('NE_PROBE_EMIT', label, JSON.stringify(helperMarkers(code)))
     // 自分で作成した固定 probe の生成 JavaScript のみ実行する。
     const compiledProbe = await import('data:text/javascript;base64,' + Buffer.from(code + '\n// ' + label).toString('base64'))
-    assert.equal(compiledProbe.runProbe(), 'receiver:value')
+    assert.equal(compiledProbe.runProbe(), 'receiver:value:decorated')
     console.log('NE_PROBE_RESULT', label, 'success')
     return { label, success: true, code }
   }
@@ -102,7 +104,7 @@ function inspectBuildOutput(directory) {
  * 元 Application の config / route / compiler / dependency は変更しない。
  * Client Component の probe も prerender を対象とし、実 browser 実行とは区別する。
  */
-function buildProbe(label, { client = false, webpack = false, compiled } = {}) {
+function buildProbe(label, { client = false, webpack = false, compiled, loaderRule } = {}) {
   const directory = mkdtempSync(join(root, '.decorator-probe-'))
   try {
     mkdirSync(join(directory, 'app'), { recursive: true })
@@ -121,10 +123,47 @@ export default function Layout({ children }: { children: ReactNode }) {
   return <html><body>{children}</body></html>
 }
 `)
-    const importPath = compiled ? '../probe.js' : '../probe'
+    const importPath = compiled ? '../probe.js' : loaderRule ? '../src/probe' : '../probe'
     if (compiled) {
       writeFileSync(join(directory, 'probe.js'), compiled)
       writeFileSync(join(directory, 'probe.d.ts'), 'export function runProbe(): string\n')
+    }
+    else if (loaderRule) {
+      mkdirSync(join(directory, 'src'))
+      writeFileSync(join(directory, 'src/probe.ts'), probe)
+      // 前回試行した限定 pre-transform と同形。成功・失敗にかかわらず
+      // loader の呼出と生成 marker の有無を記録する。
+      writeFileSync(join(directory, 'decorator-loader.cjs'), `
+const { transformSync } = require('next/dist/build/swc')
+module.exports = function loader(source) {
+  console.log('NE_PROBE_LOADER_APPLIED')
+  const { code, map } = transformSync(source, {
+    filename: this.resourcePath,
+    swcrc: false,
+    sourceMaps: true,
+    jsc: {
+      parser: { syntax: 'typescript', decorators: true },
+      target: 'es2022',
+      transform: { legacyDecorator: false, decoratorVersion: '2022-03' },
+    },
+    module: { type: 'es6' },
+  })
+  this.callback(null, "console.log('NE_PROBE_LOADER_OUTPUT');\\n" + code, map ? JSON.parse(map) : undefined)
+}
+`)
+      writeFileSync(join(directory, 'next.config.mjs'), `
+import { resolve } from 'node:path'
+export default {
+  turbopack: {
+    rules: {
+      '${loaderRule}': {
+        loaders: [resolve(process.cwd(), 'decorator-loader.cjs')],
+        as: '*.js',
+      },
+    },
+  },
+}
+`)
     }
     else {
       writeFileSync(join(directory, 'probe.ts'), probe)
@@ -159,7 +198,7 @@ export default function Page() {
     }))
     // 失敗の種類（parse/typecheck/prerender 等）を判定できる範囲に限定する。
     console.log(log.replaceAll(directory, '<probe>').replaceAll(root, '<repository>').split('\n')
-        .filter(line => /NE_DECORATOR_|Error|error|failed|Compiled|prerender|Module not found|Turbopack|webpack|warn/i.test(line))
+        .filter(line => /NE_DECORATOR_|NE_PROBE_LOADER_|Error|error|failed|Compiled|prerender|Module not found|Turbopack|webpack|warn/i.test(line))
         .slice(0, 35).join('\n'))
     inspectBuildOutput(directory)
     return { label, success: run.status === 0, status: run.status, error: run.error?.code ?? null }
@@ -197,12 +236,18 @@ for (const version of ['default', '2022-03', '2023-11']) {
 }
 assert.ok(tsc.success, 'TypeScript 標準 Method Decorator の基準経路が成立しない')
 
-const results = [
-  buildProbe('turbopack-server'),
-  buildProbe('turbopack-client-prerender', { client: true }),
-  buildProbe('webpack-server', { webpack: true }),
-  buildProbe('turbopack-precompiled-tsc-js', { compiled: tsc.code }),
-]
+const results = process.argv.includes('--loader-comparison')
+    ? [
+      buildProbe('turbopack-loader-project-relative', { loaderRule: 'src/probe.ts' }),
+      buildProbe('turbopack-loader-basename', { loaderRule: 'probe.ts', client: true }),
+      buildProbe('turbopack-precompiled-tsc-js', { compiled: tsc.code }),
+    ]
+    : [
+      buildProbe('turbopack-server'),
+      buildProbe('turbopack-client-prerender', { client: true }),
+      buildProbe('webpack-server', { webpack: true }),
+      buildProbe('turbopack-precompiled-tsc-js', { compiled: tsc.code }),
+    ]
 // 診断 script は各経路の観測結果を返す。通常の npm run build は別途必須。
 // 失敗を build 成功に偽装しない。環境エラー / timeout と互換性 failure も分ける。
 console.log('NE_PROBE_MATRIX', JSON.stringify(results))
