@@ -147,3 +147,10 @@ tests/travel-plan-create-contracts.test.mjs: Nu の tests/contexts/TravelPlanHtt
 Nu tests/support/HttpApiClient.test.ts の8ケースを Node Test へ移植、Abort / native fetch / 型検証を追加。Node strip-only は parameter property と decorator を扱えないため、Next 付属 SWC を使う test loader に適応。既存 Fake の JSON import attribute は native loader で保持する。tests/travel-plan-create-flow.test.mjs は Nu CreateListFlow の今回該当する入力・presence・並行 POST・拒否・copy assertion を実 Route Handler / loopback HTTP / native fetch / React DI / SWC-decorated method で検証する。Find/Rename/Update/Visit、Nu 固定 seed ID / canonical list の assertion は Ne の対象外契約として見送り。GET の既存回帰・Abort / Stale suppression は維持する。
 
 Nu への還元候補: optional AbortSignal の transport までの伝播と cancellation reason の保持。成功応答の schema 違反は元 ZodError を保持するが、現行 transport の戻り値は unknown body のみで成功 response の header trace は Client へ渡らない。非成功 HTTP / 不正 JSON の trace は保持。成功 schema failure の trace 相関が必要なら response metadata contract を別途検討する。既存の汎用 Response Schema の日付順許容と RangeError / TypeError の意味分類は今回再設計していない。Create UI / RegionOption / URL 処理 / 正式 Handoff / Browser 検証は後続段階。実行検証結果は固定 HEAD の CI で確認する。
+
+
+### Next 標準 Decorator の build adaptation（暫定）
+
+HEAD 868d0de の Next CI は Lint / Typecheck / 235 Runtime Test を通過したが、Production Build は Home の prerender で `An element descriptor's .kind property must be either "method" or "field", but a decorator created an element descriptor with .kind "undefined"` により失敗した。Test loader の SWC 2022-03 transform と Next 16.4.6 の既定 Turbopack transform は等価ではない。固定 Next source の transform_options.rs は experimentalDecorators による Legacy / Ecma の選択のみを確認でき、公開 config で proposal version を指定する契約は確認できなかった。
+
+比較候補: Legacy へ変更（標準 Method Decorator の型契約が変わるため不採用）、Application の明示 catch へ変更（Nu の直接移植から外れる）、全体 Babel / webpack 化（影響が広い）、対象 module のみに標準 SWC transform を適用（今回の限定案）。Turbopack の公開 rules API で Create UseCase と HTTP Repository の2ファイルだけを Next 付属 SWC の 2022-03 で事前変換する。runtime 実装、Decorator の型、tsconfig、依存 Package は変更しない。内部 SWC API への build 依存と将来の Next 更新時の検証が必要であり、恒久採用ではなく Principal Architect 確認対象。実際の Production Build と既存 Tests で検証する。
