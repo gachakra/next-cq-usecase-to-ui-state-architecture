@@ -149,8 +149,15 @@ Nu tests/support/HttpApiClient.test.ts の8ケースを Node Test へ移植、Ab
 Nu への還元候補: optional AbortSignal の transport までの伝播と cancellation reason の保持。成功応答の schema 違反は元 ZodError を保持するが、現行 transport の戻り値は unknown body のみで成功 response の header trace は Client へ渡らない。非成功 HTTP / 不正 JSON の trace は保持。成功 schema failure の trace 相関が必要なら response metadata contract を別途検討する。既存の汎用 Response Schema の日付順許容と RangeError / TypeError の意味分類は今回再設計していない。Create UI / RegionOption / URL 処理 / 正式 Handoff / Browser 検証は後続段階。実行検証結果は固定 HEAD の CI で確認する。
 
 
-### Next 標準 Decorator の build adaptation（暫定）
+### Next 標準 Decorator の build adaptation（試行結果・未解決）
 
 HEAD 868d0de の Next CI は Lint / Typecheck / 235 Runtime Test を通過したが、Production Build は Home の prerender で `An element descriptor's .kind property must be either "method" or "field", but a decorator created an element descriptor with .kind "undefined"` により失敗した。Test loader の SWC 2022-03 transform と Next 16.4.6 の既定 Turbopack transform は等価ではない。固定 Next source の transform_options.rs は experimentalDecorators による Legacy / Ecma の選択のみを確認でき、公開 config で proposal version を指定する契約は確認できなかった。
 
-比較候補: Legacy へ変更（標準 Method Decorator の型契約が変わるため不採用）、Application の明示 catch へ変更（Nu の直接移植から外れる）、全体 Babel / webpack 化（影響が広い）、対象 module のみに標準 SWC transform を適用（今回の限定案）。Turbopack の公開 rules API で Create UseCase と HTTP Repository の2ファイルだけを Next 付属 SWC の 2022-03 で事前変換する。runtime 実装、Decorator の型、tsconfig、依存 Package は変更しない。内部 SWC API への build 依存と将来の Next 更新時の検証が必要であり、恒久採用ではなく Principal Architect 確認対象。実際の Production Build と既存 Tests で検証する。
+比較候補: Legacy へ変更（標準 Method Decorator の型契約が変わるため不採用）、Application の明示 catch へ変更（Nu の直接移植から外れる）、全体 Babel / webpack 化（影響が広い）、対象 module のみに標準 SWC transform を適用（今回の限定案）。Turbopack の公開 rules API で Create UseCase と HTTP Repository の2ファイルだけを Next 付属 SWC の 2022-03 で事前変換する。runtime 実装、Decorator の型、tsconfig、依存 Package は変更しない。内部 SWC API への build 依存と将来の Next 更新時の検証が必要であり、恒久採用ではなく Principal Architect 確認対象。実際の Production Build と既存 Tests で検証した。
+
+
+限定 loader を試した HEAD f11f951 の [CI](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48110845407) は install / Lint / Typecheck / Runtime Tests 235件成功、Production Build は同一の prerender error で失敗した。限定 loader が期待した変換経路に作用したとは確認できない。失敗した build 設定と loader は後続 commit で撤回し、Next の既定 build 設定に復元する。TypeScript の標準 Method Decorator 型・元実装・実 Decorator 適用は保持する。CI は green ではなく、Create UI 着手前の blocker とする。Next 16.4.6 の通常 compiler 経路を再現する最小例、限定 pretransform が適用されるかの検証、明示 catch / 同一 translator の呼出方式との比較を Principal Architect に提示する。Legacy decorator 化、全体 bundler 変更、型契約削除、CI build の省略は行わない。
+
+### 今回の中間検証結果
+
+HEAD 868d0de および f11f951 の CI log にて実 loopback HTTP + SWC 2022-03 の Application 経路を含む235 runtime tests が全成功（fail/skip なし）。以前の失敗は Node strip-only の parameter property、SWC loader の JSON import attribute、loopback bridge の connection reuse（ECONNRESET、connection: close 後の再実行成功）。修正は test harness に閉じ、Production の retry は追加していない。実 Next production prerender の失敗を単体 SWC 成功で隠さない。最新の通常 build 設定での再検証は CI を参照する。Next production HTTP / browser は未確認。正式 Handoff / UI 着手 / 独立 Review / Merge は保留。
