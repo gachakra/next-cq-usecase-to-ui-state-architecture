@@ -56,9 +56,15 @@ export function useCommandContractTypecheck(
       const value: void = empty.data
       void value
     }
-    // @ts-expect-error 表示 snapshot は利用側から書き換えられない。
-    command.pendingCount = 2
   }
 
   return verify
+}
+
+/** Hook の実行を伴わない純粋な型検証。実際に呼び出さない。 */
+export function verifyCommandReadonly<Data, Inputs extends unknown[]>(
+    command: CommandExecution<Data, Inputs>,
+): void {
+  // @ts-expect-error 表示 snapshot は利用側から書き換えられない。
+  command.pendingCount = 2
 }
