@@ -35,7 +35,9 @@ export function registerApplicationModules({ server = false } = {}) {
       return nextResolve(specifier, context)
     },
     load(url, context, nextLoad) {
-      if (url.startsWith(sourceRoot.href) && /\.tsx?$/.test(url)) {
+      // Fake の JSON import attribute は Node の native loader で維持する。
+      if (url.startsWith(sourceRoot.href) && /\.tsx?$/.test(url)
+          && !url.endsWith('/TravelPlanFakeDataSource.ts')) {
         const { code } = transformSync(readFileSync(new URL(url), 'utf8'), {
           filename: new URL(url).pathname,
           swcrc: false,

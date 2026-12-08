@@ -121,3 +121,29 @@ tests/travel-plan-create-contracts.test.mjs: Nu の tests/contexts/TravelPlanHtt
 ### Ne Lint への適応
 
 完全一致の初回移植では Next.js CI の ESLint が `keyof Object` を no-wrapper-object-types で拒否した。ここで `Object` は wrapper を値の型として採用する意図ではなく Object.prototype の標準 member の key 集合を抽出するための型であり、`keyof object` への置換は意味を失う。型定義・実行コードを変更せず該当行のみ理由付き ESLint 例外とした。型テストの未マップ key 拒否 assertion は `void` を付け、no-unused-expressions 警告を解消する。Repository 全体の Lint Policy は変更しない。
+
+
+## #31 — Application / HTTP 接続（2026-12-09）
+
+固定 Nu b6130c8、Ne #30 統合済みの基盤を再利用。CommandExecution の Runtime 実装は中間承認 HEAD 14e491f のまま。
+
+| 対象 | 分類・変更理由 |
+| --- | --- |
+| app/support/Http/HttpMethod.ts, HttpErrors.ts | Direct Port。alias 以外を維持 |
+| app/support/Http/HttpApiClient.ts | Direct Port + Ne 整合。generic / NoInfer / parse output / Error translation / JSDoc を維持。optional AbortSignal を public request / transport に通す。中断は HTTP failure に正規化せず reason を保持 |
+| src/support/Http/createFetchTransport.ts | Framework Adaptation。native fetch、no-store、JSON、非成功 status、x-trace-id、通信中断、再試行なし。2xx 不正 JSON は HTTP transport failure（status/cause/trace 保持） |
+| TravelPlanCreateUseCase | Nu 本体と Decorator を移植。Visit 入力分離と検証をコメント保持、repository.create の Visit 引数を除外。React DI の mount scope を既存 List Hook と揃える |
+| TravelPlanRepository / TravelPlanHttpApi | Create の canonical Content / Output、Nu の create method / decorator を維持。GET は既存 Summary projection を新しい Client に接続、Zod を境界で適用。GET の非中断 technical failure は ApiError に包み、元値は cause に保持。中断理由の identity は変更しない |
+| Server Store / POST | Nu の ID 発行、同期的な一レコード確定、copy、presence を移植・適応。Visit / Detail / Edit は除外。Ne の固定表示 Fixture と新規 canonical 保存レコードは別管理 |
+| Summary / Home / PlanCard | Ne 整合。既存 GET の camelCase 表現を維持して endDate required nullable → 内部 own undefined。canonical Create の end_date 契約は変更しない。TemporalStatus.from を利用し、期間内は確定帰着日順・未定は末尾（同値取得順）、予定は取得順。ready と visitNames は既存意味を維持、新規は下書き・Visit 未実装の空配列。既存 sample-* ID を canonical ID に parse せず、Summary の表示用 identity としてのみ維持 |
+| Fake | 既存 Read Scenario を維持。create は明示的に拒否し通常 API への fallback を禁止。Create 用 Test Route は未導入 |
+
+### Sample Persistence の制約
+
+技術上限の暫定案は新規100件 / 作成から1時間 / JSON request 64 KiB（実 stream bytes）。不正 JSON 400、入力契約違反 422、サイズ超過 413、容量満杯 503。期限内レコードの eviction なし、期限切れは list/create 時に整理。固定5件は容量・期限対象外。同一 module instance でのみ共有、HMR / restart / process / worker / serverless instance を跨ぐ永続性や read-after-write は保証しない。全利用者に表示される公開 Demo であり、個人情報を入力する用途ではない。公開 Create UI の導入時はその旨と制約を表示するか、公開環境の提供条件を Owner と協議する。認証・ユーザー分離・rate limit・DB は今回導入しない。サイズ・件数・寿命は業務 invariant ではなく技術的保護の暫定値、Principal Architect の確認対象。
+
+### 検証・還元
+
+Nu tests/support/HttpApiClient.test.ts の8ケースを Node Test へ移植、Abort / native fetch / 型検証を追加。Node strip-only は parameter property と decorator を扱えないため、Next 付属 SWC を使う test loader に適応。既存 Fake の JSON import attribute は native loader で保持する。tests/travel-plan-create-flow.test.mjs は Nu CreateListFlow の今回該当する入力・presence・並行 POST・拒否・copy assertion を実 Route Handler / loopback HTTP / native fetch / React DI / SWC-decorated method で検証する。Find/Rename/Update/Visit、Nu 固定 seed ID / canonical list の assertion は Ne の対象外契約として見送り。GET の既存回帰・Abort / Stale suppression は維持する。
+
+Nu への還元候補: optional AbortSignal の transport までの伝播と cancellation reason の保持。成功応答の schema 違反は元 ZodError を保持するが、現行 transport の戻り値は unknown body のみで成功 response の header trace は Client へ渡らない。非成功 HTTP / 不正 JSON の trace は保持。成功 schema failure の trace 相関が必要なら response metadata contract を別途検討する。既存の汎用 Response Schema の日付順許容と RangeError / TypeError の意味分類は今回再設計していない。Create UI / RegionOption / URL 処理 / 正式 Handoff / Browser 検証は後続段階。実行検証結果は固定 HEAD の CI で確認する。
