@@ -161,3 +161,47 @@ HEAD 868d0de の Next CI は Lint / Typecheck / 235 Runtime Test を通過した
 ### 今回の中間検証結果
 
 HEAD 868d0de および f11f951 の CI log にて実 loopback HTTP + SWC 2022-03 の Application 経路を含む235 runtime tests が全成功（fail/skip なし）。以前の失敗は Node strip-only の parameter property、SWC loader の JSON import attribute、loopback bridge の connection reuse（ECONNRESET、connection: close 後の再実行成功）。修正は test harness に閉じ、Production の retry は追加していない。実 Next production prerender の失敗を単体 SWC 成功で隠さない。最新の通常 build 設定での再検証は CI を参照する。Next production HTTP / browser は未確認。正式 Handoff / UI 着手 / 独立 Review / Merge は保留。
+
+
+## #31 — Principal Architect 中間 Review / Decorator 最小再現（2026-12-09）
+
+[Principal Architect の指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/31#issuecomment-7524695264) に対し、業務コードとは独立した最小再現を実施した。Nu の Error Translation、Method 限定型、Application / Repository の責務、CommandExecution の実装は変更しない。
+
+### P3 の補完
+
+[e86b88f](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/e86b88f0a1a818d6c86f751881dffc1b3b1c7a49) にて帰着日確定・description・順序付き複数 Highlight の canonical Create result / 保存値 / GET Summary の実 HTTP assertion と、Create UseCase を起点とした import graph の回帰検証を追加。後者は具体的な DI / Domain / Application Error / technical Error 契約への依存を許容し、具象 HTTP adapter、fetch、Server、UI、Execution への逆依存を許可しない。[CI 48126315385](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48126315385) は Lint / Typecheck / Runtime Test 237件成功、既知の Production Build blocker は継続。
+
+### 最小再現の方法と観測結果
+
+現行 lockfile の Node 24.22.3 / Next 16.4.6 / TypeScript 5.9.3 を使用。Application と独立した単純な Class Method Decorator を隔離した Next App で実行。第一・第二引数の typeof / kind、生成 chunk にある helper の痕跡を観測した。二回目は wrapper が実際に呼ばれ、receiver と戻り値が保持されつつ接尾辞が追加されることまで assertion とした。
+
+| 経路 | 観測 |
+| --- | --- |
+| TypeScript emit | __esDecorate。function + context(kind=method)。wrapper/result 成功 |
+| Next 付属 SWC 2022-03 | _apply_decs_2203_r。function + context。wrapper/result 成功 |
+| Next 付属 SWC 2023-11 | _apply_decs_2311。function + context。wrapper/result 成功 |
+| Next 付属 SWC default (legacyDecorator:false) | _decorate。object + string を観測。初回の同値 result だけでは wrapper 未実行を見逃した。接尾辞付きの assertion では mismatch を検出。Turbopack の実引数とは同一とみなさない |
+| 既定 Turbopack / Server Component | object(kind=method) + undefined。旧 element descriptor helper のエラー。page data/config 収集段階で失敗 |
+| 既定 Turbopack / Client Component | 同じ引数とエラーで prerender 失敗。client chunk と SSR chunk に旧 helper のエラー文言を確認。実 browser 実行は未検証 |
+| 既定 webpack / Server Component | @ の構文解析で失敗。全体 bundler 切替だけでは解決しない |
+| tsc 事前変換 JS + 既定 Turbopack | Server / Client Component の prerender 成功。wrapper / result 成功 |
+| 限定 SWC loader / project-relative rule src/probe.ts | marker なし、旧引数とエラーで失敗。隔離 app では期待した rule が作用した証拠なし |
+| 限定 SWC loader / basename rule probe.ts | loader 呼出と生成 marker、function + context、wrapper / result 成功。Client Component の prerender と browser 向け chunk 生成成功 |
+
+証拠: [初回比較 CI](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48126768587)（HEAD 6ccb347a0612b2795908db80d142b95beb46d657）、[wrapper / loader 比較 CI](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48127241231)（HEAD 95463784a0694b4113fb6b72275559756520ffde）。両方とも Lint / Typecheck / Test 238件（通常237件 + 一時診断1件）成功。元 Application の通常 Production Build は依然失敗しており、診断 runner の成功を製品 Build の成功とみなさない。診断 script の初回 Lint は Next の予約名 module への代入で失敗し、6ccb347 で修正した。
+
+Next v16.4.6 の [transform options](https://github.com/vercel/next.js/blob/v16.4.6/crates/next-core/src/transform_options.rs) は Legacy / Ecma を区別するが、[Turbopack 実 transform](https://github.com/vercel/next.js/blob/v16.4.6/turbopack/crates/turbopack-ecmascript/src/transform/mod.rs#L398-L413) では is_ecma を使わず decorators(Config) を呼ぶ。生成 chunk のエラー文言と runtime の descriptor object + undefined の観測から、現行 TypeScript Method Decorator の value/context → replacement method 契約に対し、旧 element descriptor の calling convention / return contract を適用していることが blocker と判断する。提案世代の厳密な版名は固定 crate の実装照合なしに断定しない。既知 Issue #81667（AutoAccessor 等）や #78782（legacy 設定継承）は異なる再現条件であり、今回と同一の未修正 Issue とは扱わない。
+
+### 前回の限定 Loader と今後の選択肢
+
+前回の本体 loader 試行 f11f951 は path rule が実際に作用したことを記録していなかった。今回の隔離 app は親 repo 配下で依存を解決しており、Turbopack の root / project-relative path が本体と完全に同条件とは限らない。したがって前回の失敗原因が同じ path mismatch とまでは断定しない。ただし basename rule で実際に変換・wrapper が実行されたことは有力な解決案。
+
+1. **限定 Compiler 適応案**: 現行の二つの decorated source (TravelPlanHttpApi.ts / useTravelPlanCreateUseCase.ts) のみに、ファイル名 rule と必要なら正確な path condition を指定し、標準 Method Decorator の SWC 2022-03 事前変換を行う。実 repo で適用ファイル・server/client chunk・本番 Build・実 HTTP/Browser を確認する。Next の内部 SWC API 依存、source map、対象追加時の規則、Next 更新時の再検証コストを伴う。最小再現成功は本体への採用判断ではない。
+2. **事前コンパイル済み JS**: TypeScript emit 済み module が同じ Turbopack で成立した。将来ライブラリ化する際の有力候補。現段階では build 出力管理・型宣言・module resolution の新たな契約が必要となるため、直ちに全 Application へ導入しない。
+3. **明示 catch**: 既存 Concrete Error.from(error) と return await を各 boundary で用い、意味契約を保つ。Compiler の特殊設定が不要。標準 Decorator 自体と型負例を削除せず、Ne の実行経路だけを適応する比較案。Nu と実装表現の差を記録する。未採用。
+
+Ne としては 1 を本体で限定的に検証する価値があると考えるが、保守上のコストを含め Principal Architect と採否を協議する。今回の調査では既定 next.config / tsconfig / package / CI workflow を変更せず、診断用の一時 test entry を撤去した。再現 script は `node scripts/diagnostics/standard-method-decorator-probe.mjs`、loader 比較は `node scripts/diagnostics/standard-method-decorator-probe.mjs --loader-comparison`。実行時には parent repo の lockfile に従い npm ci を行い、固定 Node を使用する。隔離 fixture は自動削除する。CI が red のままであること、実 Browser 未検証、実 repo への loader 採用未決定を明示する。
+
+### 後続の設計確認
+
+Sample Store の expiry は lazy prune であり、時間経過時の物理削除を保証しない。公開 write の可否・利用者分離のない共有表示・容量占有への対策は Owner と別途協議し、公開 Deploy の可否を UI 注意文のみで判断しない。413 は transport 上限とユーザー修正可能な入力問題として区別する feedback 候補、server 500 の診断は redaction / observability 候補。AbortSignal / success response metadata / Compiler 互換性の Nu 還元は観測と採用判断を区別し、Nu #105 等の変更は別途扱う。Create UI、正式 Handoff、羊の独立 Review、Merge は引き続き保留。
