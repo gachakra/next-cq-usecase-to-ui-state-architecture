@@ -239,3 +239,22 @@ Sample Store の expiry は lazy prune であり、時間経過時の物理削�
 - `next/dist/build/swc` は Next の内部 API。lockfile で現行 Next 16.4.6 の挙動を確認したが、更新時には通常の production/dev、actual decorated method の success/failure、map/stack の回帰が必要。現行 package.json の version range は変更しない。
 - Nu との source 共通性を実験上重視するなら限定 Loader は成立する。特殊な build 設定を長期運用したくないなら明示 catch が依然最も単純な代替案。将来の library 内部の decorated source は事前変換済み JS と型宣言で配布できる可能性があるが、利用側 Application が Decorator を自身の source に適用する場合はその compiler の互換性が必要。全体 bundler 変更、legacy 化、型契約の緩和を推奨しない。
 - Ne の現段階の提案は、今回の成功を証拠として Principal Architect と採否を協議すること。恒久採用、正式 Architecture Specification、Create UI / Reference Handoff、羊の独立 Review、Merge は未承認。実験差分は config と loader の2ファイルを戻すことで既定設定へ復元できる。最終 cleanup commit の CI は別途確認する。
+
+
+## #31 — 羊による基盤 Review と暫定 Loader の回帰検知
+
+[Principal Architect の暫定採用判断](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/31#issuecomment-7527155883) と [羊の独立 Review](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/31#pullrequestreview-6247197714) を受け、限定 SWC Loader を現行 Next に対する暫定 Compiler adaptation として維持する。恒久 Architecture にはしない。羊は固定 HEAD 9825853 で install / Lint / Typecheck / 237 Runtime Tests / Production Build / diff check と実 Next HTTP の独立検証に成功したが、Create UseCase rule の削除で通常 Build と独立 SWC の Create 統合 Test が通ることを再現した。Create UI が Route Graph にまだ接続されていないためであり、P2 として回帰検知を求めている。
+
+- `scripts/build/standard-method-decorator-targets.json` に現在の2 source を一元登録し、Next config の basename + path condition と CJS loader の resourcePath guard が同じ一覧を利用する。Application の source / 型 / Error Translation / CQ 契約は変更しない。Turbopack 既定変換・Next version・package・tsconfig・CI workflow も変更しない。
+- 通常の `npm test` に `tests/standard-method-decorator-registration.test.mjs` を追加。src 全体の TypeScript AST で Decorator node を探索し、明示登録集合と実際に import した next.config の実効 rule を比較する。basename 重複、path boundary / suffix、loader 指定、同名対象外を確認する。Create UseCase rule 削除 / 登録削除を負例として検証し、実 CJS loader を固定の最小 Method Decorator fixture で呼び出し、対象ごとの guard、wrapper 実行、receiver / 引数 / result と非空 source map を確認する。
+- これは静的な登録漏れ検知と単体変換の回帰検証であり、実 Next の loader pipeline を通した成功・失敗の完全な代替にはならない。Create UI 接続後の実経路と Next 更新時の確認は以下を参照。CodeQL alert の dismiss / suppression は行わない。
+
+### Next / SWC 更新時と暫定適応撤去時の確認手順
+
+1. 更新候補を隔離した checkout で lockfile と指定 Node に従い install し、`npm run lint`、`npm run typecheck`、`npm test`、`npm run build`、`git diff --check` を実施する。現在の確認済み Next は 16.4.6。対象追加時は実 Decorator source と対象一覧の不一致がないことを Test で確認する。
+2. `node scripts/diagnostics/standard-method-decorator-probe.mjs` と `--loader-comparison` を使い、通常 Turbopack と明示 SWC の最小 Method Decorator の引数・wrapper・result を比較する。この比較だけでは Application での成立を判断しない。
+3. 実 Next dev と build/start を loopback のみに bind し、実 Browser で Client Component の hydration 後に React DI 配下の Create UseCase を実行する。Create UI が未接続の場合のみ、隔離 checkout 内に一時 Client Page を作る。既存 [固定診断 source](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/a6561d8a4b42e97ec2567bdd084f7334107ba72b/scripts/diagnostics/application-decorator-probe.mjs) の実行契約を参考にし、過去の CDP callback dispatch をそのまま恒久再導入しない。公開 route や本番データには接続しない。
+4. 正常 Create の canonical UUID v7、trim title、日付と順序付き highlights、実 POST 201 と GET を確認する。空 title の InvalidTitle → Concrete UseCaseError / RangeError（送信前）と、有効な UseCase 入力に対して検証専用 fetch adapter で POST body を不正値へ変更した実 HTTP 422 → RepositoryError → UseCaseError（status / trace / safe UiError）、非同期通信 rejection の original cause を確認する。両 decorated method の wrapper が実際に動作した証拠を記録する。可能なら非空 source map の引渡しと元 TS 行番号、HMR も検証し、未検証範囲を明記する。
+5. 通常 Compiler が標準 Method Decorator を同じ意味で処理できる場合のみ、隔離環境で config の適応、loader、対象一覧、対応登録 Test を撤去して上記一式を再実行する。正常値と変換済み Error の双方を確認し、単なる Build 成功を撤去根拠にしない。製品 source の型・意味契約は維持する。検証 fixture を削除し、証拠と固定 SHA を記録して採否を協議する。
+
+基盤 Checkpoint は羊の P2 再確認まで未受入。Create UI / 正式 Handoff / Merge はまだ行わない。
