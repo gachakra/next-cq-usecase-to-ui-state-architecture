@@ -155,3 +155,33 @@ Lint / Typecheck / Node tests / Build、実ブラウザ・HTTP、CI、git diff -
 Nu 固定 SHA の app/support/Http/HttpApiClient.ts は Promise-based HttpApiTransport を注入し、Nuxt Reactive API / $fetch に直接依存しない。Request schema の parse output を送信し、transport / response schema failure を区別する。HttpApiClient 本体と HttpMethod / HttpErrors / 対応 Test の直接移植を優先的に調査する。Context は schema 選択と mapping、fetch adapter は status / JSON / trace の technical boundary を所有する。Nuxt 固有 factory は移植しない。既存 Ne の Query AbortSignal を public request から transport adapter まで維持する具体案を検証する。Command に Query cancellation を流用しない。汎用 HTTP Client の採用や API 変更はまだ確定していない。
 
 実 Next/SWC の decorated method、201 / 422 / 503 / 異常応答、送信前拒否、cause / trace、内部診断非露出、POST→GET と JSON presence、既存 sample ID / visitNames と UUID v7 の整合を検証する。UUID の契約を緩めない。正式 UI Reference Handoff、実 HTTP / Browser 検証、固定 HEAD の独立最終 Review、Owner の Merge 判断は引き続き必要。
+
+## 11. #30 統合後の実装再開
+
+[Ne #30](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/30) は移植基盤として Merge 済み。再開時の main は [6243383](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/6243383ef3290aee1b123bfd1e7d64e20c845954)。元の計画を継続するが、#30 で完了した基盤を再設計しない。今回の branch は feature/travel-plan-create-execution。独立 Review 済みの #30 のコードは変更がなければ全面再 Review 不要。
+
+### 完了済み
+
+CQ Directory / QueryUseCase、CommandUseCase / ExecutionStatus、Domain / Form / Error / Schema / Mapper / Support と対応 runtime・型 Test、段階的移植の記録。固定 HEAD の独立 Review と CI（173 runtime tests）を通過。#30 の Merge は Create の製品機能完了を意味しない。
+
+### 今回の実装順序
+
+1. Home / PlanList の Named Execution Object 利用への整理（独立 Commit、挙動不変）。
+2. React State による CommandExecution / Completion / Watcher と独立 runtime・型 Test。
+3. Nu HttpApiClient の移植調査と AbortSignal / fetch adapter の適応。
+4. Create UseCase / Repository / POST / Sample Persistence の接続、実際の decorated method を SWC で検証。
+5. 任意帰着日、Summary / Fixture / Home / PlanCard / PlanList の整合。
+6. 正式 Reference 移送後に Create UI / Feedback / Navigation / 全画面 Loading を統合。
+7. 実 HTTP / Browser、既存挙動の回帰、固定 SHA の独立 Review、確立した恒久契約の文書化。
+
+### Named Execution Object（確定方針）
+
+UI Composition では planListUseCase → planListQuery、planCreateUseCase → planCreateCommand のように Domain-first の Named Object を所有し、data / error / flags / execute / refresh をその Object から参照する。Destructuring 一律禁止ではない。Render ごとの snapshot object の identity と安定した購読・operation の identity は別。Effect は実際に参照する property に依存し、Object 全体への機械的な依存・dependency の省略・不要な memoization / mutable ref / external store を導入しない。
+
+### 正式 Reference Handoff の確認
+
+再開時の Nu #135 は open、HEAD は従来の 09fd30f5ea9d3cee771962be005f40e563b00044。最新の独立 Review は f9145118024ece31bfc443ddc271e817f958b429 について条件付き受入（高さ180px以下の Toast Close の輪郭修正後の再確認が必要）。最終 Handoff の明示判定と移送 SHA の固定は確認できていない。暫定 Package は設計準備に利用し、正式移送は Principal Architect と調整する。Framework / HTTP の作業は先行可能。
+
+### 継続する未決事項
+
+§5〜8、§10 の案は引き続き実装・検証を通じて確定する。特に Completion 購読 identity / callback closure / reentry、UiError projection、HTTP transport の AbortSignal、既存 Summary の ID / region / visitNames、ready（Temporal と独立）、Navigation の失敗・中断回復を報告する。未決事項の確定と独立最終 Review を経た後、Merge は Owner の別途承認を必要とする。
