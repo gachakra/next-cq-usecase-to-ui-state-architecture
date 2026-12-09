@@ -209,3 +209,21 @@ UI Composition では planListUseCase → planListQuery、planCreateUseCase → 
 - RegionOption.ts（Nu app/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption.ts）と readDestinationRegionQuery.ts（Nu app/ui/support/navigation/readDestinationRegionQuery.ts）は Create UI 着手時に固定 b6130c8 から元の意味境界を維持して直接移植する。RegionOption.matching の NFKC / trim / 小文字化 / カタカナ→ひらがな、名前・読み・コード部分一致、Domain 順、URL region の未知値・重複除外・順序維持を対応 Test とともに保持する。Next URL 表現は呼出側で適応する。Home Picker は Scope 外。正式 Reference Handoff は別判断。
 
 この段階は Principal Architect と担当 Architect の設計確認を優先し、羊の独立 Review はまだ依頼しない。Draft を維持し、HTTP / UI 接続の先行実装は本論点の整理後とする。上記 Test の実行結果は CI で確認して別途報告する。
+
+## #32 — Create UI 実装 Checkpoint（2026-12-09）
+
+[Ne #32](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/32) は #31 統合後の main c542e0b から開始。正式 Handoff 済みの Nu #135 HEAD `09fd30f5ea9d3cee771962be005f40e563b00044` の Package 22 ファイルを `docs/ui-reference/plan-create/` へ原本のまま移送した。[原本 Commit 7ed577a](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/7ed577ab4372170aaff35f22a9ad96efb06efa49) の subtree は `f19b80f7257868f3583e743f05f8cd21bd556929` と一致。README の受入記録は別 Commit。過去節の Handoff 未完了の記述は当時の記録である。
+
+- Route は URL の初期地域と HTTP Provider を構成し、PlanCreate が編集 scope を所有。PlanCreateDraft の form は TravelPlanContentForm、titleResolved と Highlight row key は UI 固有 metadata。Region Picker の検索語/候補/Focus は local interaction。Command と Navigation の状態から表示を導出し、同期 submit gate は再入防止だけを担う。
+- Completion Watcher で成功/失敗通知と Focus / Navigation を開始する。保存成功後は再 POST を禁止し、Navigation 開始状態を通常 priority で設定して router.replace のみ Transition へ入れる。15 秒で Navigation recovery を表示して一覧への移動だけを再試行可能にする。期限は Router の cancel ではない。この数値・replace・回復 UI は初期実装案であり Principal Architect の確認対象。
+- BlockingLoadingDialog は native dialog.showModal と scroll lock を使用し既存 LoadingIndicator を再利用。Query の LoadingRegion と別責務。既存 reduced-motion 対応を維持し、Highlight の通常 Enter は native form の意味を維持。これらの製品上の差分も確認対象。Client-side gate は server 冪等性の保証ではない。
+
+### 実測と回帰検証
+
+[固定 HEAD c35b183](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/c35b18304b3c2bb0b018671542df5333a1a6ea81) の [CI 48301489421](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48301489421) で Lint / Typecheck / 256 runtime tests / Build が成功。実 Next dev と build/start の loopback 環境で、Chrome が通常 Create Route を操作した。両環境の log: `NE_CREATE_BROWSER ... prefill, picker, dates, validity, 422+trace+focus, 201+GET, duplicate guard, native modal, short and narrow layout, route gap: passed`。初回の診断失敗は CDP の DOM object serialization によるもので boolean に修正し再実行した。
+
+診断は有効な Client 入力から実 API の 422 を発生させ、trace / safe message / 値保持 / Focus を確認し、その後の実 POST 201 と一覧 GET を検証する。保存応答・一覧 GET を制御し、二重送信、Modal 中の Tab/Escape/Header 操作、scroll lock、Route 切替前の block 継続と切替後の Query loading を観測した。1440×1000、390×844、320×844、390×180、390×145 の viewport 条件を使用。画素一致や実機 touch の検証ではない。
+
+[固定診断 source](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/c35b18304b3c2bb0b018671542df5333a1a6ea81/scripts/diagnostics/plan-create-browser-probe.mjs) と [test entry](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/c35b18304b3c2bb0b018671542df5333a1a6ea81/tests/plan-create-browser-probe.test.mjs) に再現手順を保持し、診断用の一時ファイルは作業 branch から除去する。通常 test には Draft / Picker / import boundary の回帰検証を残す。Workflow、公開 route、production データには診断を追加しない。
+
+未検証: Navigation recovery の実ブラウザでの遅延・失敗経路、OS IME、実機 touch/pen、Safari/Firefox、screen reader、Toast の極短高を含む全 Visual 比較、サーバー冪等性。今回は実装者による Checkpoint であり、Principal Architect 確認、固定 HEAD の羊による独立 Review、Owner Merge 承認は別途必要。Draft 維持、Merge/公開 deployment なし。

@@ -142,6 +142,33 @@ test('通常ページは HTTP Provider を使用し、テスト用やサーバ�
       || file.includes('/testing/')), false)
 })
 
+test('Create Route は HTTP を構成し、Create UI は UseCase と Execution の契約を利用する', () => {
+  const screen = `${travelPlanUi}/PlanCreate/PlanCreate.tsx`
+  const provider = `${travelPlanSource}/providers/TravelPlanHttpApiProvider.tsx`
+  const repository = `${travelPlanSource}/infrastructure/repositories/TravelPlanHttpApi.ts`
+  const { files } = importGraph(['app/(pages)/travel-plans/new/page.tsx'])
+
+  for (const dependency of [
+    screen,
+    provider,
+    repository,
+    `${travelPlanSource}/usecases/useTravelPlanCreateUseCase.ts`,
+    'framework/cq-execution/command/useCommandExecution.ts',
+    'framework/cq-execution/command/useCommandExecutionWatcher.ts',
+    'ui/parts/BlockingLoadingDialog/BlockingLoadingDialog.tsx',
+  ]) {
+    assert.ok(files.has(dependency), '必須依存がない: ' + dependency)
+  }
+  assert.equal([...files].some(file => file.startsWith('server/')
+      || file.startsWith('dev/')
+      || file.startsWith('app/(test-pages)/')
+      || file.includes('/testing/')), false)
+
+  const ui = importGraph([screen]).files
+  assert.ok(!ui.has(provider))
+  assert.ok(!ui.has(repository))
+})
+
 test('Proxy からはルーティング用の情報だけを参照する', () => {
   const { files, packages } = importGraph(['proxy.ts'])
 
@@ -207,7 +234,7 @@ test('開発用 Navigation は通常の描画と Test Route の変換だけを�
 })
 
 test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {
-  const { files, packages } = importGraph([loadingRegion])
+  const { files, packages } = importGraph([loadingRegion, 'ui/parts/BlockingLoadingDialog/BlockingLoadingDialog.tsx'])
 
   assert.ok(files.has(loadingIndicator))
   assert.ok([...files].every((file) => file.startsWith('ui/parts/')))
