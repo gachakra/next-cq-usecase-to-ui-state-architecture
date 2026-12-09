@@ -258,3 +258,23 @@ Sample Store の expiry は lazy prune であり、時間経過時の物理削�
 5. 通常 Compiler が標準 Method Decorator を同じ意味で処理できる場合のみ、隔離環境で config の適応、loader、対象一覧、対応登録 Test を撤去して上記一式を再実行する。正常値と変換済み Error の双方を確認し、単なる Build 成功を撤去根拠にしない。製品 source の型・意味契約は維持する。検証 fixture を削除し、証拠と固定 SHA を記録して採否を協議する。
 
 基盤 Checkpoint は羊の P2 再確認まで未受入。Create UI / 正式 Handoff / Merge はまだ行わない。
+
+
+## #31 — 基盤 Checkpoint 受入と Create UI 準備
+
+[羊の再 Review](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/31#pullrequestreview-6247497174) により固定 HEAD `dd0197d2c908f2bb511e344a1f4767a78dc90562` の P2 解消・基盤受入を確認。独立環境で install / lint / typecheck / 240 runtime tests / production build / diff check、および rule 削除・対象一覧削除・未登録 decorator source・guard 除外の4種の実ファイル mutation 検知が成功。通常 CI [48136203177](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48136203177) も成功。Create UI の最終受入ではない。
+
+### UI 前段の直接移植
+
+固定 Nu `b6130c8b92022d761fcb1e62ae4d5915b266cd0b` の次の2ファイルを alias のみ適応して移植する。§11.3 の直接移植方針を維持し、UI Component・Framework API には依存させない。
+
+- `app/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption.ts` → `src/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption.ts`。NFKC / trim / lowercase / kana 正規化、漢字・読み・コード部分一致、Domain 順を維持。選択済み除外・候補開閉は Picker の責務として後続へ。
+- `app/ui/support/navigation/readDestinationRegionQuery.ts` → `src/ui/support/navigation/readDestinationRegionQuery.ts`。unknown の単一値または配列から既知 ID の初出順で重複除去。Next の URLSearchParams / searchParams は caller で配列等に適応する。検索入力の正規化と URL identity の厳密性を混同しない。
+
+Nu `tests/ui/TravelPlanPages.test.ts` の地域検索・URL 初期値に対応する assertion を pure operation test に移し、正規化・部分一致・Domain 順・未知値の負例も補完する。元 UI test の選択済み除外、候補なし表示、Enter 抑止、初期タイトル、Focus / Keyboard / Pointer 等の assertion は未移植の UI integration test として残る。pure test を元 UI test 全体の代替とは扱わない。
+
+### 正式 UI Reference Handoff の状態
+
+Nu [#135](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/pull/135) は Draft、最新 HEAD `09fd30f5ea9d3cee771962be005f40e563b00044`。最新独立 Review は [f914511 の条件付き受入](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/pull/135#pullrequestreview-6238371296) であり、高さ180px以下の Toast Close focus 輪郭の修正は commit されているが [最終再確認依頼](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/pull/135#issuecomment-7513805725) 以降の受入判定を確認できない。Package README も最終受入未完了を明記している。
+
+従来の Handoff gate を維持し、正式移送・Create UI / Feedback / Navigation の実装は Principal Architect の移送 SHA 固定と正式 Handoff 確認後に行う。今回の pure port は承認済み実装 source からの前段準備に限定し、Reference の暫定版、coordination 資料、画像を Ne へ移送しない。PR #31 は継続、Draft 維持、Merge なし。
