@@ -122,7 +122,8 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
         focusAndReveal(target)
       }
     }
-  }, [isBlocking])
+    // 同一 batch で開始・失敗が確定しても、表示 pending の変化だけに依存しない。
+  })
 
   useLayoutEffect(function focusNavigationRecovery() {
     if (navigationPhase === NavigationPhase.Recovery && document.activeElement === document.body) {
