@@ -1,0 +1,47 @@
+[
+  {
+    "code": "hokkaido",
+    "name": "北海道",
+    "reading": "ほっかいどう"
+  },
+  {
+    "code": "tohoku",
+    "name": "東北",
+    "reading": "とうほく"
+  },
+  {
+    "code": "kanto",
+    "name": "関東",
+    "reading": "かんとう"
+  },
+  {
+    "code": "chubu",
+    "name": "中部",
+    "reading": "ちゅうぶ"
+  },
+  {
+    "code": "kansai",
+    "name": "関西",
+    "reading": "かんさい"
+  },
+  {
+    "code": "chugoku",
+    "name": "中国",
+    "reading": "ちゅうごく"
+  },
+  {
+    "code": "shikoku",
+    "name": "四国",
+    "reading": "しこく"
+  },
+  {
+    "code": "kyushu",
+    "name": "九州",
+    "reading": "きゅうしゅう"
+  },
+  {
+    "code": "okinawa",
+    "name": "沖縄",
+    "reading": "おきなわ"
+  }
+]

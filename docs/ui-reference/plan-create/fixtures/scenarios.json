@@ -1,0 +1,190 @@
+[
+  {
+    "file": "index.html",
+    "name": "直接アクセス・初期状態",
+    "form": {
+      "title": "",
+      "regions": [],
+      "start": "",
+      "end": "",
+      "description": "",
+      "highlights": []
+    }
+  },
+  {
+    "file": "states/prefilled.html",
+    "name": "行き先引継ぎ・初期タイトル",
+    "form": {
+      "title": "関西・四国への旅",
+      "regions": [
+        "kansai",
+        "shikoku"
+      ],
+      "start": "",
+      "end": "",
+      "description": "",
+      "highlights": []
+    }
+  },
+  {
+    "file": "states/valid.html",
+    "name": "有効・帰着日あり",
+    "form": {
+      "title": "関西・四国への旅",
+      "regions": [
+        "kansai",
+        "shikoku"
+      ],
+      "start": "2027-04-10",
+      "end": "2027-04-13",
+      "description": "春の景色と街歩きを楽しむ。",
+      "highlights": [
+        "美術館をめぐる",
+        "夕暮れの海を眺める"
+      ]
+    },
+    "valid": true
+  },
+  {
+    "file": "states/open-ended.html",
+    "name": "有効・帰着日未定",
+    "form": {
+      "title": "関西・四国への旅",
+      "regions": [
+        "kansai",
+        "shikoku"
+      ],
+      "start": "2027-04-10",
+      "end": "",
+      "description": "春の景色と街歩きを楽しむ。",
+      "highlights": [
+        "美術館をめぐる",
+        "夕暮れの海を眺める"
+      ]
+    },
+    "valid": true
+  },
+  {
+    "file": "states/suggestions.html",
+    "name": "地域検索候補・選択済み除外",
+    "form": {
+      "title": "関西・四国への旅",
+      "regions": [
+        "kansai",
+        "shikoku"
+      ],
+      "start": "",
+      "end": "",
+      "description": "",
+      "highlights": []
+    },
+    "search": "とう",
+    "options": [
+      "tohoku",
+      "kanto"
+    ],
+    "active": "tohoku"
+  },
+  {
+    "file": "states/no-match.html",
+    "name": "地域検索候補なし",
+    "form": {
+      "title": "",
+      "regions": [],
+      "start": "",
+      "end": "",
+      "description": "",
+      "highlights": []
+    },
+    "search": "該当なし",
+    "options": []
+  },
+  {
+    "file": "states/all-selected.html",
+    "name": "全地域選択・候補なし",
+    "form": {
+      "title": "北海道への旅",
+      "regions": [
+        "hokkaido",
+        "tohoku",
+        "kanto",
+        "chubu",
+        "kansai",
+        "chugoku",
+        "shikoku",
+        "kyushu",
+        "okinawa"
+      ],
+      "start": "",
+      "end": "",
+      "description": "",
+      "highlights": []
+    },
+    "search": "",
+    "options": []
+  },
+  {
+    "file": "states/invalid-highlight.html",
+    "name": "空のハイライトで作成不可",
+    "form": {
+      "title": "関西・四国への旅",
+      "regions": [
+        "kansai",
+        "shikoku"
+      ],
+      "start": "2027-04-10",
+      "end": "2027-04-13",
+      "description": "春の景色と街歩きを楽しむ。",
+      "highlights": [
+        "美術館をめぐる",
+        "夕暮れの海を眺める",
+        ""
+      ]
+    }
+  },
+  {
+    "file": "states/saving.html",
+    "name": "作成中・全画面抑止",
+    "form": {
+      "title": "関西・四国への旅",
+      "regions": [
+        "kansai",
+        "shikoku"
+      ],
+      "start": "2027-04-10",
+      "end": "2027-04-13",
+      "description": "春の景色と街歩きを楽しむ。",
+      "highlights": [
+        "美術館をめぐる",
+        "夕暮れの海を眺める"
+      ]
+    },
+    "saving": true
+  },
+  {
+    "file": "states/failure.html",
+    "name": "作成失敗・入力保持と再送可",
+    "form": {
+      "title": "関西・四国への旅",
+      "regions": [
+        "kansai",
+        "shikoku"
+      ],
+      "start": "2027-04-10",
+      "end": "2027-04-13",
+      "description": "春の景色と街歩きを楽しむ。",
+      "highlights": [
+        "美術館をめぐる",
+        "夕暮れの海を眺める"
+      ]
+    },
+    "valid": true,
+    "toast": "error"
+  },
+  {
+    "file": "states/success-feedback.html",
+    "name": "成功通知のみ・遷移先は対象外",
+    "toast": "success",
+    "successOnly": true
+  }
+]
