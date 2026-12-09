@@ -30,13 +30,17 @@ test('URL 初期値・手動入力・手動消去の後にタイトルを再生�
 
 test('日付の変更確定時に有効な逆順だけを交換し、帰着日の消去を許す', () => {
   const initial = PlanCreateDraft.changeStartDate(PlanCreateDraft.new(['kansai']), '2027-04-13')
-  const ordered = PlanCreateDraft.changeEndDate(initial, '2027-04-10')
+  const editing = PlanCreateDraft.changeEndDate(initial, '2027-04-10')
+  assert.equal(editing.form.startDate, '2027-04-13')
+  assert.equal(editing.form.endDate, '2027-04-10')
+  const ordered = PlanCreateDraft.commitDates(editing)
   assert.equal(ordered.form.startDate, '2027-04-10')
   assert.equal(ordered.form.endDate, '2027-04-13')
   const cleared = PlanCreateDraft.changeEndDate(ordered, '')
   assert.equal(cleared.form.endDate, '')
   assert.equal(TravelPlanContentForm.toInput(cleared.form).endDate, undefined)
   assert.equal(initial.form.startDate, '2027-04-13')
+  assert.equal(PlanCreateDraft.commitDates(cleared), cleared)
 })
 
 test('Highlight の key は削除・追加で再利用せず、保存値に含めない', () => {
@@ -61,4 +65,22 @@ test('空の Highlight が保存可否に反映される', () => {
   assert.equal(TravelPlanContentForm.isValid(valid.form), true)
   assert.equal(TravelPlanContentForm.isValid(invalid.form), false)
   assert.equal(TravelPlanContentForm.isValid(PlanCreateDraft.changeHighlight(invalid, invalid.highlightKeys[0], ' ').form), true)
+})
+
+test('連続した日付編集では反対側の値を交換せず、確定時だけ整列する', () => {
+  const initial = PlanCreateDraft.changeEndDate(
+      PlanCreateDraft.changeStartDate(PlanCreateDraft.new(['kansai']), '2027-04-20'), '2027-05-10')
+  const first = PlanCreateDraft.changeEndDate(initial, '2027-04-10')
+  const second = PlanCreateDraft.changeEndDate(first, '2027-03-10')
+  assert.equal(first.form.startDate, '2027-04-20')
+  assert.equal(second.form.startDate, '2027-04-20')
+  assert.equal(second.form.endDate, '2027-03-10')
+  const committed = PlanCreateDraft.commitDates(second)
+  assert.equal(committed.form.startDate, '2027-03-10')
+  assert.equal(committed.form.endDate, '2027-04-20')
+  assert.equal(PlanCreateDraft.commitDates(committed), committed)
+
+  const start = PlanCreateDraft.changeStartDate(initial, '2027-06-20')
+  assert.equal(start.form.endDate, '2027-05-10')
+  assert.equal(PlanCreateDraft.commitDates(start).form.endDate, '2027-06-20')
 })

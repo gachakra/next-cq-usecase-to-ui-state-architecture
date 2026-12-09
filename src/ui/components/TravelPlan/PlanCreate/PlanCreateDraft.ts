@@ -51,18 +51,25 @@ export const PlanCreateDraft = {
     }
   },
 
+  /** Native Date Input の連続編集を維持し、確定前の逆順はそのまま保持する。 */
   changeStartDate(draft: PlanCreateDraft, startDate: string): PlanCreateDraft {
     return {
       ...draft,
-      form: TravelPlanContentForm.orderDates({ ...draft.form, startDate }),
+      form: { ...draft.form, startDate },
     }
   },
 
   changeEndDate(draft: PlanCreateDraft, endDate: string): PlanCreateDraft {
     return {
       ...draft,
-      form: TravelPlanContentForm.orderDates({ ...draft.form, endDate }),
+      form: { ...draft.form, endDate },
     }
+  },
+
+  /** Focus 離脱・送信などの明示的な確定境界でのみ日付を整列する。 */
+  commitDates(draft: PlanCreateDraft): PlanCreateDraft {
+    const form = TravelPlanContentForm.orderDates(draft.form)
+    return form === draft.form ? draft : { ...draft, form }
   },
 
   addHighlight(draft: PlanCreateDraft): PlanCreateDraft {

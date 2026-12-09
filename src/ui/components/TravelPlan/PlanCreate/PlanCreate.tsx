@@ -56,7 +56,8 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
 
   const isBlocking = planCreateCommand.isPending || navigationPhase === NavigationPhase.Moving
   const canEdit = !isBlocking && !planCreateCommand.isSuccess
-  const canCreate = canEdit && TravelPlanContentForm.isValid(form)
+  // 逆順の編集中も確定後に有効になるなら submit 可能。別の入力 State は持たない。
+  const canCreate = canEdit && TravelPlanContentForm.isValid(TravelPlanContentForm.orderDates(form))
 
   function restoreSubmitFocus(): boolean {
     const target = submitButton.current
@@ -136,13 +137,16 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
 
     // 通常 UI Event の同期 gate。Command 自体の aggregate pending を
     // ref で複製するのではなく、同一 Render 内の二重起動を拒否する。
-    if (submitGate.current || !canCreate || !TravelPlanContentForm.isValid(form)) {
+    const committed = PlanCreateDraft.commitDates(draft)
+    if (submitGate.current || !canEdit || !TravelPlanContentForm.isValid(committed.form)) {
       return
     }
 
     submitGate.current = true
     submitOrigin.current = document.activeElement
-    void planCreateCommand.execute(TravelPlanContentForm.toInput(form))
+    // Focus が date input にあるままの暗黙 submit でも同じ確定値を表示・送信する。
+    setDraft(PlanCreateDraft.commitDates)
+    void planCreateCommand.execute(TravelPlanContentForm.toInput(committed.form))
   }
 
   return (
@@ -190,6 +194,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
                       min="0001-01-01"
                       max="9999-12-31"
                       value={form.startDate}
+                      onBlur={() => setDraft(PlanCreateDraft.commitDates)}
                       onChange={event => {
                         const value = event.target.value
                         setDraft(current => PlanCreateDraft.changeStartDate(current, value))
@@ -204,6 +209,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
                       min="0001-01-01"
                       max="9999-12-31"
                       value={form.endDate}
+                      onBlur={() => setDraft(PlanCreateDraft.commitDates)}
                       onChange={event => {
                         const value = event.target.value
                         setDraft(current => PlanCreateDraft.changeEndDate(current, value))

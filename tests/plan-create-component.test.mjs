@@ -164,3 +164,31 @@ test('Create の同期再入拒否・失敗入力保持と再送・成功後の 
   assert.equal(view.timers.size, 0)
   assert.equal(document.documentElement.style.overflow, '')
 })
+
+test('日付は入力中に交換せず、Focus 離脱または submit で確定した期間を送る', async t => {
+  const view = await mount(t)
+  const start = 'input[type="date"][required]'
+  const end = 'input[type="date"]:not([required])'
+  await view.fill(start, '2027-04-20')
+  await view.fill(end, '2027-05-10')
+  await act(async () => view.query(end).focus())
+  await view.fill(end, '2027-04-10')
+  await view.fill(end, '2027-03-10')
+  assert.equal(view.query(start).value, '2027-04-20')
+  assert.equal(view.query(end).value, '2027-03-10')
+  assert.equal(view.createButton().disabled, false)
+  await act(async () => view.query('textarea').focus())
+  assert.equal(view.query(start).value, '2027-03-10')
+  assert.equal(view.query(end).value, '2027-04-20')
+
+  await act(async () => view.query(start).focus())
+  await view.fill(start, '2027-06-10')
+  assert.equal(view.query(end).value, '2027-04-20')
+  await act(async () => view.submit())
+  assert.equal(view.calls.length, 1)
+  assert.equal(view.calls[0].content.startDate, '2027-04-20')
+  assert.equal(view.calls[0].content.endDate, '2027-06-10')
+  await act(async () => view.calls[0].reject(new Error('test failure')))
+  assert.equal(view.query(start).value, '2027-04-20')
+  assert.equal(view.query(end).value, '2027-06-10')
+})
