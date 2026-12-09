@@ -229,16 +229,19 @@ async function browserProbe(base, mode) {
     async function pickerVisibility(width, height, arrow, expected) {
       await viewport(width, height)
       await openCreate('?probePicker=' + height + arrow)
-      await evaluate(() => {
-        const input = document.querySelector('[role="combobox"]')
-        const rect = input.getBoundingClientRect()
-        window.scrollBy({ top: rect.bottom - innerHeight + 3, behavior: 'instant' })
-      })
-      const before = await evaluate(() => {
-        const input = document.querySelector('[role="combobox"]')
-        return { bottom: input.getBoundingClientRect().bottom, height: innerHeight }
-      })
-      assert.ok(Math.abs(before.bottom - before.height + 3) <= 2, 'reproduced viewport setup ' + JSON.stringify(before))
+      // 短高の再現だけ検索欄を下端に寄せる。通常高では自然な配置を使う。
+      if (height === 390) {
+        await evaluate(() => {
+          const input = document.querySelector('[role="combobox"]')
+          const rect = input.getBoundingClientRect()
+          window.scrollBy({ top: rect.bottom - innerHeight + 3, behavior: 'instant' })
+        })
+        const before = await evaluate(() => {
+          const input = document.querySelector('[role="combobox"]')
+          return { bottom: input.getBoundingClientRect().bottom, height: innerHeight }
+        })
+        assert.ok(Math.abs(before.bottom - before.height + 3) <= 2, 'reproduced viewport setup ' + JSON.stringify(before))
+      }
       await key(arrow, arrow === 'ArrowDown' ? 40 : 38)
       const layout = await evaluate(() => {
         const input = document.querySelector('[role="combobox"]')
@@ -270,6 +273,9 @@ async function browserProbe(base, mode) {
     async function dateEditing(submitFocused) {
       await viewport(1440, 1000)
       await openCreate('?region=kansai&probeDate=' + (submitFocused ? 'submit' : 'blur'))
+      // Hydration 確認用に開いた候補を閉じ、日付欄の pointer 操作を妨げない。
+      await key('Escape', 27)
+      assert.equal(await evaluate(() => document.querySelector('[role="combobox"]').getAttribute('aria-expanded')), 'false')
       await fill(start, '2027-04-20')
       await fill(end, '2027-05-10')
       assert.deepEqual(await dates(), ['2027-04-20', '2027-05-10'])
