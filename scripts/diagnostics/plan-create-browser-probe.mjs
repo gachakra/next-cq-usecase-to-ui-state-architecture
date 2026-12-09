@@ -209,6 +209,7 @@ async function browserProbe(base, mode) {
                 && bounds.top >= scrollport.top - 1 && bounds.bottom <= scrollport.bottom + 1,
             paddingBlock: padding.paddingTop, paddingInline: padding.paddingLeft,
             stackWidth: scrollport.width,
+            availableWidth: document.documentElement.clientWidth,
           }
         }, message)
         assert.ok(layout.focus && layout.width >= 44 && layout.height >= 44 && layout.fits,
@@ -217,7 +218,7 @@ async function browserProbe(base, mode) {
         assert.equal(layout.offset, height <= 180 ? '-3px' : '0px')
         assert.equal(layout.paddingBlock, height <= 180 ? '0px' : '4px')
         assert.equal(layout.paddingInline, width <= 480 ? '0px' : '4px')
-        assert.equal(layout.stackWidth, width <= 480 ? width : 320)
+        assert.equal(layout.stackWidth, width <= 480 ? layout.availableWidth : 320)
       }
       await viewport(390, 844)
       await key('Enter', 13)
