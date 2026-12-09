@@ -6,6 +6,15 @@ The supplied product specifications, UI reference packages and user decisions es
 
 Preserve the established visual foundation. Any proposed design change should identify the concrete user need or inconsistency, its impact, and what remains unverified. Do not invent a new design language or silently alter established product behavior.
 
+## UI reference handoff and shared parts
+
+- A UI reference communicates the required product UI and observable behavior. Focus new reference material on UI that is not yet implemented, new requirements and meaningful changes. Do not recreate a standalone reference for each existing shared part on every screen.
+- Always communicate the relevant product requirements, including exact text, trigger and release conditions, navigation, interaction, accessibility and differences from existing behavior. Use text when it is sufficient; add screenshots, illustrations or other visual evidence only when needed to convey the specification accurately. A new HTML/CSS example, asset set or screenshot collection is not required for every state or existing part.
+- Use existing shared components directly in new screens. Their shared responsibility, rather than a separate judgment of their stability, is the reason to reuse them. Do not duplicate a shared part or introduce a screen-specific alternative for the same purpose merely because it appears in a reference package.
+- When a design inconsistency or missing requirement is discovered, communicate the concrete difference and expected product behavior in text, with visual evidence as needed. Align the shared implementation with the established product design; extend or correct the shared part when appropriate rather than preserve an inconsistency or create a separate copy. Avoid unrelated redesign and unnecessary abstractions.
+- Avoid repeated standalone extraction, reproduction, capture and pixel comparison of unchanged shared parts. Verify new screen-specific UI, changed shared behavior and integration with the new operation, including feedback, loading, focus and navigation. Reducing duplicate reference work does not relax visual fidelity, product behavior or accessibility requirements.
+- Do not retroactively delete or recreate an accepted reference package merely to apply this policy. Keep reference material and implementation responsibilities distinct.
+
 ## Interaction and navigation
 
 - Make primary, secondary and destructive actions understandable through labels, placement and feedback, not color alone.
