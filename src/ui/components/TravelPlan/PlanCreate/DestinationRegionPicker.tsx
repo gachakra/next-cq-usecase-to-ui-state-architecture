@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { Region } from '@/contexts/TravelPlanner/kernel/Place/domain/entities/Region'
 import type { RegionId } from '@/contexts/TravelPlanner/kernel/Place/domain/ids/RegionId'
 import { RegionOption } from '@/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
+import { RemoveItemButton } from './RemoveItemButton'
 import styles from './DestinationRegionPicker.module.css'
 
 interface DestinationRegionPickerProps {
@@ -56,11 +57,11 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
     return listId + '-' + id
   }
 
-  function close() {
+  const close = useCallback(() => {
     setOpen(false)
     setActive(undefined)
     gesture.current = undefined
-  }
+  }, [])
 
   // Pointer で外へ移動する場合は、Focus が変化しない操作も含めて閉じる。
   useEffect(function closeOutsideSearch() {
@@ -77,12 +78,22 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('focusin', outside, true)
     }
-  }, [])
+  }, [close])
 
   useLayoutEffect(function revealActiveOption() {
-    if (activeOption) {
-      document.getElementById(listId + '-' + activeOption.value)
-          ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const popup = popupRef.current
+    const option = activeOption && document.getElementById(listId + '-' + activeOption.value)
+    if (!popup || !option) {
+      return
+    }
+
+    const viewport = popup.getBoundingClientRect()
+    const bounds = option.getBoundingClientRect()
+    if (bounds.top < viewport.top) {
+      popup.scrollTop += bounds.top - viewport.top
+    }
+    else if (bounds.bottom > viewport.top + popup.clientHeight) {
+      popup.scrollTop += bounds.bottom - viewport.top - popup.clientHeight
     }
   }, [activeOption, listId])
 
@@ -229,9 +240,10 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
           <input
               id={inputId}
               ref={inputRef}
-              type="text"
+              type="search"
               role="combobox"
               aria-autocomplete="list"
+              aria-haspopup="listbox"
               aria-expanded={expanded}
               aria-controls={expanded ? listId : undefined}
               aria-activedescendant={activeOption ? optionId(activeOption.value) : undefined}
@@ -299,7 +311,7 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
               {selectedIds.map(id => (
                   <li className={styles.choice} key={id}>
                     <span>{Region.nameOf(id)}</span>
-                    <button
+                    <RemoveItemButton
                         ref={node => {
                           if (node) {
                             removeButtons.current.set(id, node)
@@ -308,16 +320,10 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
                             removeButtons.current.delete(id)
                           }
                         }}
-                        className={styles.remove}
-                        type="button"
                         disabled={disabled}
-                        aria-label={Region.nameOf(id) + 'を行き先から削除'}
+                        label={Region.nameOf(id) + 'を行き先から削除'}
                         onClick={event => remove(event, id)}
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="m18 6-12 12M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                      </svg>
-                    </button>
+                    />
                   </li>
               ))}
             </ul>

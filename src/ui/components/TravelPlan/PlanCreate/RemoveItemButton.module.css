@@ -1,0 +1,30 @@
+.remove {
+  align-items: center;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink-soft);
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 44px;
+  height: 44px;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0;
+  width: 44px;
+}
+
+.remove:hover:not(:disabled) {
+  background: var(--paper-deep);
+  color: var(--moss-dark);
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--moss);
+  outline-offset: 3px;
+}
+
+.remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
