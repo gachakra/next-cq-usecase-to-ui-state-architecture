@@ -22,7 +22,7 @@
 
 ## 検証状態
 
-初版の実ブラウザ比較・撮影・表示操作検証は実施済み。直接閲覧時の削除アイコン、Mobile Toast位置、成功アイコン等は修正後の再確認済み。高さ180px以下のClose Focus輪郭の修正後確認と最終受入は未完了。撮影画像と条件は公開承認後に screenshots/ に収録する。既検証部分と修正後に確認する部分を区別すること。
+初版の実ブラウザ比較・撮影・表示操作検証は実施済み。直接閲覧時の削除アイコン、Mobile Toast位置、成功アイコン等は修正後の再確認済み。高さ180px以下のClose Focus輪郭も修正後の独立再確認を完了し、[最終Handoff Review](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture/pull/135#pullrequestreview-6258151466) で残存指摘なし・受入可と判定された。原本の固定Package Treeは `f19b80f7257868f3583e743f05f8cd21bd556929`。Neへの移管後も、元画面・静的Referenceの検証とNe実装の検証は区別する。未承認の撮影資料は移管対象外。
 
 ## 権利
 
