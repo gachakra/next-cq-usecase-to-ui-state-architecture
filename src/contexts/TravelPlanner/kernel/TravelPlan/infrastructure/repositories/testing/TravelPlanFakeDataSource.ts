@@ -23,6 +23,11 @@ export class TravelPlanFakeDataSource implements TravelPlanRepository {
     this.#responses = responsesFor(testCase)
   }
 
+  /** Read 専用の開発 Scenario。通常 API への書込みに fallback しない。 */
+  async create(): Promise<never> {
+    throw new Error('Travel plan creation is not available in a list test scenario.')
+  }
+
   async list(signal?: AbortSignal): Promise<readonly TravelPlanSummary[]> {
     signal?.throwIfAborted()
     await waitForResponse(signal)

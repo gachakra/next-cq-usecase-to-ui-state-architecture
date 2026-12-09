@@ -1,22 +1,9 @@
 import assert from 'node:assert/strict'
-import { registerHooks } from 'node:module'
+import { registerApplicationModules } from './support/registerApplicationModules.mjs'
 import { test } from 'node:test'
 
 const route = new URL('../src/app/(endpoints)/api/travel-plans/route.ts', import.meta.url)
-const fixture = new URL('../src/server/fixtures/travel-plans/travelPlanFixtures.ts', import.meta.url)
-
-// サーバー上の実行を再現するため、Next のパス別名と server-only の解決先を設定する。
-const resolver = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (context.parentURL === route.href && specifier === '@/server/fixtures/travel-plans/travelPlanFixtures') {
-      return nextResolve(fixture.href, context)
-    }
-    if (context.parentURL === fixture.href && specifier === 'server-only') {
-      return nextResolve('next/dist/compiled/server-only/empty.js', context)
-    }
-    return nextResolve(specifier, context)
-  },
-})
+const resolver = registerApplicationModules({ server: true })
 const { GET } = await import(route.href)
 resolver.deregister()
 

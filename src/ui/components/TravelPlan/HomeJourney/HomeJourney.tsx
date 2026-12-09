@@ -15,17 +15,8 @@ import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPl
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
 export function HomeJourney() {
-  const useCase = useTravelPlanListUseCase()
-  const {
-    data,
-    error,
-    isPending,
-    isSuccess,
-    isError,
-    completedAt,
-    failureId,
-    refresh,
-  } = useQueryExecution(useCase)
+  const planListUseCase = useTravelPlanListUseCase()
+  const planListQuery = useQueryExecution(planListUseCase)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
@@ -36,24 +27,24 @@ export function HomeJourney() {
   const headingId = useId()
 
   useLayoutEffect(function restoreFocusAfterRetry() {
-    if (isPending || !restoreFocus.current) {
+    if (planListQuery.isPending || !restoreFocus.current) {
       return
     }
 
     restoreFocus.current = false
     // 読込中にナビゲーションなどへ移したフォーカスは維持する。
     if (document.activeElement === document.body) {
-      const focusTarget = isSuccess ? headingRef.current : retryRef.current
+      const focusTarget = planListQuery.isSuccess ? headingRef.current : retryRef.current
       focusAndReveal(focusTarget)
     }
-  }, [isPending, isSuccess])
+  }, [planListQuery.isPending, planListQuery.isSuccess])
 
   useEffect(function notifyHomeQueryFailure() {
-    if (failureId === undefined || notifiedFailure.current === failureId) {
+    if (planListQuery.failureId === undefined || notifiedFailure.current === planListQuery.failureId) {
       return
     }
 
-    notifiedFailure.current = failureId
+    notifiedFailure.current = planListQuery.failureId
     noticeIdRef.current = notifyError(errorNotice, {
       activeNoticeId: noticeIdRef.current,
       restoreFocus: () => {
@@ -67,26 +58,28 @@ export function HomeJourney() {
         return focusAndReveal(action?.closest('[inert]') ? heading : action)
       },
     })
-  }, [failureId])
+  }, [planListQuery.failureId])
 
   function retry() {
     const hadFocus = document.activeElement === retryRef.current
-    if (isError && refresh()) {
+    if (planListQuery.isError && planListQuery.refresh()) {
       restoreFocus.current = hadFocus
     }
   }
 
-  const showRetry = error !== undefined
-  const noPlans = isSuccess && data?.length === 0
-  const plans = isSuccess && data !== undefined && completedAt !== undefined
-      ? selectHomeJourneyPlans(data, japanCalendarDate(new Date(completedAt)))
+  const showRetry = planListQuery.error !== undefined
+  const noPlans = planListQuery.isSuccess && planListQuery.data?.length === 0
+  const plans = planListQuery.isSuccess
+      && planListQuery.data !== undefined
+      && planListQuery.completedAt !== undefined
+      ? selectHomeJourneyPlans(planListQuery.data, japanCalendarDate(new Date(planListQuery.completedAt)))
       : []
 
   let status = ''
   if (noPlans) {
     status = '旅行プランはまだありません。'
   }
-  else if (isSuccess && plans.length === 0) {
+  else if (planListQuery.isSuccess && plans.length === 0) {
     status = '旅行中またはこれから出発する旅行プランはありません。'
   }
 
@@ -103,19 +96,19 @@ export function HomeJourney() {
             <div className={styles.screenTitle} role="status">{resultAnnouncement}</div>
             <LoadingRegion
                 anchorId={headerId}
-                isPending={isPending}
+                isPending={planListQuery.isPending}
                 label="旅行プランを読み込んでいます…"
             >
               {status && <p className={styles.status} aria-hidden="true">{status}</p>}
 
               {showRetry && (
                   <div className={styles.error}>
-                    {isError && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
+                    {planListQuery.isError && <p role="alert">旅行プランの読み込みに失敗しました。</p>}
                     <button
                         className={styles.action}
                         ref={retryRef}
                         type="button"
-                        aria-disabled={isPending}
+                        aria-disabled={planListQuery.isPending}
                         onClick={retry}
                     >
                       再試行

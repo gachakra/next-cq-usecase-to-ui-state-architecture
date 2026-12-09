@@ -25,8 +25,64 @@ test('公開 UseCase Hook は React と共通 Provider を利用し、具象取�
   assert.ok([...files].every((file) => file === provider
       || file.startsWith(`${travelPlanSource}/domain/`)
       || file.startsWith(`${travelPlanSource}/usecases/`)
-      || file.startsWith('framework/cq-execution/usecases/')))
-  assert.deepEqual([...packages], ['react'])
+      || file.startsWith('framework/cq-execution/usecases/')
+      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')
+      || file.startsWith('contexts/TravelPlanner/shared/errors/')
+      || file === 'framework/error/AppError.ts'
+      || file.startsWith('support/')))
+  assert.deepEqual([...packages].sort(), ['react', 'uuid'])
+})
+
+test('Create UseCase は DI / Domain / Error 契約に依存し、具象実行・通信機構を知らない', () => {
+  const provider = `${travelPlanSource}/providers/TravelPlanRepositoryProvider.tsx`
+  const entry = `${travelPlanSource}/usecases/useTravelPlanCreateUseCase.ts`
+  const allowed = new Set([
+    entry,
+    provider,
+    `${travelPlanSource}/usecases/dto/TravelPlanInput.ts`,
+    `${travelPlanSource}/usecases/errors/TravelPlanCreateUseCaseError.ts`,
+    `${travelPlanSource}/usecases/errors/TravelPlanUseCaseErrorDefinitions.ts`,
+    // Nu の意味変換契約。具象 HTTP Repository や Schema 自体は許可しない。
+    `${travelPlanSource}/infrastructure/errors/TravelPlanRepositoryError.ts`,
+    'framework/cq-execution/usecases/CommandUseCase.ts',
+    'framework/error/AppError.ts',
+    'framework/error/UseCaseError.ts',
+    'framework/error/UseCaseErrorOptions.ts',
+    'framework/error/UseCaseErrorTranslation.ts',
+    'framework/error/RepositoryError.ts',
+    'framework/error/internal/ErrorTranslation.ts',
+    'support/DateTime/DateTimes.ts',
+    'support/DateTime/YmdFormat.ts',
+    'support/Error/Errors.ts',
+    'support/Object/Objects.ts',
+    'support/String/Strings.ts',
+    'support/Tracing/TraceId.ts',
+    'support/Uuid/Uuids.ts',
+    'support/Http/HttpStatus.ts',
+    'support/Http/errors/ApiError.ts',
+    'support/Http/errors/ApiRequestSchemaContractError.ts',
+    'support/Http/errors/ApiResponseSchemaContractError.ts',
+    'support/Http/errors/HttpApiError.ts',
+  ])
+  const { files, packages } = importGraph([entry])
+  for (const file of [
+    provider,
+    `${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`,
+    `${travelPlanSource}/domain/entities/TravelPlan.ts`,
+    `${travelPlanSource}/usecases/errors/TravelPlanCreateUseCaseError.ts`,
+    `${travelPlanSource}/infrastructure/errors/TravelPlanRepositoryError.ts`,
+    'framework/cq-execution/usecases/CommandUseCase.ts',
+    'framework/error/UseCaseErrorTranslation.ts',
+  ]) {
+    assert.ok(files.has(file), '必須依存がない: ' + file)
+  }
+  const unexpected = [...files].filter(file => !allowed.has(file)
+      && !file.startsWith(`${travelPlanSource}/domain/`)
+      && !file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')
+      && file !== 'contexts/TravelPlanner/shared/errors/DomainInvariantError.ts')
+  assert.deepEqual(unexpected, [])
+  // Zod は technical Error の type-only dependency。fetch や Next への依存は許可しない。
+  assert.deepEqual([...packages].sort(), ['react', 'uuid', 'zod'])
 })
 
 test('Query Execution は特定の Context や UI へ依存しない', () => {
@@ -53,8 +109,12 @@ test('Domain の Repository Contract と一覧データは Domain 内だけに�
   const { files, packages } = importGraph([`${travelPlanSource}/domain/repositories/TravelPlanRepository.ts`])
 
   assert.ok(files.has(`${travelPlanSource}/domain/TravelPlanSummary.ts`))
-  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)))
-  assert.deepEqual([...packages], [])
+  assert.ok([...files].every((file) => file.startsWith(`${travelPlanSource}/domain/`)
+      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')
+      || file.startsWith('contexts/TravelPlanner/shared/errors/')
+      || file === 'framework/error/AppError.ts'
+      || file.startsWith('support/')))
+  assert.deepEqual([...packages], ['uuid'])
 })
 
 test('TravelPlan Context のモジュールから UI へ逆依存しない', () => {

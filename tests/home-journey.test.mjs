@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import {
-  japanCalendarDate,
-  selectHomeJourneyPlans,
-} from '../src/ui/components/TravelPlan/HomeJourney/selectHomeJourneyPlans.ts'
+import { registerApplicationModules } from './support/registerApplicationModules.mjs'
+
+const resolver = registerApplicationModules()
+const { japanCalendarDate, selectHomeJourneyPlans } = await import('../src/ui/components/TravelPlan/HomeJourney/selectHomeJourneyPlans.ts')
+resolver.deregister()
 
 function plan(id, startDate, endDate) {
   return { id, title: id, startDate, endDate, ready: false, regions: [], visitNames: [] }
@@ -71,4 +72,17 @@ test('製品参照の固定日で通常表示と対象なしを再現する', as
   )) {
     assert.deepEqual(selectHomeJourneyPlans(plans, today).map(({ id }) => id), expectedPlanIds)
   }
+})
+
+test('帰着日未定は期間内の候補になり、帰着日確定の期間内 plan の後に取得順で並ぶ', () => {
+  const plans = [
+    plan('unknown-first', '2026-10-01', undefined),
+    plan('upcoming', '2026-11-01', undefined),
+    plan('known', '2026-10-11', '2026-10-14'),
+    plan('unknown-second', '2026-10-12', undefined),
+  ]
+  assert.deepEqual(selectHomeJourneyPlans(plans, '2026-10-12').map(({ id }) => id), [
+    'known', 'unknown-first', 'unknown-second',
+  ])
+  assert.deepEqual(selectHomeJourneyPlans([plans[1]], '2026-10-12'), [plans[1]])
 })

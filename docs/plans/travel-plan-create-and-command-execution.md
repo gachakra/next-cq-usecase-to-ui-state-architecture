@@ -155,3 +155,57 @@ Lint / Typecheck / Node tests / Build、実ブラウザ・HTTP、CI、git diff -
 Nu 固定 SHA の app/support/Http/HttpApiClient.ts は Promise-based HttpApiTransport を注入し、Nuxt Reactive API / $fetch に直接依存しない。Request schema の parse output を送信し、transport / response schema failure を区別する。HttpApiClient 本体と HttpMethod / HttpErrors / 対応 Test の直接移植を優先的に調査する。Context は schema 選択と mapping、fetch adapter は status / JSON / trace の technical boundary を所有する。Nuxt 固有 factory は移植しない。既存 Ne の Query AbortSignal を public request から transport adapter まで維持する具体案を検証する。Command に Query cancellation を流用しない。汎用 HTTP Client の採用や API 変更はまだ確定していない。
 
 実 Next/SWC の decorated method、201 / 422 / 503 / 異常応答、送信前拒否、cause / trace、内部診断非露出、POST→GET と JSON presence、既存 sample ID / visitNames と UUID v7 の整合を検証する。UUID の契約を緩めない。正式 UI Reference Handoff、実 HTTP / Browser 検証、固定 HEAD の独立最終 Review、Owner の Merge 判断は引き続き必要。
+
+## 11. #30 統合後の実装再開
+
+[Ne #30](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/30) は移植基盤として Merge 済み。再開時の main は [6243383](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/6243383ef3290aee1b123bfd1e7d64e20c845954)。元の計画を継続するが、#30 で完了した基盤を再設計しない。今回の branch は feature/travel-plan-create-execution。独立 Review 済みの #30 のコードは変更がなければ全面再 Review 不要。
+
+### 完了済み
+
+CQ Directory / QueryUseCase、CommandUseCase / ExecutionStatus、Domain / Form / Error / Schema / Mapper / Support と対応 runtime・型 Test、段階的移植の記録。固定 HEAD の独立 Review と CI（173 runtime tests）を通過。#30 の Merge は Create の製品機能完了を意味しない。
+
+### 今回の実装順序
+
+1. Home / PlanList の Named Execution Object 利用への整理（独立 Commit、挙動不変）。
+2. React State による CommandExecution / Completion / Watcher と独立 runtime・型 Test。
+3. Nu HttpApiClient の移植調査と AbortSignal / fetch adapter の適応。
+4. Create UseCase / Repository / POST / Sample Persistence の接続、実際の decorated method を SWC で検証。
+5. 任意帰着日、Summary / Fixture / Home / PlanCard / PlanList の整合。
+6. 正式 Reference 移送後に Create UI / Feedback / Navigation / 全画面 Loading を統合。
+7. 実 HTTP / Browser、既存挙動の回帰、固定 SHA の独立 Review、確立した恒久契約の文書化。
+
+### Named Execution Object（確定方針）
+
+UI Composition では planListUseCase → planListQuery、planCreateUseCase → planCreateCommand のように Domain-first の Named Object を所有し、data / error / flags / execute / refresh をその Object から参照する。Destructuring 一律禁止ではない。Render ごとの snapshot object の identity と安定した購読・operation の identity は別。Effect は実際に参照する property に依存し、Object 全体への機械的な依存・dependency の省略・不要な memoization / mutable ref / external store を導入しない。
+
+### 正式 Reference Handoff の確認
+
+再開時の Nu #135 は open、HEAD は従来の 09fd30f5ea9d3cee771962be005f40e563b00044。最新の独立 Review は f9145118024ece31bfc443ddc271e817f958b429 について条件付き受入（高さ180px以下の Toast Close の輪郭修正後の再確認が必要）。最終 Handoff の明示判定と移送 SHA の固定は確認できていない。暫定 Package は設計準備に利用し、正式移送は Principal Architect と調整する。Framework / HTTP の作業は先行可能。
+
+### 継続する未決事項
+
+§5〜8、§10 の案は引き続き実装・検証を通じて確定する。特に Completion 購読 identity / callback closure / reentry、UiError projection、HTTP transport の AbortSignal、既存 Summary の ID / region / visitNames、ready（Temporal と独立）、Navigation の失敗・中断回復を報告する。未決事項の確定と独立最終 Review を経た後、Merge は Owner の別途承認を必要とする。
+
+### 11.1 CommandExecution 初期実装と React 固有の論点
+
+今回の初期実装は useState の単一 Snapshot を維持し、内部を pendingInvocations: ReadonlySet<symbol> と outcome: CommandExecutionCompletion<Data> | undefined とした。公開 pendingCount は Set.size、data/error/status/flags は Snapshot から導出する。単純な +1/-1 は startTransition の低優先度開始更新が未 commit の間に通常優先度の完了更新を適用すると、別 Invocation の count を誤って減らし得るため、各 Invocation の ID を開始時に発行して同じ ID を完了時に削除する。Updater の外側で ID を発行し、Set を毎回 immutable に更新する。React の rebase にも対応する意図であり、Suspense / startTransition を使った実 React Test で確認する。React の未 commit 更新は公開 Snapshot に同期反映されない。この限界を隠すための ref による二重 State は持たない。Create の送信開始は通常の UI event、Navigation のみ Transition とする方針を検証する。すべての priority を跨いで厳密に現在の aggregate を観測する契約が必要なら External Store との比較材料にする。
+
+- CommandExecutionCompletionType / CommandExecutionCompletion は Success/Failure の union。undefined/void 成功、原 Error、非 Error cause を維持。UseCase の同期 throw を Promise rejection に変換し、既に settlement した Promise と同じ非同期通知経路を通す。Watcher 内の再入 execute が発行中の fan-out に割り込まない。
+- CommandExecutionCompletionSource は Mount の stable subscription identity だけを所有する。過去結果・pending 状態は保持しない。subscribeCompletion を低レベル公開境界とし、通常 UI は専用 Watcher Hook を利用。購読ごとの identity、発行開始時の購読集合、途中解除、途中追加、同期 throw / async rejection の診断を扱う。Reaction の完了を execute が await せず、Application Result へ変換しない。
+- Watcher は useLayoutEffect で subscribe / cleanup、React 19.2 useEffectEvent を Effect 内の bridge で呼び、最新 committed Callback を使用する（[React documentation](https://react.dev/reference/react/useEffectEvent)）。購読の有効期間は setup から cleanup。Snapshot object 自体は依存対象にしない。onFailure は移植済み UiError.from で投影し、Execution.error / Invocation Completion の Error は保持。
+- Mount scope で集約し、UseCase identity が変わっても進行中 Invocation を破棄しない。各 execute は呼出時の UseCase を保持。意図的な scope 変更は remount。Unmount で Watcher は解除されるが、開始済み Operation / Promise は完了する。既に開始した非同期 Reaction の cancellation は保証しない。
+- tests/command-execution.test.mjs と tests/types/CommandExecution.typecheck.ts に、単一・並行・逆順・clear・Batching・void・Error identity/cause・最新 Closure・Strict Mode・複数購読・購読解除・Unmount・UseCase identity 変更・再入・Reaction failure・priority rebase・同期 throw の順序・Input/Output の型検証を追加。初期実装に対する検証は CI と独立 Review で確認し、実際の Create の利用経路で再評価する。External Store / TanStack Query は未導入。
+
+### 11.2 HTTP Client 調査（次の接続段階）
+
+固定 Nu の app/support/Http/HttpApiClient.ts / HttpMethod.ts / HttpErrors.ts を確認。Client の request/response generic と NoInfer、parse output の送信、transport failure / schema failure の区別は維持できると考える。HttpApiTransport は同ファイルの type であり、現在 options は body/method のみ。既存 Ne の TravelPlanHttpApi.list(signal?) は fetch 前・HTTP 後・JSON 後に throwIfAborted を実施し、cache:no-store と Query stale suppression に依存する。このため HttpApiRequestOptions と HttpApiTransport options に optional AbortSignal を同時に追加し、fetch adapter に伝播する案を優先検証する。Command には signal を追加しない。fetch adapter は method / body JSON / response.ok / JSON parse / traceId / no-store を担当し、自動再試行しない。HTTP 非成功と不正 JSON の分類・abort reason と cause の保持は実接続 Test で確認する。旧 GET の Summary DTO と canonical Create DTO の整合、Repository error translation の scope は別途検証。HttpApiClient の移植・接続自体は未実施。
+
+### 11.3 Principal Architect 中間 Review 対応（2026-12-09）
+
+[Review](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/31#issuecomment-7523099653) 対象 HEAD 9fc4796898789c7542344a634333ede1b591c359。Named Execution Object、React State / CompletionSource の分離、Invocation ID Set、Completion union、UiError projection は維持する。型負例は独立した非 Hook 型検証関数に移し、Readonly 契約と負例を保持する（グローバル Lint 変更なし）。
+
+- Aggregate Pending: §11.1 の Set は他 Invocation を誤って削除しないが、未適用の開始更新まで表現するわけではない。A 開始 commit → B 開始を Transition に入れ、Suspense で保留 → A 完了 → B 開始の rebase も明示的に gate で保留 → gate 解放 → B 完了、の各 commit と Invocation Promise、通知、suspend 試行を検証する。Success/0 が実行中の B と共存し得ることを特性 Test で観測する。これは Nu の実時間 aggregate 契約の完全再現ではない。A（通常 UI Event から開始、Command 開始を Transition に入れない）を初期 Create の利用方針とし、B（適用済み Snapshot の範囲）/ C（External Store）を比較候補として区別する。A も全実行条件の厳密な同期状態を保証しない。連打抑止は製品 UI の独立した責務とし、実際の submit の検証を行う。二重 State、flushSync による補正、External Store の先行導入は行わない。
+- Subscription Lifetime: Execution の Mount scope と Watcher の Layout Effect setup/cleanup は別。Suspense による既表示 subtree の非表示中も Operation / Completion Promise と表示 State の所有者は生存し得る。非表示中の Watcher に replay しない。実 React の fallback、cleanup/setup、stable subscription source、隠れた成功/失敗、外側の継続購読、再表示後の通知を独立 Test で確認する。必須 Toast / Navigation / Focus の Watcher は Create の構成で購読期間を確保し、実際の Suspense/Navigation を検証する。Replay Queue は導入しない。
+- RegionOption.ts（Nu app/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption.ts）と readDestinationRegionQuery.ts（Nu app/ui/support/navigation/readDestinationRegionQuery.ts）は Create UI 着手時に固定 b6130c8 から元の意味境界を維持して直接移植する。RegionOption.matching の NFKC / trim / 小文字化 / カタカナ→ひらがな、名前・読み・コード部分一致、Domain 順、URL region の未知値・重複除外・順序維持を対応 Test とともに保持する。Next URL 表現は呼出側で適応する。Home Picker は Scope 外。正式 Reference Handoff は別判断。
+
+この段階は Principal Architect と担当 Architect の設計確認を優先し、羊の独立 Review はまだ依頼しない。Draft を維持し、HTTP / UI 接続の先行実装は本論点の整理後とする。上記 Test の実行結果は CI で確認して別途報告する。

@@ -45,7 +45,9 @@ export function PlanCard({
           <p className={styles.dates}>
             <time dateTime={plan.startDate}>{plan.startDate}</time>
             {' — '}
-            <time dateTime={plan.endDate}>{plan.endDate}</time>
+            {plan.endDate === undefined
+                ? <span>未定</span>
+                : <time dateTime={plan.endDate}>{plan.endDate}</time>}
           </p>
           <p className={styles.regions}>{plan.regions.join('・')}</p>
         </div>
