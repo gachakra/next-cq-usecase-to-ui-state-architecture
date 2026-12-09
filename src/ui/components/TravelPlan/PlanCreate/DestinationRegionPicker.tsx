@@ -87,14 +87,9 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
       return
     }
 
-    const viewport = popup.getBoundingClientRect()
-    const bounds = option.getBoundingClientRect()
-    if (bounds.top < viewport.top) {
-      popup.scrollTop += bounds.top - viewport.top
-    }
-    else if (bounds.bottom > viewport.top + popup.clientHeight) {
-      popup.scrollTop += bounds.bottom - viewport.top - popup.clientHeight
-    }
+    // listbox 内と外側の viewport の両方を調整する。Root の scroll-padding は
+    // Sticky Header の実寸を反映する。候補へ Focus を移さず combobox を維持する。
+    option.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
   }, [activeOption, listId])
 
   // 削除後の DOM が commit されてから Focus を移す。別の操作で Focus が
