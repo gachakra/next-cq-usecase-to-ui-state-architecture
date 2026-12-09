@@ -166,7 +166,10 @@ async function browserProbe(base, mode) {
     }
 
     async function key(name, code) {
-      await command('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name, windowsVirtualKeyCode: code })
+      await command('Input.dispatchKeyEvent', {
+        type: 'keyDown', key: name, code: name, windowsVirtualKeyCode: code,
+        ...(name === 'Enter' ? { text: '\r', unmodifiedText: '\r' } : {}),
+      })
       await command('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code })
     }
 
@@ -221,7 +224,19 @@ async function browserProbe(base, mode) {
         assert.equal(layout.stackWidth, width <= 480 ? layout.availableWidth : 320)
       }
       await viewport(390, 844)
+      const focused = await evaluate(() => {
+        const close = document.querySelector('.Toastify__toast[role="alert"] button[aria-label="通知を閉じる"]')
+        close.focus({ preventScroll: true })
+        close.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        const events = window.__planCreateProbe.closeEvents = []
+        for (const type of ['keydown', 'keypress', 'keyup', 'click']) {
+          close.addEventListener(type, event => events.push({ type, key: event.key, detail: event.detail }))
+        }
+        return document.activeElement === close
+      })
+      assert.ok(focused, 'Error Close focused after resize')
       await key('Enter', 13)
+      console.log('NE_CREATE_CLOSE_EVENTS', mode, JSON.stringify(await evaluate(() => window.__planCreateProbe.closeEvents)))
       await poll(() => evaluate(message => !Array.from(document.querySelectorAll('[role="alert"]'))
           .some(node => node.textContent.includes(message)), message), mode + ' Error close')
       assert.ok(await evaluate(() => document.activeElement === document.querySelector('button[type="submit"]')))
