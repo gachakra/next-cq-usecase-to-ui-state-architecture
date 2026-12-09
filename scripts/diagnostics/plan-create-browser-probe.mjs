@@ -208,7 +208,7 @@ async function browserProbe(base, mode) {
     await fill('input[type="date"]:not([required])', '')
     await fill('textarea', ' 海辺の説明 ')
     await evaluate(() => Array.from(document.querySelectorAll('button')).find(button => button.textContent === 'ハイライトを追加').click())
-    await poll(() => evaluate(() => document.querySelector('fieldset fieldset input')), mode + ' highlight row')
+    await poll(() => evaluate(() => !!document.querySelector('fieldset fieldset input')), mode + ' highlight row')
     assert.equal(await evaluate(() => document.querySelector('button[type="submit"]').disabled), true)
     await fill('fieldset fieldset input', ' 海岸 ')
     await poll(() => evaluate(() => !document.querySelector('button[type="submit"]').disabled), mode + ' valid form')
