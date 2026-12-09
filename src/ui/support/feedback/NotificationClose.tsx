@@ -55,7 +55,7 @@ export function NotificationClose({ closeToast, restoreFocus, canFocusOnReveal }
 
 function focusRemainingNotice(closedButton: HTMLButtonElement) {
   const stack = closedButton.closest(`.${styles.container}`)
-  const buttons = stack?.querySelectorAll<HTMLButtonElement>(`[role="alert"] .${styles.close}`)
+  const buttons = stack?.querySelectorAll<HTMLButtonElement>(`:is([role="alert"], [role="status"]) .${styles.close}`)
   const nextButton = Array.from(buttons ?? []).find((button) => button !== closedButton)
   focusAndReveal(nextButton)
 }

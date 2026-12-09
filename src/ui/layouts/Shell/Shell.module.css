@@ -138,12 +138,12 @@
 }
 
 .nav a:hover,
-.nav a[aria-current='page'] {
+.nav a:is([aria-current='page'], [aria-current='location']) {
   background: var(--paper-deep);
   color: var(--moss-dark);
 }
 
-.nav a[aria-current='page'] {
+.nav a:is([aria-current='page'], [aria-current='location']) {
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }

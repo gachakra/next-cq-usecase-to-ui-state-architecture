@@ -11,7 +11,9 @@ export function NavigationLinks({ pathname }: { pathname: string }) {
         <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}>
           ホーム
         </Link>
-        <Link href="/travel-plans" aria-current={pathname === '/travel-plans' ? 'page' : undefined}>
+        <Link href="/travel-plans" aria-current={pathname === '/travel-plans'
+                ? 'page'
+                : pathname === '/travel-plans/new' ? 'location' : undefined}>
           旅行プラン一覧
         </Link>
         <Link
