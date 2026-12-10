@@ -627,6 +627,7 @@ async function createBrowserProbe(base, mode) {
 
     await fill('input[maxlength="80"]', '  CI browser の旅  ')
     await fill('input[type="date"][required]', '2027-04-13')
+    await evaluate(() => document.querySelector('input[type="date"]:not([required])').focus())
     await fill('input[type="date"]:not([required])', '2027-04-10')
     await evaluate(() => document.querySelector('textarea').focus())
     assert.deepEqual(await evaluate(() => Array.from(document.querySelectorAll('input[type="date"]')).map(input => input.value)),
