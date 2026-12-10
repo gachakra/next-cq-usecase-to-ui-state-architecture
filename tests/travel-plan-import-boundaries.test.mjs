@@ -126,6 +126,14 @@ test('TravelPlan Context のモジュールから UI へ逆依存しない', () 
   assert.deepEqual([...files].filter((file) => file.startsWith('ui/')), [])
 })
 
+test('Home の selector は Domain と Presentation の純粋な計算だけを利用する', () => {
+  const entry = `${travelPlanSource}/presentation/selectors/selectHomeJourneyPlans.ts`
+  const { files, packages } = importGraph([entry])
+  assert.ok(files.has(`${travelPlanSource}/domain/statuses/TravelPlanTemporalStatus.ts`))
+  assert.ok([...files].every(file => file === entry || file.startsWith(`${travelPlanSource}/domain/`)))
+  assert.deepEqual([...packages], [])
+})
+
 test('PlanCreateDraft は React や DOM から独立した Presentation の編集 Model', () => {
   const draft = `${travelPlanSource}/presentation/view-models/PlanCreateDraft.ts`
   const { files, packages } = importGraph([draft])

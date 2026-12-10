@@ -11,7 +11,9 @@ import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import styles from './HomeJourney.module.css'
 import { PlanCard } from '../PlanCard/PlanCard'
-import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
+import { selectHomeJourneyPlans } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/selectors/selectHomeJourneyPlans'
+import { DateTimes } from '@/support/DateTime/DateTimes'
+import { TokyoYmdFormatter } from '@/ui/support/date/formatters/TokyoYmdFormatter'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
@@ -85,7 +87,10 @@ export function HomeJourney() {
   const plans = planListQuery.isSuccess
       && planListQuery.data !== undefined
       && planListQuery.completedAt !== undefined
-      ? selectHomeJourneyPlans(planListQuery.data, japanCalendarDate(new Date(planListQuery.completedAt)))
+      ? selectHomeJourneyPlans(
+          planListQuery.data,
+          DateTimes.formatYmd(new Date(planListQuery.completedAt), TokyoYmdFormatter),
+      )
       : []
 
   let status = ''
