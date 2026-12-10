@@ -234,7 +234,8 @@ test('共有 Header / Shell と通常 Navigation は開発用 Test Harness に�
 
   assert.ok(files.has(header))
   assert.ok(files.has(`${shell}NavigationLinks.tsx`))
-  assert.ok([...files].every((file) => file.startsWith(shell) || file.startsWith('ui/support/feedback/')))
+  assert.ok([...files].every((file) => file.startsWith(shell) || file.startsWith('ui/support/feedback/')
+      || file === 'ui/support/interaction/focusAndReveal.ts'))
 
   for (const file of [header, `${shell}Shell.tsx`, `${shell}Navigation.tsx`, `${shell}NavigationLinks.tsx`]) {
     const source = readFileSync(resolve(sourceRoot, file), 'utf8')

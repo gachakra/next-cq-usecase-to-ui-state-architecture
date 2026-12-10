@@ -10,7 +10,7 @@ import { useTravelPlanCreateUseCase } from '@/contexts/TravelPlanner/kernel/Trav
 import { useCommandExecution } from '@/framework/cq-execution/command/useCommandExecution'
 import { useCommandWatcher } from '@/framework/cq-execution/command/useCommandWatcher'
 import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
-import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
+import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import { notifySuccess } from '@/ui/support/feedback/notifySuccess'
 import { BlockingLoadingDialog } from '@/ui/parts/BlockingLoadingDialog/BlockingLoadingDialog'

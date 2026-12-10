@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { MouseEvent } from 'react'
-import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
+import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
 import { isKeyboardClick } from '@/ui/support/interaction/isKeyboardClick'
 import { RemoveItemButton } from './RemoveItemButton'
 import styles from './HighlightEditor.module.css'
