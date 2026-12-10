@@ -16,7 +16,7 @@ const styles = registerHooks({
 })
 const resolver = registerApplicationModules()
 const { HighlightEditor } = await import('../src/ui/components/TravelPlan/PlanCreate/HighlightEditor.tsx')
-const { PlanCreateDraft } = await import('../src/ui/components/TravelPlan/PlanCreate/PlanCreateDraft.ts')
+const { PlanCreateDraft } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/PlanCreateDraft.ts')
 resolver.deregister()
 styles.deregister()
 
