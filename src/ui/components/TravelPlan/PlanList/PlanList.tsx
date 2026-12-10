@@ -54,7 +54,7 @@ export function PlanList() {
           if (!heading?.isConnected || heading.getClientRects().length === 0) {
             return false
           }
-  
+
           const action = refreshRef.current
           return focusAndReveal(action?.closest('[inert]') ? heading : action)
         },

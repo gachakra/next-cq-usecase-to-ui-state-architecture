@@ -59,7 +59,7 @@ export function HomeJourney() {
           if (!heading?.isConnected || heading.getClientRects().length === 0) {
             return false
           }
-  
+
           const action = retryRef.current ?? allPlansRef.current
           return focusAndReveal(action?.closest('[inert]') ? heading : action)
         },
