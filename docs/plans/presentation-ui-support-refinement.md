@@ -64,3 +64,32 @@ Ne base: `58a4f3407cb44d5b8cc83aeee1a07f05cbb5add7`。比較する Nu の固定 
 | focusAndReveal | 現在の所有場所は feedback だが、汎用 DOM Focus / Scroll 操作。#34 統合後に全 caller を調べ、interaction への分類変更を検討する。 |
 
 上記は先行実装・比較時点の記録であり、#35 の最終受入を意味しない。#34 を先に独立 Review / Merge し、その後 #35 の残件、Browser 回帰、最終 CI・独立 Review に進む。
+
+## #34 統合後の実装と回帰検証（2026-12-11）
+
+#34 は羊の独立 APPROVE と Owner 承認を経て [911809a](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/911809ad40d9291f680dd7fb833dc7b2ec55640b) で main に統合した。#35 は [170fb71](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/170fb71f719f730e7ec51686e840c72e28d8bb79) で main を Merge Commit として取り込んだ。両側の変更パスに重複はなく、履歴の書換えはない。
+
+### 確定した実装範囲
+
+| 項目 | 実装・判断 |
+| --- | --- |
+| TokyoYmdFormatter / Home selector | [599c2ee](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/599c2eed9c548375c88fb65a10a801e54290d0bf)。Nu の Formatter を同一 Blob で採用。DateTimes.formatYmd と組み合わせ、Query completedAt を基準とする既存契約を維持。japanCalendarDate を除去し、selectHomeJourneyPlans は TravelPlan presentation/selectors に移動。JST 境界・gregory / latn・年の固定幅・既存選別順の Test を維持・追加。type-only の Place Domain 依存も含めた graph test に修正した。 |
+| LoadingLabel | [472f7c4](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/472f7c434234ac695f1e16a9d0f107c7ca237412)。現行の fetch / save だけを named value として採用。未使用 label / useLoadingLabel は導入しない。LoadingRegion と BlockingLoadingDialog は label を受け取る汎用 UI のまま。 |
+| focusAndReveal | [400e124](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/400e124cd6553007149b58ad4fce4c22921962e7)。汎用 DOM Focus / Scroll 操作を interaction へ同一 Blob で移動。通知だけでなくフォーム・Picker・Retry から参照する責務を明示。 |
+| useQueryRefreshFocus | [616f5f5](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/616f5f5d6590aab577ac6c4835012dd2e069e713)。Nu の watch / nextTick / Modal release 契約は直接移植しない。Home/List の受理された refresh に対応する Focus intent を ref に記録し、既存と同じ pending / success の commit 後に消費。Focus が body に戻った場合だけ復帰する。元の Control の Focus を基準とするため Keyboard 限定に変更しない。Home の成否別 target、List の成功時のみの target は caller が選ぶ。Query State を複製せず、Query Watcher の契約も変更しない。Pending commit が省略され成否も変わらない場合の既存 Focus 契約は拡張しない。 |
+| useRemovalFocus | 同じ commit。Picker / Highlight の実在する削除後 Focus intent を共有。Keyboard 相当の click、次／前 item の identity、DOM commit 後の一度だけの消費を担当。item の削除、配列順序、最後の item の target、ref map は caller が所有する。disabled・別 Control への Focus 移動は尊重。Retry と削除の異なる lifecycle を一つにまとめない。 |
+| RoutePath | [51fc609](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/51fc609607d38ba669c9835a237418c53743777f)。既存の公開 Home / List / Create / PlaceList の URL と既存 detail link の segment encoding を所有。Nu RouteName の移植ではない。未実装 route の存在を保証せず、API URL・Query identity・filesystem routing・Test Rewrite を含めない。Test Harness の公開 pathname との一致を Test し、Proxy が UI に依存する構造にしない。 |
+| OptionPointerSelection / planCover 等 | 先行記録の見送り理由を維持。Picker の gesture duration / release / scroll 条件を変えず、単独 consumer のため別 gesture abstraction は作らない。planCover は現行 PlanCard の asset policy に留める。Nu の14 UI Support ファイル全てを固定 source で確認済み。 |
+
+直接移植した TokyoYmdFormatter / isKeyboardClick、移動した PlanCreateDraft / focusAndReveal は移植元・移動元と同一 Blob 内容であることを確認した。実装・テストを追加しても Query / Command の意味契約・Provider・HTTP・製品 UI/CSS・Workflow は変更していない。
+
+### 検証証拠
+
+- [恒久 Test の最終製品 SHA 403c3f9](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/403c3f9a0f48a9be8fa39508babe2c5499b24b02)、[通常 CI 48648120219](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48648120219): locked install / Lint / Typecheck / 282 runtime tests（fail 0 / skip 0）/ Production Build 成功。既存 #34 の Test を維持し、JST formatter / selector、Draft boundary、pointer origin classification、Picker・Highlight component、RoutePath / test routing、実 React + happy-dom の Query refresh focus intent の検証を追加した。
+- [初回診断 9cd0de8](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48648255854) は旧 Create 診断の native date focus 設定不足で失敗。実装 #32 で既に確定した blur / submit 境界を再現するため診断だけを修正。
+- [修正診断 94bd81a](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48648330181): Production の Home / List / Create、touch scroll / cancel / tap、422 / trace / focus、POST 201、navigation recovery、native month keyboard と2つの日付確定経路、Picker の viewport をすべて確認。Development Home / List も成功。Development Create の極短 viewport の Toast Close geometry に失敗したため、CSS / 製品変更なしで resize 後の計測 timing を切り分けた。
+- [再診断 SHA 2875805](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/28758052e87e146c1201b6532098ae16399f8db8)・[CI 48648841311](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48648841311)・[診断 source](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/28758052e87e146c1201b6532098ae16399f8db8/scripts/diagnostics/presentation-ui-support-browser-probe.mjs)。再診断は実行中。 既存検証条件を緩めず、resize 後に一度の focus / scroll を行い可視性の観測を安定させる。installed @types/react の FormEvent deprecated / SubmitEvent declaration の確認も含む。製品 src tree は 403c3f9 から同一。
+- Browser failure の 503 は Browser 内の制御応答、Create 422 / 201 は実 API。成功 GET は実 API。物理 Touch / Pen、AT、OS IME、Safari / Firefox、Screen Reader、全 timing / viewport の組合せは未検証。Chrome の touch emulation と happy-dom の pointer event test を区別する。
+- ChatGPT 一時環境は GitHub の DNS 解決不可、Node 22.16.0（Repository は 24.22.3）。locked install / runtime / browser は GitHub Actions を利用。IntelliJ CLI は利用できないため限定 Diff の目視確認を行い、IDE の出力と完全一致するとは主張しない。
+- #35 は Draft のまま。一時診断コードの除去、再診断結果、最終 HEAD の通常 CI / CodeQL、独立 Review は未完了。
+Merge は Owner 判断。
