@@ -19,25 +19,27 @@ flowchart TD
 
 **命令的な UseCase をシームレスに UI へ接続し、宣言的に扱うための Next.js / React / TypeScript Architecture Reference Implementation です。**
 
-UseCase は Query と Command に分かれますが、どちらも Execution State へ適応され、UI からは一貫した語彙で扱えます。
+UseCase は Query と Command に分かれますが、どちらも Reactive State へ適応され、UI からは一貫した語彙で扱えます。旅行プランを管理するアプリケーションを題材に、Architecture の実装と検証を行っています。
 
-Architecture の適用範囲もアプリケーションの機能も、まだ発展途上です。
+また、このリポジトリは、ミニマルなアプリから大規模な開発までを見据えた構造の実現に挑戦しています。
 
-先行して開発している [Nuxt 4 版](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture) もあり、そちらは小規模ながらもアプリケーションとして一定の機能を備えています。
+小さく始められる柔軟性を持ちながら、多様なフロントエンドの責務をどのように分類するか、拡張に対しても整合性を損なわず、破綻を招かない一貫したルールをアプリケーション全体でいかに確立できるかを、実際の実装と検証を通して探求する試みでもあります。
 
-Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architecture の考え方をベースとした責務・境界・依存関係の整理や、フロントエンド固有の責務の分類、小さなアプリから大規模な開発までを見据えた構造のあり方についても探求しています。
+さらに、AI 時代における Architecture のあり方を考えるとともに、AI Agent を活用した開発プロセスそのものも検証の対象とし、開発ルールやドキュメントの整備、計測・分析を通じて継続的な改善を行っています。
 
-## Relationship with the Nuxt version（Nuxt 版との関係）
+本リポジトリは開発開始からまだ日が浅く、発展途上にあります。より広範な Architecture の実装に関心のある方は、次に紹介する Nuxt 版もご覧ください。
 
-どちらも旅行プランを題材とした同じアプリケーションを実装していますが、単純な移植ではありません。
+## Nuxt version（Nuxt 版）
 
-始めは Nuxt 版から抽出した HTML / CSS の UI リファレンスと機能仕様のみを AI Agent に渡し、Nuxt 側の Architecture の存在は知らせずに、Next.js / React における設計・実装を任せるところからスタートしました。その過程で生じた課題への対応を通じて、Nuxt 版で培ってきた設計思想や責務分離の有用性を改めて見出しました。
+先行して開発している [Nuxt 4 版](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture) があります。
 
-UseCase と UI を接続する仕組みは、それぞれの Framework の特性に応じて独自に発展させる一方、UseCase からその背後の Domain / Repository / HTTP Boundary に至るまでの実装は Nuxt 版から原則として直接移植し、Framework 間での可搬性を検証しています。現時点では良好な結果が得られています。
+Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architecture の考え方をベースとした責務・境界・依存関係の整理や、フロントエンド固有の責務の分類など、フロントエンド全体の構造のあり方についても探求しています。また、小規模ながらもアプリケーションとして一定の機能を備えています。
 
-また、両実装の知見は相互に還元されていきます。
+本リポジトリでは、UseCase からその背後の Domain / Repository / HTTP Boundary に至るまでの実装を Nuxt 版からほとんどそのまま移植し、Framework 間での可搬性を検証しています。
 
-詳細は [移植記録](docs/plans/travel-plan-create-migration-record.md) と [Command Execution の設計変遷](docs/architecture-evolution/travel-plan-command-execution.md) を参照してください。
+一方で、UseCase と UI を接続する仕組みは React / Next.js の特性に応じて独自に発展しており、共通する設計思想のもと、それぞれの Framework の特性に応じて Architecture がどのように発展していくのかも観測・探求しています。
+
+可搬性に関しては、現時点では良好な結果が得られています。また、両実装の知見は相互に還元されていきます。共通する設計思想を出発点としながら、異なる Framework での実践を通じて、その設計思想自体もさらに深めていきたいと考えています。
 
 ## Core idea（中心となる考え方）
 
@@ -47,9 +49,9 @@ UI は取得結果・実行中の表示・操作可否等を Execution State か
 
 Query と Command の異なる実行特性を尊重しながら、UI から一貫した考え方で扱えるようにすることを目的としています。通信や送受信 Schema、Error の意味変換は、原則として UseCase とその背後の適切な Boundary に配置します。
 
-## Example application（サンプルアプリケーション）
+詳細は [移植記録](docs/plans/travel-plan-create-migration-record.md) と [Command Execution の設計変遷](docs/architecture-evolution/travel-plan-command-execution.md) を参照してください。
 
-旅行プランを管理するアプリケーションを題材に、Architecture の実装と検証を行っています。
+## Example application（サンプルアプリケーション）
 
 現在の実装は Home・旅行プラン一覧の取得と表示、旅行プランの新規作成（基本情報）、入力検証、HTTP を介した保存、実行状態に応じた UI 制御と Error Handling 等に限られます。Detail / Edit、訪問予定や予算管理などはまだ実装していません。保存先は一時的なデータストアであり、本番運用に必要な永続化・認証・利用者分離等は別の課題です。
 
