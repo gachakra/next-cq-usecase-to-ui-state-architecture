@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
 import styles from './Shell.module.css'
 
 /**
@@ -8,17 +9,17 @@ import styles from './Shell.module.css'
 export function NavigationLinks({ pathname }: { pathname: string }) {
   return (
       <nav className={styles.nav} aria-label="メインナビゲーション">
-        <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}>
+        <Link href={RoutePath.Home} aria-current={pathname === RoutePath.Home ? 'page' : undefined}>
           ホーム
         </Link>
-        <Link href="/travel-plans" aria-current={pathname === '/travel-plans'
+        <Link href={RoutePath.TravelPlanList} aria-current={pathname === RoutePath.TravelPlanList
                 ? 'page'
-                : pathname === '/travel-plans/new' ? 'location' : undefined}>
+                : pathname === RoutePath.TravelPlanCreate ? 'location' : undefined}>
           旅行プラン一覧
         </Link>
         <Link
-            href="/places"
-            aria-current={pathname === '/places' ? 'page' : undefined}
+            href={RoutePath.PlaceList}
+            aria-current={pathname === RoutePath.PlaceList ? 'page' : undefined}
             prefetch={false}
         >
           場所の一覧

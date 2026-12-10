@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import { NextRequest } from 'next/server.js'
-import { toPublicTravelPlanPathname } from '../src/app/(test-pages)/travelPlanTestRoutes.ts'
+import { toPublicTravelPlanPathname, travelPlanTestPaths } from '../src/app/(test-pages)/travelPlanTestRoutes.ts'
+import { RoutePath } from '../src/ui/support/navigation/RoutePath.ts'
 import { isTravelPlanTestCase } from '../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/repositories/testing/TravelPlanTestCase.ts'
 
 const proxyModule = new URL('../src/proxy.ts', import.meta.url)
@@ -89,4 +90,10 @@ test('Test Navigation は公開 URL と内部 Rewrite 先から同じ現在地�
   ]) {
     assert.equal(toPublicTravelPlanPathname(pathname), expected)
   }
+})
+
+test('公開 RoutePath と Test Harness の公開 pathname は一致する', () => {
+  assert.deepEqual(Object.keys(travelPlanTestPaths), [RoutePath.Home, RoutePath.TravelPlanList])
+  assert.equal(toPublicTravelPlanPathname('/__test/home'), RoutePath.Home)
+  assert.equal(toPublicTravelPlanPathname('/__test/travel-plans'), RoutePath.TravelPlanList)
 })

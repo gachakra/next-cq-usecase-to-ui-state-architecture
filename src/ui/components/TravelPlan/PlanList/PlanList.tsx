@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
 import { useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
@@ -88,7 +89,7 @@ export function PlanList() {
                 <h1 id="list-title" ref={headingRef} tabIndex={-1}>旅行プラン一覧</h1>
               </div>
               <div className={styles.actions} inert={planListQuery.isPending}>
-                <Link className={styles.createLink} href="/travel-plans/new" prefetch={false}>
+                <Link className={styles.createLink} href={RoutePath.TravelPlanCreate} prefetch={false}>
                   <span className={styles.createIcon} aria-hidden="true">+</span>
                   新しいプランを作成
                 </Link>

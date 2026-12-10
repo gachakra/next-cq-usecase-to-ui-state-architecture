@@ -235,7 +235,8 @@ test('共有 Header / Shell と通常 Navigation は開発用 Test Harness に�
   assert.ok(files.has(header))
   assert.ok(files.has(`${shell}NavigationLinks.tsx`))
   assert.ok([...files].every((file) => file.startsWith(shell) || file.startsWith('ui/support/feedback/')
-      || file === 'ui/support/interaction/focusAndReveal.ts'))
+      || file === 'ui/support/interaction/focusAndReveal.ts'
+      || file === 'ui/support/navigation/RoutePath.ts'))
 
   for (const file of [header, `${shell}Shell.tsx`, `${shell}Navigation.tsx`, `${shell}NavigationLinks.tsx`]) {
     const source = readFileSync(resolve(sourceRoot, file), 'utf8')
@@ -243,7 +244,7 @@ test('共有 Header / Shell と通常 Navigation は開発用 Test Harness に�
   }
 
   const links = readFileSync(resolve(sourceRoot, `${shell}NavigationLinks.tsx`), 'utf8')
-  assert.match(links, /href="\/travel-plans"/)
+  assert.match(links, /href=\{RoutePath\.TravelPlanList\}/)
 })
 
 test('開発用 Navigation は通常の描画と Test Route の変換だけを利用する', () => {
@@ -252,7 +253,8 @@ test('開発用 Navigation は通常の描画と Test Route の変換だけを�
   assert.ok(files.has('app/(test-pages)/travelPlanTestRoutes.ts'))
   assert.ok(files.has('ui/layouts/Shell/NavigationLinks.tsx'))
   assert.ok([...files].every((file) => file.startsWith('app/(test-pages)/')
-      || file.startsWith('ui/layouts/Shell/')))
+      || file.startsWith('ui/layouts/Shell/')
+      || file === 'ui/support/navigation/RoutePath.ts'))
   assert.deepEqual([...packages].sort(), ['next/link', 'next/navigation'])
 })
 

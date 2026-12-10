@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
 import { planCover } from './planCover'
 import styles from './PlanCard.module.css'
 import type { TravelPlanSummary } from '@/contexts/TravelPlanner/kernel/TravelPlan/domain/TravelPlanSummary'
@@ -30,7 +31,7 @@ export function PlanCard({
             <Heading className={styles.cardTitle}>
               <Link
                   className={styles.cardLink}
-                  href={`/travel-plans/${encodeURIComponent(plan.id)}`}
+                  href={RoutePath.travelPlanDetail(plan.id)}
                   prefetch={false}
               >
                 {plan.title}

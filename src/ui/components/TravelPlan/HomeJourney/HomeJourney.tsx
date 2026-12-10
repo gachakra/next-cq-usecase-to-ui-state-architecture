@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
 import { useId, useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
@@ -131,7 +132,7 @@ export function HomeJourney() {
               )}
 
               {noPlans && (
-                  <Link className={styles.action} href="/travel-plans/new" prefetch={false}>
+                  <Link className={styles.action} href={RoutePath.TravelPlanCreate} prefetch={false}>
                     <span className={styles.createIcon} aria-hidden="true">+</span>
                     最初のプランを作成
                   </Link>
@@ -146,7 +147,7 @@ export function HomeJourney() {
               )}
             </LoadingRegion>
 
-            <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
+            <Link className={`${styles.action} ${styles.allLink}`} href={RoutePath.TravelPlanList} ref={allPlansRef}>
               すべてのプランを見る
             </Link>
           </section>
