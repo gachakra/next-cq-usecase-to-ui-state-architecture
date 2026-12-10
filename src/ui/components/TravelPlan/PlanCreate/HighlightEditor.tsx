@@ -22,7 +22,14 @@ interface RemovalFocus {
  * Highlight の行 identity は値とは独立。親が値と key の対応を所有し、
  * この Component は DOM 操作と削除後の Focus だけを扱う。
  */
-export function HighlightEditor({ rowKeys, values, disabled, onAdd, onChange, onRemove }: HighlightEditorProps) {
+export function HighlightEditor({
+  rowKeys,
+  values,
+  disabled,
+  onAdd,
+  onChange,
+  onRemove,
+}: HighlightEditorProps) {
 
 
   /* ===== Local Removal Focus ===== */

@@ -165,6 +165,7 @@ Section 名の候補は `Inputs` / `Dependencies` / `Query Execution` / `Command
 
 - 単純な 2 つの位置 Parameter を避けるためだけに Named Argument Object / `XxxInputs` Alias を作らない。Optional Field、Semantic Identity、長い Parameter List が理由になる場合は Object を使う。
 - Call / Declaration の位置 Argument / Parameter が **3 個以上**なら原則 1 つずつ改行する。2 個以下でも一覧性のために分けてよい。文字数閾値を強制するより Callback / Nested Array の読みやすさを保つ。
+- Object Destructuring を Parameter に使う場合も、単一の位置 Parameter として数えるだけでなく Binding Property の一覧性を考慮する。React Props を含め、**3 個以上の Binding Property は原則 1 個ずつ改行**する。1〜2 個でも Identifier / Type / Default Value が長い場合や Declaration が読みにくい場合は改行する。短い場合は Inline でよい。複数行の Object Binding は既存の `PlanCard` / `LoadingRegion` と同様に `{` の次行から 2-space indent で記述し、最後の Property にも trailing comma を置き、`}: Props)` を揃える。改行だけを理由に Parameter の構造や Property 順序を変更しない。
 - 長い Return Type は一覧性が向上する場合に Continuation Line に置いてよい。全 Return Type の必須規則ではない。`():` の境界を明確に保つ。
 - Operation Availability が単一の既存 State を越える実際の Policy を持つなら意味のある `can...` Predicate を優先する。独立した意味のない `canRefresh = !isLoading` 等の Alias を機械的に作らない。
 - Object / Type Property は恣意的な Alphabetic Sort ではなく、原則**意味の順序**（Identity と Status、関連 Date、表示 Form の順等）に従う。React Props は Caller の読み方を反映する Grouping を維持する。評価順、Spread Override、Serialization Semantics が重要な Field を並べ替えない。

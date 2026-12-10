@@ -33,7 +33,11 @@ interface RemovalFocus {
  * 選択済み地域は親の Form が所有する。検索語・展開・候補の操作状態だけを
  * Picker に閉じ、自由入力や候補の一時選択を保存対象にしない。
  */
-export function DestinationRegionPicker({ selectedIds, onChange, disabled }: DestinationRegionPickerProps) {
+export function DestinationRegionPicker({
+  selectedIds,
+  onChange,
+  disabled,
+}: DestinationRegionPickerProps) {
 
 
   /* ===== Local Interaction State / Refs ===== */

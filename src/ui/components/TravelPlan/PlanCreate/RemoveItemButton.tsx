@@ -12,7 +12,12 @@ interface RemoveItemButtonProps {
  * Create の選択地域と Highlight に共通する削除操作の表示。
  * 削除対象・Focus 移動・編集 State の更新は呼出側が所有する。
  */
-export function RemoveItemButton({ label, disabled, ref, onClick }: RemoveItemButtonProps) {
+export function RemoveItemButton({
+  label,
+  disabled,
+  ref,
+  onClick,
+}: RemoveItemButtonProps) {
   return (
       <button
           ref={ref}

@@ -8,7 +8,11 @@ type NotificationCloseProps = Pick<CloseButtonProps, 'closeToast'> & {
   canFocusOnReveal?: () => boolean
 }
 
-export function NotificationClose({ closeToast, restoreFocus, canFocusOnReveal }: NotificationCloseProps) {
+export function NotificationClose({
+  closeToast,
+  restoreFocus,
+  canFocusOnReveal,
+}: NotificationCloseProps) {
 
 
   /* ===== DOM References ===== */
