@@ -126,6 +126,17 @@ test('TravelPlan Context のモジュールから UI へ逆依存しない', () 
   assert.deepEqual([...files].filter((file) => file.startsWith('ui/')), [])
 })
 
+test('PlanCreateDraft は React や DOM から独立した Presentation の編集 Model', () => {
+  const draft = `${travelPlanSource}/presentation/view-models/PlanCreateDraft.ts`
+  const { files, packages } = importGraph([draft])
+  assert.ok(files.has(`${travelPlanSource}/presentation/view-models/TravelPlanContentForm.ts`))
+  assert.ok([...files].every(file => !file.startsWith('ui/')
+      && !file.includes('/providers/')
+      && !file.includes('/infrastructure/')
+      && !file.startsWith('framework/cq-execution/')))
+  assert.ok(!packages.has('react') && ![...packages].some(name => name.startsWith('next/')))
+})
+
 test('通常ページは HTTP Provider を使用し、テスト用やサーバー専用処理を含まない', () => {
   const { files } = importGraph([
     'app/(pages)/page.tsx',
@@ -150,6 +161,7 @@ test('Create Route は HTTP を構成し、Create UI は UseCase と Execution �
 
   for (const dependency of [
     screen,
+    `${travelPlanSource}/presentation/view-models/PlanCreateDraft.ts`,
     provider,
     repository,
     `${travelPlanSource}/usecases/useTravelPlanCreateUseCase.ts`,

@@ -15,7 +15,7 @@ import { notifySuccess } from '@/ui/support/feedback/notifySuccess'
 import { BlockingLoadingDialog } from '@/ui/parts/BlockingLoadingDialog/BlockingLoadingDialog'
 import { DestinationRegionPicker } from './DestinationRegionPicker'
 import { HighlightEditor } from './HighlightEditor'
-import { PlanCreateDraft } from './PlanCreateDraft'
+import { PlanCreateDraft } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/PlanCreateDraft'
 import styles from './PlanCreate.module.css'
 
 const ListPath = '/travel-plans'
