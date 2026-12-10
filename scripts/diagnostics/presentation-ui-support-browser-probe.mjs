@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -408,28 +408,47 @@ async function createBrowserProbe(base, mode) {
       for (const [width, height] of [[1440, 1000], [390, 844], [390, 180], [390, 145]]) {
         await viewport(width, height)
         await key('Tab', 9)
-        const layout = await evaluate(message => {
+        // Viewport の resize と Header の ResizeObserver / scroll が反映されるまで
+        // 同一の可視性条件を観測する。一度の focus / scroll 後に再操作はしない。
+        await evaluate(async message => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           const toast = Array.from(document.querySelectorAll('[role="alert"]'))
               .find(node => node.textContent.includes(message))
           const close = toast.querySelector('button[aria-label="通知を閉じる"]')
           close.focus({ preventScroll: true })
           close.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-          const stack = toast.closest('.Toastify__toast-container')
-          const bounds = close.getBoundingClientRect()
-          const scrollport = stack.getBoundingClientRect()
-          const style = getComputedStyle(close)
-          const padding = getComputedStyle(stack)
-          return {
-            focus: document.activeElement === close && close.matches(':focus-visible'),
-            outline: style.outlineWidth, offset: style.outlineOffset,
-            width: bounds.width, height: bounds.height,
-            fits: bounds.left >= scrollport.left - 1 && bounds.right <= scrollport.right + 1
-                && bounds.top >= scrollport.top - 1 && bounds.bottom <= scrollport.bottom + 1,
-            paddingBlock: padding.paddingTop, paddingInline: padding.paddingLeft,
-            stackWidth: scrollport.width,
-            availableWidth: document.documentElement.clientWidth,
-          }
         }, message)
+        let layout
+        try {
+          await poll(async () => {
+            layout = await evaluate(message => {
+              const toast = Array.from(document.querySelectorAll('[role="alert"]'))
+                  .find(node => node.textContent.includes(message))
+              const close = toast.querySelector('button[aria-label="通知を閉じる"]')
+              const stack = toast.closest('.Toastify__toast-container')
+              const bounds = close.getBoundingClientRect()
+              const scrollport = stack.getBoundingClientRect()
+              const style = getComputedStyle(close)
+              const padding = getComputedStyle(stack)
+              return {
+                focus: document.activeElement === close && close.matches(':focus-visible'),
+                outline: style.outlineWidth, offset: style.outlineOffset,
+                width: bounds.width, height: bounds.height,
+                fits: bounds.left >= scrollport.left - 1 && bounds.right <= scrollport.right + 1
+                    && bounds.top >= scrollport.top - 1 && bounds.bottom <= scrollport.bottom + 1,
+                paddingBlock: padding.paddingTop, paddingInline: padding.paddingLeft,
+                stackWidth: scrollport.width,
+                availableWidth: document.documentElement.clientWidth,
+                bounds: bounds.toJSON(), scrollport: scrollport.toJSON(),
+                scrollTop: stack.scrollTop, viewportHeight: innerHeight,
+              }
+            }, message)
+            return layout.focus && layout.width >= 44 && layout.height >= 44 && layout.fits
+          }, mode + ' stable Toast Close geometry', 3000)
+        }
+        catch (error) {
+          throw new Error('Toast Close geometry ' + JSON.stringify(layout), { cause: error })
+        }
         assert.ok(layout.focus && layout.width >= 44 && layout.height >= 44 && layout.fits,
             'Toast Close geometry ' + JSON.stringify(layout))
         assert.equal(layout.outline, '3px')
@@ -1064,6 +1083,15 @@ async function runServer(mode) {
 }
 
 try {
+  const reactTypesPackage = require.resolve('@types/react/package.json')
+  const reactTypes = readFileSync(join(dirname(reactTypesPackage), 'index.d.ts'), 'utf8')
+  const formEventStart = reactTypes.indexOf('interface FormEvent<T')
+  const formEventDoc = reactTypes.slice(reactTypes.lastIndexOf('/**', formEventStart), formEventStart)
+  // Typecheck also validates the actual React onSubmit assignment.
+  assert.ok(formEventStart >= 0 && formEventDoc.includes('@deprecated'))
+  assert.ok(reactTypes.includes('interface SubmitEvent<T'))
+  console.log('NE_REACT_SUBMIT_TYPES', JSON.parse(readFileSync(reactTypesPackage, 'utf8')).version,
+      'SubmitEvent declared / FormEvent deprecated')
   const build = spawnSync(process.execPath, [nextBin, 'build'], {
     cwd: root, env, encoding: 'utf8', timeout: 120_000, maxBuffer: 8 * 1024 * 1024,
   })
