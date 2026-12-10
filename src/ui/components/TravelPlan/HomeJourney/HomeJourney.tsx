@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
+import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
@@ -30,7 +31,6 @@ export function HomeJourney() {
   const allPlansRef = useRef<HTMLAnchorElement>(null)
   const restoreFocus = useRef(false)
   const noticeIdRef = useRef<ReturnType<typeof notifyError> | undefined>(undefined)
-  const notifiedFailure = useRef<symbol | undefined>(undefined)
   const headingId = useId()
 
 
@@ -49,26 +49,23 @@ export function HomeJourney() {
     }
   }, [planListQuery.isPending, planListQuery.isSuccess])
 
-  useEffect(function notifyHomeQueryFailure() {
-    if (planListQuery.failureId === undefined || notifiedFailure.current === planListQuery.failureId) {
-      return
-    }
+  useQueryWatcher(planListQuery, {
+    onFailure() {
+      noticeIdRef.current = notifyError(errorNotice, {
+        activeNoticeId: noticeIdRef.current,
+        restoreFocus: () => {
+          // 遷移後の通知からは現在の画面にフォーカスを移さない。
+          const heading = headingRef.current
+          if (!heading?.isConnected || heading.getClientRects().length === 0) {
+            return false
+          }
 
-    notifiedFailure.current = planListQuery.failureId
-    noticeIdRef.current = notifyError(errorNotice, {
-      activeNoticeId: noticeIdRef.current,
-      restoreFocus: () => {
-        // 遷移後の通知からは現在の画面にフォーカスを移さない。
-        const heading = headingRef.current
-        if (!heading?.isConnected || heading.getClientRects().length === 0) {
-          return false
-        }
-
-        const action = retryRef.current ?? allPlansRef.current
-        return focusAndReveal(action?.closest('[inert]') ? heading : action)
-      },
-    })
-  }, [planListQuery.failureId])
+          const action = retryRef.current ?? allPlansRef.current
+          return focusAndReveal(action?.closest('[inert]') ? heading : action)
+        },
+      })
+    },
+  })
 
 
   /* ===== Actions ===== */

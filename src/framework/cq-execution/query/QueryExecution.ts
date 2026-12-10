@@ -14,7 +14,8 @@ export interface QueryExecution<Data> {
   readonly completedAt: number | undefined
 
   /**
-   * 確定した失敗を画面の副作用で一件ずつ識別する。
+   * 受理された失敗を識別する。Pending 中は undefined となり、保持された Error を
+   * 新規失敗として観測しない。useQueryWatcher は commit された ID を観測する。
    */
   readonly failureId: symbol | undefined
 
