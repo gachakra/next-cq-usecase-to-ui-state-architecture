@@ -35,6 +35,9 @@ interface RemovalFocus {
  */
 export function DestinationRegionPicker({ selectedIds, onChange, disabled }: DestinationRegionPickerProps) {
 
+
+  /* ===== Local Interaction State / Refs ===== */
+
   const inputId = useId()
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -49,9 +52,15 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState<RegionId | undefined>(undefined)
 
+
+  /* ===== View Model / Derived State ===== */
+
   const options = RegionOption.matching(search).filter(option => !selectedIds.includes(option.value))
   const expanded = open && !disabled
   const activeOption = expanded ? options.find(option => option.value === active) : undefined
+
+
+  /* ===== Popup Operations ===== */
 
   function optionId(id: RegionId) {
     return listId + '-' + id
@@ -62,6 +71,9 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
     setActive(undefined)
     gesture.current = undefined
   }, [])
+
+
+  /* ===== Synchronization / Reactions ===== */
 
   // Pointer で外へ移動する場合は、Focus が変化しない操作も含めて閉じる。
   useEffect(function closeOutsideSearch() {
@@ -108,6 +120,9 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
         : removeButtons.current.get(intent.nextId)
     focusAndReveal(target)
   }, [selectedIds, disabled])
+
+
+  /* ===== Keyboard / Selection Actions ===== */
 
   function select(id: RegionId) {
     if (disabled || !options.some(option => option.value === id)) {
@@ -164,6 +179,9 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
     setActive(options[next].value)
   }
 
+
+  /* ===== Pointer Selection ===== */
+
   function beginGesture(event: PointerEvent<HTMLLIElement>, id: RegionId) {
     if (!event.isPrimary || event.button !== 0) {
       gesture.current = undefined
@@ -211,6 +229,9 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
     select(id)
   }
 
+
+  /* ===== Removal Action ===== */
+
   function remove(event: MouseEvent<HTMLButtonElement>, id: RegionId) {
     if (disabled) {
       return
@@ -227,6 +248,9 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
     close()
     onChange(selectedIds.filter(selected => selected !== id))
   }
+
+
+  /* ===== Rendering ===== */
 
   return (
       <div className={styles.picker}>

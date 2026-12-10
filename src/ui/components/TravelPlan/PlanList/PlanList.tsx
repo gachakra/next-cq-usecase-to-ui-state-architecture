@@ -15,13 +15,23 @@ const refreshLabel = '旅行プラン一覧を更新'
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
 export function PlanList() {
+
+
+  /* ===== Query Execution ===== */
+
   const planListUseCase = useTravelPlanListUseCase()
   const planListQuery = useQueryExecution(planListUseCase)
+
+
+  /* ===== Local Refresh Focus / Notification State ===== */
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
   const restoreFocusOnSuccess = useRef(false)
   const notifiedFailure = useRef<symbol | undefined>(undefined)
+
+
+  /* ===== Synchronization / Reactions ===== */
 
   useLayoutEffect(function restoreFocusAfterRefresh() {
     if (planListQuery.isPending || !restoreFocusOnSuccess.current) {
@@ -55,6 +65,9 @@ export function PlanList() {
     })
   }, [planListQuery.failureId])
 
+
+  /* ===== Actions ===== */
+
   function refresh() {
     const hadFocus = document.activeElement === refreshRef.current
     if (planListQuery.refresh()) {
@@ -62,7 +75,13 @@ export function PlanList() {
     }
   }
 
+
+  /* ===== View Model / Derived State ===== */
+
   const plans = planListQuery.data ?? []
+
+
+  /* ===== Rendering ===== */
 
   return (
       <LoadingRegion

@@ -39,14 +39,27 @@ type NavigationPhase = typeof NavigationPhase[keyof typeof NavigationPhase]
  */
 export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly RegionId[] }) {
 
+
+  /* ===== Dependencies ===== */
+
   const router = useRouter()
   const id = useId()
+
+
+  /* ===== Local State ===== */
+
   const [draft, setDraft] = useState(() => PlanCreateDraft.new(initialRegionIds))
   const [navigationPhase, setNavigationPhase] = useState<NavigationPhase>(NavigationPhase.Idle)
   const { form } = draft
 
+
+  /* ===== Command Execution ===== */
+
   const planCreateUseCase = useTravelPlanCreateUseCase()
   const planCreateCommand = useCommandExecution(planCreateUseCase)
+
+
+  /* ===== Local Interaction / Focus ===== */
 
   const submitButton = useRef<HTMLButtonElement>(null)
   const submitGate = useRef(false)
@@ -54,10 +67,16 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
   const failureFocus = useRef<{ readonly origin: Element | null } | undefined>(undefined)
   const recoveryButton = useRef<HTMLButtonElement>(null)
 
+
+  /* ===== View Model / Derived State ===== */
+
   const isBlocking = planCreateCommand.isPending || navigationPhase === NavigationPhase.Moving
   const canEdit = !isBlocking && !planCreateCommand.isSuccess
   // 逆順の編集中も確定後に有効になるなら submit 可能。別の入力 State は持たない。
   const canCreate = canEdit && TravelPlanContentForm.isValid(TravelPlanContentForm.orderDates(form))
+
+
+  /* ===== Navigation / Focus Operations ===== */
 
   function restoreSubmitFocus(): boolean {
     const target = submitButton.current
@@ -77,6 +96,9 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
       }
     })
   }
+
+
+  /* ===== Synchronization / Reactions ===== */
 
   useCommandWatcher(planCreateCommand, {
     onSuccess: () => {
@@ -132,6 +154,9 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
     }
   }, [navigationPhase])
 
+
+  /* ===== Actions ===== */
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -148,6 +173,9 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
     setDraft(PlanCreateDraft.commitDates)
     void planCreateCommand.execute(TravelPlanContentForm.toInput(committed.form))
   }
+
+
+  /* ===== Rendering ===== */
 
   return (
       <main className={styles.page}>
