@@ -8,13 +8,12 @@ flowchart TD
     COMMAND["CommandUseCase<br/>imperative mutation request"] --> CEXEC["useCommandExecution<br/>React Hook"]
     QUERY -.->|"Promise-based I/O (via Repository when needed)"| IOB["Infrastructure / Transport<br/>HTTP DTO + Zod boundary"]
     COMMAND -.->|"Promise-based I/O (via Repository when needed)"| IOB
-    QEXEC --> QSTATE["Query State Snapshot"]
-    CEXEC --> CSTATE["Command State Snapshot"]
-    QSTATE -->|"render / derived state"| UI["Declarative UI"]
-    CSTATE -->|"render / derived state"| UI
-    QSTATE -.->|"UI-side Effect when needed"| REACTION["Imperative UI reaction<br/>toast / navigation / focus"]
-    CEXEC --> COMPLETION["Invocation-specific Completion"]
-    COMPLETION -->|"useCommandExecutionWatcher"| REACTION
+    QEXEC --> QOUT["Query Execution Output<br/>State Snapshot"]
+    CEXEC --> COUT["Command Execution Output<br/>State Snapshot + Completion"]
+    QOUT -->|"State Snapshot / render"| UI["Declarative UI"]
+    COUT -->|"State Snapshot / render"| UI
+    QOUT -.->|"State / UI Effect"| REACTION["Imperative UI reaction<br/>toast / navigation / focus"]
+    COUT -.->|"Invocation Completion / watcher"| REACTION
 ```
 
 **命令的な UseCase をシームレスに UI へ接続し、宣言的に扱うための Next.js / React / TypeScript Architecture Reference Implementation です。**
