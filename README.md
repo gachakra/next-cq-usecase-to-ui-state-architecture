@@ -30,7 +30,7 @@ UseCase は Query と Command に分かれますが、どちらも Reactive Stat
 
 ## Nuxt version（Nuxt 版）
 
-先行して開発している [Nuxt 4 版](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture) があります。
+先行して開発している [Nuxt 4 版](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture) もあります。
 
 Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architecture の考え方をベースとした責務・境界・依存関係の整理や、フロントエンド固有の責務の分類など、フロントエンド全体の構造のあり方についても探求しています。また、小規模ながらもアプリケーションとして一定の機能を備えています。
 
