@@ -81,7 +81,7 @@ export function PlanList() {
   const plans = planListQuery.data ?? []
 
 
-  /* ===== Rendering ===== */
+  /* ===== Render ===== */
 
   return (
       <LoadingRegion

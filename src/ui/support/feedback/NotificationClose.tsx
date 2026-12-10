@@ -9,7 +9,14 @@ type NotificationCloseProps = Pick<CloseButtonProps, 'closeToast'> & {
 }
 
 export function NotificationClose({ closeToast, restoreFocus, canFocusOnReveal }: NotificationCloseProps) {
+
+
+  /* ===== DOM References ===== */
+
   const closeRef = useRef<HTMLButtonElement>(null)
+
+
+  /* ===== Effects: Notice Reveal ===== */
 
   useEffect(function revealLatestNotice() {
     const closeButton = closeRef.current
@@ -28,6 +35,9 @@ export function NotificationClose({ closeToast, restoreFocus, canFocusOnReveal }
       focusAndReveal(closeButton)
     }
   }, [canFocusOnReveal])
+
+
+  /* ===== Render ===== */
 
   return (
       <button

@@ -250,7 +250,7 @@ export function DestinationRegionPicker({ selectedIds, onChange, disabled }: Des
   }
 
 
-  /* ===== Rendering ===== */
+  /* ===== Render ===== */
 
   return (
       <div className={styles.picker}>

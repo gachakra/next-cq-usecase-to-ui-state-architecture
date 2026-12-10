@@ -70,7 +70,7 @@ export function HighlightEditor({ rowKeys, values, disabled, onAdd, onChange, on
   }
 
 
-  /* ===== Rendering ===== */
+  /* ===== Render ===== */
 
   return (
       <fieldset className={styles.highlights} disabled={disabled}>

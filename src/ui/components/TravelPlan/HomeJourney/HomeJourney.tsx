@@ -102,7 +102,7 @@ export function HomeJourney() {
   const resultAnnouncement = plans.length > 0 ? `旅行プランを${plans.length}件表示しました。` : status
 
 
-  /* ===== Rendering ===== */
+  /* ===== Render ===== */
 
   return (
       <main className={styles.page}>

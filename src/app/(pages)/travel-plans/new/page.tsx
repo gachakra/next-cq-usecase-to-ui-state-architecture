@@ -13,8 +13,14 @@ export default async function TravelPlanCreatePage({ searchParams }: {
   searchParams: Promise<{ region?: string | string[] }>
 }) {
 
+
+  /* ===== Inputs ===== */
+
   const query = await searchParams
   const initialRegionIds = readDestinationRegionQuery(query.region)
+
+
+  /* ===== Render ===== */
 
   return (
       <TravelPlanHttpApiProvider>

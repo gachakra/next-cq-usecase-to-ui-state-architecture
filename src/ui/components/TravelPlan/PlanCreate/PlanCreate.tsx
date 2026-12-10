@@ -175,7 +175,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
   }
 
 
-  /* ===== Rendering ===== */
+  /* ===== Render ===== */
 
   return (
       <main className={styles.page}>

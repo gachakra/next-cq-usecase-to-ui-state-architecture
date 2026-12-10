@@ -6,7 +6,14 @@ import { headerId } from './headerId'
 import styles from './Shell.module.css'
 
 export function Header({ navigation }: { navigation: ReactNode }) {
+
+
+  /* ===== DOM References ===== */
+
   const headerRef = useRef<HTMLElement>(null)
+
+
+  /* ===== Effects: Scroll Inset ===== */
 
   useLayoutEffect(function insetScrollTargetsBelowHeader() {
     const header = headerRef.current
@@ -28,6 +35,9 @@ export function Header({ navigation }: { navigation: ReactNode }) {
       rootStyle.removeProperty('--michi-header-height')
     }
   }, [])
+
+
+  /* ===== Render ===== */
 
   return (
       <header className={styles.header} id={headerId} ref={headerRef}>
