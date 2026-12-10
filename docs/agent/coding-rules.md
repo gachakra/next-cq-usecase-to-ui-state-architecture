@@ -155,7 +155,9 @@ export function isEmpty(value: string): boolean {
 }
 ```
 
-複数の**実際に異なる責務 Group**（Input、Data Dependency、UI Projection、Effect / Reaction、Action 等）を持つ大きな Page / Component / UI Orchestration Scope では Section Comment が有益な場合がある。使用時は `/* ===== Section Name ===== */` とし、直前に 2 空行、直後に 1 空行を置く。全 Component / Hook に Section Heading を要求しない。変数ごとの命名ではなく実際の責務境界を示す。視覚的対称性だけのための Alias や State Copy を避ける。
+複数の**実際に異なる責務 Group**（Input、Data Dependency、UI Projection、Effect / Reaction、Action 等）を持つ大きな Page / Component / UI Orchestration Scope では Section Comment が有益な場合がある。使用時は `/* ===== Section Name ===== */` とし、直前に 2 空行、直後に 1 空行を置く。全 Component / Hook に Section Heading を要求しない。ただし React Component で State / Derived State / Effect / Action / Input の解釈などと JSX の返却が同じ scope にある場合は、責務 Group を明示し、最後の JSX return の直前を `/* ===== Render ===== */` で区分することを基本とする。JSX の返却だけを行う短い Component や単一責務の Helper に機械的に追加しない。変数ごとの命名ではなく実際の責務境界を示す。
+
+Section 名の候補は `Inputs` / `Dependencies` / `Query Execution` / `Command Execution` / `Local State` / `View Model / Derived State` / `Synchronization / Reactions` / `Actions` / `Render`。固定の順序・必須セットではなく、Component の実際の構造に応じて省略・具体化する。`Render` は JSX を返す箇所を識別するための見出しであり、React の Render Phase がその箇所から開始するという意味ではない。Hook の呼出順序や処理順序は、Section の追加だけを理由に変更しない。視覚的対称性だけのための Alias や State Copy を避ける。
 
 ### Naming, call-site shape and API readability
 

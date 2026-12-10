@@ -10,7 +10,14 @@ import { toPublicTravelPlanPathname } from './travelPlanTestRoutes'
  * Link の描画は通常 UI を再利用し、test Query は引き継がない。
  */
 export function TestNavigation() {
+
+
+  /* ===== View Model / Derived State ===== */
+
   const pathname = toPublicTravelPlanPathname(usePathname())
+
+
+  /* ===== Render ===== */
 
   return <NavigationLinks pathname={pathname}/>
 }

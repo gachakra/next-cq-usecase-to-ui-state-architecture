@@ -15,7 +15,14 @@ export const metadata: Metadata = {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
+
+
+  /* ===== Dependencies ===== */
+
   const navigation = await createNavigation()
+
+
+  /* ===== Render ===== */
 
   return (
       <html lang="ja">
