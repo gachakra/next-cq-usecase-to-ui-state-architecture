@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
+import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
@@ -28,7 +29,6 @@ export function PlanList() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
   const restoreFocusOnSuccess = useRef(false)
-  const notifiedFailure = useRef<symbol | undefined>(undefined)
 
 
   /* ===== Synchronization / Reactions ===== */
@@ -44,26 +44,23 @@ export function PlanList() {
     }
   }, [planListQuery.isPending, planListQuery.isSuccess])
 
-  useEffect(function notifyPlanListQueryFailure() {
-    if (planListQuery.failureId === undefined || notifiedFailure.current === planListQuery.failureId) {
-      return
-    }
-
-    notifiedFailure.current = planListQuery.failureId
-    notifyError(errorNotice, {
-      closeOnClick: true,
-      canFocusOnReveal: () => Boolean(headingRef.current?.getClientRects().length),
-      restoreFocus: () => {
-        const heading = headingRef.current
-        if (!heading?.isConnected || heading.getClientRects().length === 0) {
-          return false
-        }
-
-        const action = refreshRef.current
-        return focusAndReveal(action?.closest('[inert]') ? heading : action)
-      },
-    })
-  }, [planListQuery.failureId])
+  useQueryWatcher(planListQuery, {
+    onFailure() {
+      notifyError(errorNotice, {
+        closeOnClick: true,
+        canFocusOnReveal: () => Boolean(headingRef.current?.getClientRects().length),
+        restoreFocus: () => {
+          const heading = headingRef.current
+          if (!heading?.isConnected || heading.getClientRects().length === 0) {
+            return false
+          }
+  
+          const action = refreshRef.current
+          return focusAndReveal(action?.closest('[inert]') ? heading : action)
+        },
+      })
+    },
+  })
 
 
   /* ===== Actions ===== */
