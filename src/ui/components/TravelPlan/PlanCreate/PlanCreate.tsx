@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { startTransition, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import type { RegionId } from '@/contexts/TravelPlanner/kernel/Place/domain/ids/RegionId'
 import { TravelPlanContentForm } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/TravelPlanContentForm'
 import { useTravelPlanCreateUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanCreateUseCase'
@@ -157,7 +157,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
 
   /* ===== Actions ===== */
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     // 通常 UI Event の同期 gate。Command 自体の aggregate pending を
