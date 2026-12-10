@@ -15,8 +15,15 @@ import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPl
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
 export function HomeJourney() {
+
+
+  /* ===== Query Execution ===== */
+
   const planListUseCase = useTravelPlanListUseCase()
   const planListQuery = useQueryExecution(planListUseCase)
+
+
+  /* ===== Local Retry Focus / Notification State ===== */
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
@@ -25,6 +32,9 @@ export function HomeJourney() {
   const noticeIdRef = useRef<ReturnType<typeof notifyError> | undefined>(undefined)
   const notifiedFailure = useRef<symbol | undefined>(undefined)
   const headingId = useId()
+
+
+  /* ===== Synchronization / Reactions ===== */
 
   useLayoutEffect(function restoreFocusAfterRetry() {
     if (planListQuery.isPending || !restoreFocus.current) {
@@ -60,12 +70,18 @@ export function HomeJourney() {
     })
   }, [planListQuery.failureId])
 
+
+  /* ===== Actions ===== */
+
   function retry() {
     const hadFocus = document.activeElement === retryRef.current
     if (planListQuery.isError && planListQuery.refresh()) {
       restoreFocus.current = hadFocus
     }
   }
+
+
+  /* ===== View Model / Derived State ===== */
 
   const showRetry = planListQuery.error !== undefined
   const noPlans = planListQuery.isSuccess && planListQuery.data?.length === 0
@@ -84,6 +100,9 @@ export function HomeJourney() {
   }
 
   const resultAnnouncement = plans.length > 0 ? `旅行プランを${plans.length}件表示しました。` : status
+
+
+  /* ===== Render ===== */
 
   return (
       <main className={styles.page}>

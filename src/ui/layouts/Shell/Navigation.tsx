@@ -8,7 +8,14 @@ import { NavigationLinks } from './NavigationLinks'
  * 初回 HTML でも現在地を表示し、遷移時は Router の更新に追従する。
  */
 export function Navigation() {
+
+
+  /* ===== View Model / Derived State ===== */
+
   const pathname = usePathname()
+
+
+  /* ===== Render ===== */
 
   return <NavigationLinks pathname={pathname}/>
 }

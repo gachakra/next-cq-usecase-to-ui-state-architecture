@@ -8,7 +8,7 @@ import type { StoredTravelPlan } from './StoredTravelPlan'
 /** 公開 Demo の技術的な保存上限。Domain の入力制約とは別。 */
 export const TravelPlanSampleLimits = {
   MaxCreatedPlans: 100,
-  LifetimeMs: 60 * 60 * 1000,
+  LifetimeMs:      60 * 60 * 1000,
 } as const
 
 /**
@@ -46,10 +46,10 @@ export class TravelPlanStore {
     }
     const candidate: StoredTravelPlan = {
       id,
-      title: request.plan_title,
+      title:                  request.plan_title,
       destination_region_ids: [...request.destination_region_ids],
-      start_date: request.start_date,
-      end_date: request.end_date,
+      start_date:             request.start_date,
+      end_date:               request.end_date,
       ...(Object.hasOwn(request, 'description') ? { description: request.description } : {}),
       highlights: [...request.highlights],
       // Deferred: visits の生成・検証は後続 Slice。

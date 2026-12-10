@@ -22,12 +22,25 @@ interface RemovalFocus {
  * Highlight の行 identity は値とは独立。親が値と key の対応を所有し、
  * この Component は DOM 操作と削除後の Focus だけを扱う。
  */
-export function HighlightEditor({ rowKeys, values, disabled, onAdd, onChange, onRemove }: HighlightEditorProps) {
+export function HighlightEditor({
+  rowKeys,
+  values,
+  disabled,
+  onAdd,
+  onChange,
+  onRemove,
+}: HighlightEditorProps) {
+
+
+  /* ===== Local Removal Focus ===== */
 
   const id = useId()
   const addButton = useRef<HTMLButtonElement>(null)
   const removeButtons = useRef(new Map<number, HTMLButtonElement>())
   const removalFocus = useRef<RemovalFocus | undefined>(undefined)
+
+
+  /* ===== Synchronization / Reactions ===== */
 
   useLayoutEffect(function restoreRemovalFocus() {
     const intent = removalFocus.current
@@ -44,6 +57,9 @@ export function HighlightEditor({ rowKeys, values, disabled, onAdd, onChange, on
     focusAndReveal(target)
   }, [rowKeys, disabled])
 
+
+  /* ===== Actions ===== */
+
   function remove(event: MouseEvent<HTMLButtonElement>, key: number) {
     if (disabled) {
       return
@@ -59,6 +75,9 @@ export function HighlightEditor({ rowKeys, values, disabled, onAdd, onChange, on
         : undefined
     onRemove(key)
   }
+
+
+  /* ===== Render ===== */
 
   return (
       <fieldset className={styles.highlights} disabled={disabled}>

@@ -27,8 +27,14 @@ export function LoadingRegion({
   children,
 }: LoadingRegionProps) {
 
+
+  /* ===== DOM References ===== */
+
   const regionRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
+
+
+  /* ===== Effects: Overlay Positioning ===== */
 
   useLayoutEffect(function positionLoadingOverlay() {
     const region = regionRef.current
@@ -86,6 +92,9 @@ export function LoadingRegion({
       overlay.style.removeProperty('--indicator-height')
     }
   }, [anchorId, coverage, isPending])
+
+
+  /* ===== Render ===== */
 
   return (
       <div

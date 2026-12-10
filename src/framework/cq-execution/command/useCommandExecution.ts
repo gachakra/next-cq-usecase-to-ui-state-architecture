@@ -34,7 +34,7 @@ export function useCommandExecution<Data, Inputs extends unknown[]>(
 
   const [snapshot, setSnapshot] = useState<CommandSnapshot<Data>>({
     pendingInvocations: new Set<symbol>(),
-    outcome: undefined,
+    outcome:            undefined,
   })
   const [completionSource] = useState(() => new CommandExecutionCompletionSource<Data>())
 
@@ -79,14 +79,14 @@ export function useCommandExecution<Data, Inputs extends unknown[]>(
               : ExecutionStatus.Error
 
   return {
-    data: outcome?.type === CommandExecutionCompletionType.Success ? outcome.data : undefined,
-    error: outcome?.type === CommandExecutionCompletionType.Failure ? outcome.error : undefined,
+    data:                outcome?.type === CommandExecutionCompletionType.Success ? outcome.data : undefined,
+    error:               outcome?.type === CommandExecutionCompletionType.Failure ? outcome.error : undefined,
     status,
     pendingCount,
-    isIdle: status === ExecutionStatus.Idle,
-    isPending: status === ExecutionStatus.Pending,
-    isSuccess: status === ExecutionStatus.Success,
-    isError: status === ExecutionStatus.Error,
+    isIdle:              status === ExecutionStatus.Idle,
+    isPending:           status === ExecutionStatus.Pending,
+    isSuccess:           status === ExecutionStatus.Success,
+    isError:             status === ExecutionStatus.Error,
     execute,
     clear,
     subscribeCompletion: completionSource.subscribe,
@@ -110,7 +110,7 @@ function invoke<Data, Inputs extends unknown[]>(
   return promise.then<CommandExecutionCompletion<Data>, CommandExecutionCompletion<Data>>(
       data => ({ type: CommandExecutionCompletionType.Success, data }),
       caught => ({
-        type: CommandExecutionCompletionType.Failure,
+        type:  CommandExecutionCompletionType.Failure,
         error: caught instanceof Error
             ? caught
             : new Error('コマンドの実行に失敗しました。', { cause: caught }),

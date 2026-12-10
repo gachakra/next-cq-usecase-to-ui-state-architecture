@@ -11,7 +11,14 @@ import styles from './BlockingLoadingDialog.module.css'
  * ブラウザ自体の Back / Reload 等を制限する契約ではない。
  */
 export function BlockingLoadingDialog({ label }: { label: string }) {
+
+
+  /* ===== DOM References ===== */
+
   const dialogRef = useRef<HTMLDialogElement>(null)
+
+
+  /* ===== Effects: Modal Lifecycle ===== */
 
   useLayoutEffect(function showBlockingModal() {
     const dialog = dialogRef.current
@@ -39,6 +46,9 @@ export function BlockingLoadingDialog({ label }: { label: string }) {
       }
     }
   }, [])
+
+
+  /* ===== Render ===== */
 
   return (
       <dialog

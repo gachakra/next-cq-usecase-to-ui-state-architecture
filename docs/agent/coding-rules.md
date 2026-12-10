@@ -114,7 +114,7 @@ if (scenarioValues.length !== 1
 />
 ```
 
-**Object / Return Shape：** Object / Type Literal の Member は通常の 2-space Nesting であり、自動的に Continuation Line になるわけではない。長い複数 Property の Object は、読みやすく IDE の現行 Property Alignment 設定と合う場合のみ対応 Value の位置を揃える。視覚的な対称性のために評価順・Spread 順を変更しない。Factory 的な Return では実質的な Operation を先に定義し、重い Logic を Return Object 内に隠さず、簡潔な Public Shape を返す。
+**Object / Return Shape：** Object / Type Literal の Member は通常の 2-space Nesting であり、自動的に Continuation Line になるわけではない。複数行の Object Literal は IntelliJ の **Align on value** を原則とする。Member 自体の Nesting は 2 spaces のまま、同じ意味の Group 内で Key（Computed Property / String Key を含む）の長さに応じてコロンの後ろの空白を増やし、Value の開始列を揃える。独立した意味の Group を区切る説明 Comment や空行がある場合は各 Group で揃えてよい。Shorthand / Spread / Method にコロンや不要な空白を追加しない。Nested Object は各階層・各 Group で独立して揃える。短い一行の Object を Alignment のためだけに展開せず、Type Literal / JSX / 文字列の内容にこの Value Alignment を機械的に適用しない。`.editorconfig` の既存 `ij_javascript_align_object_properties = 1` / `ij_typescript_align_object_properties = 1` を利用し、CI の成功だけで Alignment の遵守を保証しない。視覚的な対称性のために評価順・Spread 順を変更しない。Factory 的な Return では実質的な Operation を先に定義し、重い Logic を Return Object 内に隠さず、簡潔な Public Shape を返す。
 
 **Formatting Verification：** Lint / Test / Build 成功後も上記規則と Diff を照合する。これらは直接の Style 確認の代替ではない。IntelliJ 等の Formatter が異なる結果を出す場合、具体的な Construct と Tool / 設定を報告し、代替案を比較して安定した規則を合意してから適用範囲を拡大する。単一 File の整形を合わせるだけのために新 Formatter や Global Auto-fix を導入しない。
 
@@ -155,7 +155,9 @@ export function isEmpty(value: string): boolean {
 }
 ```
 
-複数の**実際に異なる責務 Group**（Input、Data Dependency、UI Projection、Effect / Reaction、Action 等）を持つ大きな Page / Component / UI Orchestration Scope では Section Comment が有益な場合がある。使用時は `/* ===== Section Name ===== */` とし、直前に 2 空行、直後に 1 空行を置く。全 Component / Hook に Section Heading を要求しない。変数ごとの命名ではなく実際の責務境界を示す。視覚的対称性だけのための Alias や State Copy を避ける。
+複数の**実際に異なる責務 Group**（Input、Data Dependency、UI Projection、Effect / Reaction、Action 等）を持つ大きな Page / Component / UI Orchestration Scope では Section Comment が有益な場合がある。使用時は `/* ===== Section Name ===== */` とし、直前に 2 空行、直後に 1 空行を置く。全 Component / Hook に Section Heading を要求しない。ただし React Component で State / Derived State / Effect / Action / Input の解釈などと JSX の返却が同じ scope にある場合は、責務 Group を明示し、最後の JSX return の直前を `/* ===== Render ===== */` で区分することを基本とする。JSX の返却だけを行う短い Component や単一責務の Helper に機械的に追加しない。変数ごとの命名ではなく実際の責務境界を示す。
+
+Section 名の候補は `Inputs` / `Dependencies` / `Query Execution` / `Command Execution` / `Local State` / `View Model / Derived State` / `Synchronization / Reactions` / `Actions` / `Render`。固定の順序・必須セットではなく、Component の実際の構造に応じて省略・具体化する。`Render` は JSX を返す箇所を識別するための見出しであり、React の Render Phase がその箇所から開始するという意味ではない。Hook の呼出順序や処理順序は、Section の追加だけを理由に変更しない。視覚的対称性だけのための Alias や State Copy を避ける。
 
 ### Naming, call-site shape and API readability
 
@@ -163,6 +165,7 @@ export function isEmpty(value: string): boolean {
 
 - 単純な 2 つの位置 Parameter を避けるためだけに Named Argument Object / `XxxInputs` Alias を作らない。Optional Field、Semantic Identity、長い Parameter List が理由になる場合は Object を使う。
 - Call / Declaration の位置 Argument / Parameter が **3 個以上**なら原則 1 つずつ改行する。2 個以下でも一覧性のために分けてよい。文字数閾値を強制するより Callback / Nested Array の読みやすさを保つ。
+- Object Destructuring を Parameter に使う場合も、単一の位置 Parameter として数えるだけでなく Binding Property の一覧性を考慮する。React Props を含め、**3 個以上の Binding Property は原則 1 個ずつ改行**する。1〜2 個でも Identifier / Type / Default Value が長い場合や Declaration が読みにくい場合は改行する。短い場合は Inline でよい。複数行の Object Binding は既存の `PlanCard` / `LoadingRegion` と同様に `{` の次行から 2-space indent で記述し、最後の Property にも trailing comma を置き、`}: Props)` を揃える。改行だけを理由に Parameter の構造や Property 順序を変更しない。
 - 長い Return Type は一覧性が向上する場合に Continuation Line に置いてよい。全 Return Type の必須規則ではない。`():` の境界を明確に保つ。
 - Operation Availability が単一の既存 State を越える実際の Policy を持つなら意味のある `can...` Predicate を優先する。独立した意味のない `canRefresh = !isLoading` 等の Alias を機械的に作らない。
 - Object / Type Property は恣意的な Alphabetic Sort ではなく、原則**意味の順序**（Identity と Status、関連 Date、表示 Form の順等）に従う。React Props は Caller の読み方を反映する Grouping を維持する。評価順、Spread Override、Serialization Semantics が重要な Field を並べ替えない。
