@@ -131,3 +131,15 @@ test('削除と同時に画面離脱した場合は旧行へ Focus しない', a
   assert.equal(view.rows().length, 0)
   assert.equal(document.activeElement, view.container.querySelector('#outside'))
 })
+
+test('detail 0 の実 pointer 由来 click は Keyboard 削除の Focus intent を生成しない', async t => {
+  const view = await mount(t)
+  const button = view.removeButtons()[1]
+  const next = view.removeButtons()[2]
+  await act(async () => button.focus())
+  await act(async () => button.dispatchEvent(new window.PointerEvent('click', {
+    bubbles: true, detail: 0, pointerType: 'pen', pointerId: 1, isPrimary: true,
+  })))
+  assert.deepEqual(view.rows().map(input => input.value), ['海', '街'])
+  assert.notEqual(document.activeElement, next)
+})

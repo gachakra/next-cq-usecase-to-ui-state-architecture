@@ -6,6 +6,7 @@ import { Region } from '@/contexts/TravelPlanner/kernel/Place/domain/entities/Re
 import type { RegionId } from '@/contexts/TravelPlanner/kernel/Place/domain/ids/RegionId'
 import { RegionOption } from '@/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
+import { isKeyboardClick } from '@/ui/support/interaction/isKeyboardClick'
 import { RemoveItemButton } from './RemoveItemButton'
 import styles from './DestinationRegionPicker.module.css'
 
@@ -225,7 +226,7 @@ export function DestinationRegionPicker({
   function selectByClick(event: MouseEvent<HTMLLIElement>, id: RegionId) {
     const current = gesture.current
     gesture.current = undefined
-    if (event.detail !== 0 && (!current || current.invalid
+    if (!isKeyboardClick(event.nativeEvent) && (!current || current.invalid
         || current.regionId !== id
         || current.scrollTop !== popupRef.current?.scrollTop)) {
       return
@@ -246,7 +247,7 @@ export function DestinationRegionPicker({
       return
     }
 
-    removalFocus.current = event.detail === 0
+    removalFocus.current = isKeyboardClick(event.nativeEvent)
         ? { removed: event.currentTarget, nextId: selectedIds[index + 1] ?? selectedIds[index - 1] }
         : undefined
     close()

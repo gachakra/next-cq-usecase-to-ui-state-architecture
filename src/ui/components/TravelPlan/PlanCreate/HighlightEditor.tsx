@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { MouseEvent } from 'react'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
+import { isKeyboardClick } from '@/ui/support/interaction/isKeyboardClick'
 import { RemoveItemButton } from './RemoveItemButton'
 import styles from './HighlightEditor.module.css'
 
@@ -70,7 +71,7 @@ export function HighlightEditor({
       return
     }
 
-    removalFocus.current = event.detail === 0
+    removalFocus.current = isKeyboardClick(event.nativeEvent)
         ? { removed: event.currentTarget, nextKey: rowKeys[index + 1] ?? rowKeys[index - 1] }
         : undefined
     onRemove(key)
