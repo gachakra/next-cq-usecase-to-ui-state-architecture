@@ -114,7 +114,7 @@ if (scenarioValues.length !== 1
 />
 ```
 
-**Object / Return Shape：** Object / Type Literal の Member は通常の 2-space Nesting であり、自動的に Continuation Line になるわけではない。長い複数 Property の Object は、読みやすく IDE の現行 Property Alignment 設定と合う場合のみ対応 Value の位置を揃える。視覚的な対称性のために評価順・Spread 順を変更しない。Factory 的な Return では実質的な Operation を先に定義し、重い Logic を Return Object 内に隠さず、簡潔な Public Shape を返す。
+**Object / Return Shape：** Object / Type Literal の Member は通常の 2-space Nesting であり、自動的に Continuation Line になるわけではない。複数行の Object Literal は IntelliJ の **Align on value** を原則とする。Member 自体の Nesting は 2 spaces のまま、同じ意味の Group 内で Key（Computed Property / String Key を含む）の長さに応じてコロンの後ろの空白を増やし、Value の開始列を揃える。独立した意味の Group を区切る説明 Comment や空行がある場合は各 Group で揃えてよい。Shorthand / Spread / Method にコロンや不要な空白を追加しない。Nested Object は各階層・各 Group で独立して揃える。短い一行の Object を Alignment のためだけに展開せず、Type Literal / JSX / 文字列の内容にこの Value Alignment を機械的に適用しない。`.editorconfig` の既存 `ij_javascript_align_object_properties = 1` / `ij_typescript_align_object_properties = 1` を利用し、CI の成功だけで Alignment の遵守を保証しない。視覚的な対称性のために評価順・Spread 順を変更しない。Factory 的な Return では実質的な Operation を先に定義し、重い Logic を Return Object 内に隠さず、簡潔な Public Shape を返す。
 
 **Formatting Verification：** Lint / Test / Build 成功後も上記規則と Diff を照合する。これらは直接の Style 確認の代替ではない。IntelliJ 等の Formatter が異なる結果を出す場合、具体的な Construct と Tool / 設定を報告し、代替案を比較して安定した規則を合意してから適用範囲を拡大する。単一 File の整形を合わせるだけのために新 Formatter や Global Auto-fix を導入しない。
 

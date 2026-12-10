@@ -19,9 +19,9 @@ export interface PlanCreateDraft {
 export const PlanCreateDraft = {
   new(initialRegionIds: readonly RegionId[]): PlanCreateDraft {
     return {
-      form: TravelPlanContentForm.new(initialRegionIds),
-      titleResolved: initialRegionIds.length > 0,
-      highlightKeys: [],
+      form:             TravelPlanContentForm.new(initialRegionIds),
+      titleResolved:    initialRegionIds.length > 0,
+      highlightKeys:    [],
       nextHighlightKey: 0,
     }
   },
@@ -30,7 +30,7 @@ export const PlanCreateDraft = {
     return {
       ...draft,
       titleResolved: true,
-      form: { ...draft.form, title },
+      form:          { ...draft.form, title },
     }
   },
 
@@ -41,10 +41,10 @@ export const PlanCreateDraft = {
     return {
       ...draft,
       titleResolved: draft.titleResolved || resolveTitle,
-      form: {
+      form:          {
         ...draft.form,
         destinationRegionIds: [...destinationRegionIds],
-        title: resolveTitle
+        title:                resolveTitle
             ? TravelPlanContentForm.initialTitle(destinationRegionIds)
             : draft.form.title,
       },
@@ -75,9 +75,9 @@ export const PlanCreateDraft = {
   addHighlight(draft: PlanCreateDraft): PlanCreateDraft {
     return {
       ...draft,
-      highlightKeys: [...draft.highlightKeys, draft.nextHighlightKey],
+      highlightKeys:    [...draft.highlightKeys, draft.nextHighlightKey],
       nextHighlightKey: draft.nextHighlightKey + 1,
-      form: { ...draft.form, highlights: [...draft.form.highlights, ''] },
+      form:             { ...draft.form, highlights: [...draft.form.highlights, ''] },
     }
   },
 

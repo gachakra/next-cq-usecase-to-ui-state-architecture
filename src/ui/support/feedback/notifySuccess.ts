@@ -8,13 +8,13 @@ import { NotificationClose } from './NotificationClose'
  */
 export function notifySuccess(message: string): Id {
   return toast.success(message, {
-    role: 'status',
-    autoClose: 2500,
-    closeOnClick: true,
-    pauseOnHover: true,
+    role:             'status',
+    autoClose:        2500,
+    closeOnClick:     true,
+    pauseOnHover:     true,
     pauseOnFocusLoss: true,
-    hideProgressBar: false,
-    closeButton: ({ closeToast }) => createElement(NotificationClose, {
+    hideProgressBar:  false,
+    closeButton:      ({ closeToast }) => createElement(NotificationClose, {
       closeToast,
       restoreFocus: () => false,
     }),
