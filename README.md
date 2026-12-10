@@ -19,9 +19,11 @@ flowchart TD
 
 **命令的な UseCase をシームレスに UI へ接続し、宣言的に扱うための Next.js / React / TypeScript Architecture Reference Implementation です。**
 
-現在は、旅行プランの一覧取得や新規作成といった限られた機能を通じて、Query / Command の基本的な実行モデルと UI への接続を実装・検証しています。Architecture の適用範囲もアプリケーションの機能も、まだ発展途上です。
+UseCase は Query と Command に分かれますが、どちらも Execution State へ適応され、UI からは一貫した語彙で扱えます。
 
-先行して開発している [Nuxt 4 版](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture) もあります。
+Architecture の適用範囲もアプリケーションの機能も、まだ発展途上です。
+
+先行して開発している [Nuxt 4 版](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture) もあり、そちらは小規模ながらもアプリケーションとして一定の機能を備えています。
 
 Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architecture の考え方をベースとした責務・境界・依存関係の整理や、フロントエンド固有の責務の分類、小さなアプリから大規模な開発までを見据えた構造のあり方についても探求しています。
 
@@ -29,19 +31,13 @@ Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architect
 
 どちらも旅行プランを題材とした同じアプリケーションを実装していますが、単純な移植ではありません。
 
-始めは Nuxt 版から抽出した HTML / CSS の UI リファレンスと機能仕様のみを AI Agent に渡し、Nuxt 側の Architecture の存在は知らせずに、Next.js / React における設計・実装を任せるところからスタートしました。
+始めは Nuxt 版から抽出した HTML / CSS の UI リファレンスと機能仕様のみを AI Agent に渡し、Nuxt 側の Architecture の存在は知らせずに、Next.js / React における設計・実装を任せるところからスタートしました。その過程で生じた課題への対応を通じて、Nuxt 版で培ってきた設計思想や責務分離の有用性を改めて見出しました。
 
-その過程で生じた課題を解決するために軌道修正を行ってきましたが、結果的に Nuxt 版で培ってきた設計思想や責務分離が、Next.js / React においても有用であると考えられるケースが増えてきました。
+UseCase と UI を接続する仕組みは、それぞれの Framework の特性に応じて独自に発展させる一方、UseCase からその背後の Domain / Repository / HTTP Boundary に至るまでの実装は Nuxt 版から原則として直接移植し、Framework 間での可搬性を検証しています。現時点では良好な結果が得られています。
 
-そこで旅行プランの新規作成を題材に、設計思想だけでなく、**UseCase からその背後の Domain / Repository / HTTP Boundary に至るまで、対象機能に必要な実装コードそのものを Nuxt 版から原則として直接移植する試み**を行いました。Framework に依存しない型・責務・値や Error の意味契約・対応する Test を維持しつつ、未実装機能の除外や DI・HTTP Transport・Server 環境等の必要な適応を行い、Next.js / React 上の実際の新規作成 UI と保存・一覧取得を通じて動作を確認しています。
+また、両実装の知見は相互に還元されていきます。
 
-一方、UseCase を UI に接続する Execution や UI State の管理は、React の State Snapshot / Render / Commit / Subscription といった実行モデルに適応させています。両 Framework の実行状態があらゆる条件で同じ意味を持つわけではありません。直接移植の詳細は [移植記録](docs/plans/travel-plan-create-migration-record.md)、React 固有の制約と実装上の判断は [Command Execution の設計変遷](docs/architecture-evolution/travel-plan-command-execution.md) を参照してください。
-
-共通する設計思想を持ちながらも、それぞれの Framework の特性に応じて、両 Architecture がどのような独自の発展を遂げていくのかも、このリポジトリにおける探求の一つです。
-
-また、Next.js 版で得られた知見を Nuxt 版にも還元し、双方の Architecture の改善につなげていきます。
-
-より広い機能や責務を扱う先行実装と設計思想の詳細に関心のある方は、Nuxt 版もご覧ください。
+詳細は [移植記録](docs/plans/travel-plan-create-migration-record.md) と [Command Execution の設計変遷](docs/architecture-evolution/travel-plan-command-execution.md) を参照してください。
 
 ## Core idea（中心となる考え方）
 
