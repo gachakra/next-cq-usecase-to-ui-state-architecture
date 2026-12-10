@@ -36,7 +36,7 @@ Nuxt 版では、UseCase と UI の接続だけでなく、DDD / Clean Architect
 
 本リポジトリでは、UseCase からその背後の Domain / Repository / HTTP Boundary に至るまでの実装を Nuxt 版からほとんどそのまま移植し、Framework 間での可搬性を検証しています。
 
-一方で、UseCase と UI を接続する仕組みは React / Next.js の特性に応じて独自に発展しており、共通する設計思想のもと、それぞれの Framework の特性に応じて Architecture がどのように発展していくのかも観測・探求しています。
+一方で、UseCase と UI を接続する仕組みは React / Next.js の特性に応じて独自に発展しており、共通する設計思想のもと、それぞれの Framework の特性に応じて Architecture がどのように発展していくのかも楽しみなところです。
 
 可搬性に関しては、現時点では良好な結果が得られています。また、両実装の知見は相互に還元されていきます。共通する設計思想を出発点としながら、異なる Framework での実践を通じて、その設計思想自体もさらに深めていきたいと考えています。
 
