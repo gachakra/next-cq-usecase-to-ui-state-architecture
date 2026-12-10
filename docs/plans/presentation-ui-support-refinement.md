@@ -42,3 +42,25 @@ Ne base: `58a4f3407cb44d5b8cc83aeee1a07f05cbb5add7`。比較する Nu の固定 
 ## 成果物
 
 変更前後の責務・配置・Nu から直接再利用したもの・適応したもの・見送ったもの・根拠を PR または設計記録に残す。既存の製品要件・公開契約を保つ。
+
+## 先行実装と比較記録（2026-12-11）
+
+#34 と並行しても競合しない Create 周辺のみ先に変更した。HomeJourney / PlanList は #34 の Owner 承認・Merge 後に最新 main を Merge Commit で取り込んでから変更する。
+
+| 項目 | 判断・根拠 |
+| --- | --- |
+| PlanCreateDraft | [99f307b](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/99f307b439d2a54ee0496860188f8a9a896b35e9) で TravelPlan kernel の `presentation/view-models/` へ blob 同一のまま移動。入力・生成履歴・row identity を扱う純粋な Presentation の Model。DOM / Router / Execution は依存先に含めない。テスト import の追補 [f6494c8](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/f6494c8b4898cb8f1bc5a1db986be8a1bfbdf616)。依存境界 Test を追加。 |
+| SubmitEvent | [570d203](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/570d2032caf82d502b5f4bd0d94a7bd017d65ff3) で React の `SubmitEvent<HTMLFormElement>` に型だけ変更。lockfile の `@types/react` は 19.3.0、[CI](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48637962814) で型検査と Build を含め成功。実行環境の installed declaration の直接確認は後続検証で補う。 |
+| isKeyboardClick | [a2ca90d](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/a2ca90dd4b49f5dca01775ed5b4271fb3156d434) で Nu 固定 source を直接再利用。React synthetic event の nativeEvent を渡す。detail 0 でも非空 pointerType の mouse / touch / pen は Keyboard 相当と判定しない。この狭い分類の修正は、Picker の gesture guard 迂回と Highlight / Picker の不要な削除 Focus intent を防ぐ。AT / programmatic click も Keyboard 相当になり得ることは Nu 契約と同じ。通常の Pointer 選択条件・選択時機・Focus の移動先は変更しない。純粋判定と Component Test を追加。実 Browser 検証は #35 全体の統合後。 |
+| OptionPointerSelection | 固定 source を確認。Nu は object identity / pointerup release / Touch・Pen の 500ms duration を要求し、Ne は RegionId / scrollTop / movement / pointercancel / click を用いる。直接移植は挙動変更を伴うため見送り。現時点で Ne の gesture に別 consumer はなく、共通機構の先行追加はしない。 |
+| useKeyboardRetryFocus | 固定 source は Vue watch / nextTick / modal interaction release の契約を持ち、Ne の passive/layout effect と同一ではない。直接移植は見送り。実在する Home/List の retry/refresh intent と Picker/Highlight の removal intent の小さな共有責務は #34 統合後に検討する。 |
+| LoadingLabel / useLoadingLabel | 既存 fetch/save の2文言を採用予定。現時点では複数 pending reason の優先順位選択がないため Vue computed 相当の Hook は不要。Home/List の編集は #34 統合後。 |
+| TokyoYmdFormatter / selector | TokyoYmdFormatter は固定 source を直接再利用し、DateTimes.formatYmd と組み合わせる。Home の取得完了時刻・選別結果を維持するため #34 統合後に Home と tests を合わせて変更する。 |
+| UtcMonthDayFormatter / useTodayYmd | PlanCard の YYYY-MM-DD 表示と Home の取得完了時点基準を変えない。現在の要件に利用箇所がないため見送り。 |
+| CurrencyFormatter / JpyCurrencyFormatter | Budgeting 未実装のため見送り。 |
+| RouteName / readDestinationRegionQuery | Nu named route は Next filesystem route と異なるため直接移植しない。既存 Ne decoder の契約を維持。公開 pathname の共通化は現在の参照箇所と開発用 routing の境界を確認して判断する。 |
+| Toast / createToastAdapter | Vue inject / Vue3Toastify app lifecycle を移植しない。Ne の既存 React-Toastify Stack、通知寿命、Close / Focus を維持。 |
+| PlaceIllustration / planCover | Nu は PlaceId と import 済み asset、Ne は一覧 projection の visit name と public asset filename であり契約が異なる。直接置換しない。現時点の唯一の consumer は PlanCard であり、将来 Detail 等に利用箇所が生じた段階で UI asset policy の配置を再評価する。 |
+| focusAndReveal | 現在の所有場所は feedback だが、汎用 DOM Focus / Scroll 操作。#34 統合後に全 caller を調べ、interaction への分類変更を検討する。 |
+
+上記は先行実装・比較時点の記録であり、#35 の最終受入を意味しない。#34 を先に独立 Review / Merge し、その後 #35 の残件、Browser 回帰、最終 CI・独立 Review に進む。
