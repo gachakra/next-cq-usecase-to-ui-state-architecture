@@ -16,9 +16,9 @@ flowchart TD
     COUT -.->|"Invocation Completion / watcher"| REACTION
 ```
 
-**命令的な UseCase をシームレスに UI へ接続し、宣言的に扱うための Next.js / React / TypeScript Architecture Reference Implementation です。**
+**命令的な UseCase をシームレスに UI へ接続し、宣言的に扱うための Next.js / React / TypeScript Architecture Reference Implementation です。** 旅行プランの管理アプリを題材としています。
 
-UseCase は Query と Command に分かれますが、どちらも Reactive State へ適応され、UI からは一貫した語彙で扱えます。旅行プランを管理するアプリケーションを題材に、Architecture の実装と検証を行っています。
+UseCase は Query と Command に分かれますが、どちらも Reactive State へ適応され、UI からは一貫した語彙で扱えます。
 
 また、このリポジトリは、ミニマルなアプリから大規模な開発までを見据えた構造の実現に挑戦しています。
 
