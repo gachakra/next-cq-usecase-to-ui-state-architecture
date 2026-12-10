@@ -5,7 +5,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { Region } from '@/contexts/TravelPlanner/kernel/Place/domain/entities/Region'
 import type { RegionId } from '@/contexts/TravelPlanner/kernel/Place/domain/ids/RegionId'
 import { RegionOption } from '@/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption'
-import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
+import { useRemovalFocus } from '@/ui/support/interaction/useRemovalFocus'
 import { isKeyboardClick } from '@/ui/support/interaction/isKeyboardClick'
 import { RemoveItemButton } from './RemoveItemButton'
 import styles from './DestinationRegionPicker.module.css'
@@ -23,11 +23,6 @@ interface OptionGesture {
   readonly y: number
   readonly scrollTop: number
   invalid: boolean
-}
-
-interface RemovalFocus {
-  readonly removed: HTMLButtonElement
-  readonly nextId: RegionId | undefined
 }
 
 /**
@@ -51,7 +46,6 @@ export function DestinationRegionPicker({
   const removeButtons = useRef(new Map<RegionId, HTMLButtonElement>())
   const gesture = useRef<OptionGesture | undefined>(undefined)
   const composing = useRef(false)
-  const removalFocus = useRef<RemovalFocus | undefined>(undefined)
 
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState(false)
@@ -109,22 +103,11 @@ export function DestinationRegionPicker({
     option.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
   }, [activeOption, listId])
 
-  // 削除後の DOM が commit されてから Focus を移す。別の操作で Focus が
-  // 移った場合や保存中は、古い削除操作の意図で Focus を奪わない。
-  useLayoutEffect(function restoreRemovalFocus() {
-    const intent = removalFocus.current
-    removalFocus.current = undefined
-
-    if (!intent || disabled || (document.activeElement !== document.body
-        && document.activeElement !== intent.removed)) {
-      return
-    }
-
-    const target = intent.nextId === undefined
-        ? inputRef.current
-        : removeButtons.current.get(intent.nextId)
-    focusAndReveal(target)
-  }, [selectedIds, disabled])
+  const rememberRemovalFocus = useRemovalFocus(
+      selectedIds,
+      disabled,
+      nextId => nextId === undefined ? inputRef.current : removeButtons.current.get(nextId),
+  )
 
 
   /* ===== Keyboard / Selection Actions ===== */
@@ -247,9 +230,7 @@ export function DestinationRegionPicker({
       return
     }
 
-    removalFocus.current = isKeyboardClick(event.nativeEvent)
-        ? { removed: event.currentTarget, nextId: selectedIds[index + 1] ?? selectedIds[index - 1] }
-        : undefined
+    rememberRemovalFocus(event, index)
     close()
     onChange(selectedIds.filter(selected => selected !== id))
   }

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useLayoutEffect, useRef } from 'react'
+import { useId, useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
 import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
@@ -9,6 +9,7 @@ import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/Travel
 import { LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
+import { useQueryRefreshFocus } from '@/ui/support/interaction/useQueryRefreshFocus'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import styles from './HomeJourney.module.css'
 import { PlanCard } from '../PlanCard/PlanCard'
@@ -32,25 +33,17 @@ export function HomeJourney() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
-  const restoreFocus = useRef(false)
   const noticeIdRef = useRef<ReturnType<typeof notifyError> | undefined>(undefined)
   const headingId = useId()
 
 
   /* ===== Synchronization / Reactions ===== */
 
-  useLayoutEffect(function restoreFocusAfterRetry() {
-    if (planListQuery.isPending || !restoreFocus.current) {
-      return
-    }
-
-    restoreFocus.current = false
-    // 読込中にナビゲーションなどへ移したフォーカスは維持する。
-    if (document.activeElement === document.body) {
-      const focusTarget = planListQuery.isSuccess ? headingRef.current : retryRef.current
-      focusAndReveal(focusTarget)
-    }
-  }, [planListQuery.isPending, planListQuery.isSuccess])
+  const refreshWithFocus = useQueryRefreshFocus(
+      planListQuery,
+      retryRef,
+      isSuccess => isSuccess ? headingRef.current : retryRef.current,
+  )
 
   useQueryWatcher(planListQuery, {
     onFailure() {
@@ -74,9 +67,8 @@ export function HomeJourney() {
   /* ===== Actions ===== */
 
   function retry() {
-    const hadFocus = document.activeElement === retryRef.current
-    if (planListQuery.isError && planListQuery.refresh()) {
-      restoreFocus.current = hadFocus
+    if (planListQuery.isError) {
+      refreshWithFocus()
     }
   }
 

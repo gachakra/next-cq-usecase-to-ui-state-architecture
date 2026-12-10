@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLayoutEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
 import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
@@ -9,6 +9,7 @@ import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/Travel
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
+import { useQueryRefreshFocus } from '@/ui/support/interaction/useQueryRefreshFocus'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import { PlanCard } from '../PlanCard/PlanCard'
 import styles from './PlanList.module.css'
@@ -29,21 +30,15 @@ export function PlanList() {
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
-  const restoreFocusOnSuccess = useRef(false)
 
 
   /* ===== Synchronization / Reactions ===== */
 
-  useLayoutEffect(function restoreFocusAfterRefresh() {
-    if (planListQuery.isPending || !restoreFocusOnSuccess.current) {
-      return
-    }
-
-    restoreFocusOnSuccess.current = false
-    if (planListQuery.isSuccess && document.activeElement === document.body) {
-      focusAndReveal(refreshRef.current)
-    }
-  }, [planListQuery.isPending, planListQuery.isSuccess])
+  const refreshWithFocus = useQueryRefreshFocus(
+      planListQuery,
+      refreshRef,
+      isSuccess => isSuccess ? refreshRef.current : undefined,
+  )
 
   useQueryWatcher(planListQuery, {
     onFailure() {
@@ -67,10 +62,7 @@ export function PlanList() {
   /* ===== Actions ===== */
 
   function refresh() {
-    const hadFocus = document.activeElement === refreshRef.current
-    if (planListQuery.refresh()) {
-      restoreFocusOnSuccess.current = hadFocus
-    }
+    refreshWithFocus()
   }
 
 
