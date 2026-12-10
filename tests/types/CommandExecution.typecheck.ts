@@ -2,7 +2,7 @@ import type { CommandUseCase } from '@/framework/cq-execution/usecases/CommandUs
 import type { CommandExecution } from '@/framework/cq-execution/command/CommandExecution'
 import { CommandExecutionCompletionType } from '@/framework/cq-execution/command/CommandExecutionCompletion'
 import { useCommandExecution } from '@/framework/cq-execution/command/useCommandExecution'
-import { useCommandExecutionWatcher } from '@/framework/cq-execution/command/useCommandExecutionWatcher'
+import { useCommandWatcher } from '@/framework/cq-execution/command/useCommandWatcher'
 import type { UiError } from '@/framework/error/UiError'
 
 export function useCommandContractTypecheck(
@@ -14,7 +14,7 @@ export function useCommandContractTypecheck(
   const checked: CommandExecution<{ id: string }, [string, number]> = command
   void checked
 
-  useCommandExecutionWatcher(command, {
+  useCommandWatcher(command, {
     onSuccess: created => {
       const id: string = created.id
       void id
@@ -24,7 +24,7 @@ export function useCommandContractTypecheck(
       void failure
     },
   })
-  useCommandExecutionWatcher(voidCommand, {
+  useCommandWatcher(voidCommand, {
     onSuccess: value => {
       const result: void = value
       void result

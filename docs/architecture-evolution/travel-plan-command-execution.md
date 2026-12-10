@@ -9,7 +9,7 @@ Query / Command は UI に依存しない Application Operation である。Ne �
 - [CommandUseCase](../../src/framework/cq-execution/usecases/CommandUseCase.ts) は命令的な操作契約。
 - [useCommandExecution](../../src/framework/cq-execution/command/useCommandExecution.ts) は Mount scope の単一 State Snapshot と stable CompletionSource を所有。
 - [CommandExecution](../../src/framework/cq-execution/command/CommandExecution.ts) の表示用 data / error / status / pendingCount / flags は Snapshot から導出する。個々の `execute` は invocation-specific な Success / Failure の Completion を返す。
-- [useCommandExecutionWatcher](../../src/framework/cq-execution/command/useCommandExecutionWatcher.ts) は Completion を命令的な UI Reaction へ接続する。表示のために結果を別 State へコピーしない。
+- [useCommandWatcher](../../src/framework/cq-execution/command/useCommandWatcher.ts) は Completion を命令的な UI Reaction へ接続する。表示のために結果を別 State へコピーしない。
 
 Command は Query の stale suppression / cancellation を流用しない。後発 Invocation や clear で進行中 Operation を無効化しない。Reaction の失敗は Application failure へ変換しない。
 

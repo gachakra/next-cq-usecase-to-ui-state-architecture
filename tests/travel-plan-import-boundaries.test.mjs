@@ -154,7 +154,7 @@ test('Create Route は HTTP を構成し、Create UI は UseCase と Execution �
     repository,
     `${travelPlanSource}/usecases/useTravelPlanCreateUseCase.ts`,
     'framework/cq-execution/command/useCommandExecution.ts',
-    'framework/cq-execution/command/useCommandExecutionWatcher.ts',
+    'framework/cq-execution/command/useCommandWatcher.ts',
     'ui/parts/BlockingLoadingDialog/BlockingLoadingDialog.tsx',
   ]) {
     assert.ok(files.has(dependency), '必須依存がない: ' + dependency)

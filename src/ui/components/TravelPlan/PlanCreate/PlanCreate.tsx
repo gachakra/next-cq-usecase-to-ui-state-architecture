@@ -8,7 +8,7 @@ import type { RegionId } from '@/contexts/TravelPlanner/kernel/Place/domain/ids/
 import { TravelPlanContentForm } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/TravelPlanContentForm'
 import { useTravelPlanCreateUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanCreateUseCase'
 import { useCommandExecution } from '@/framework/cq-execution/command/useCommandExecution'
-import { useCommandExecutionWatcher } from '@/framework/cq-execution/command/useCommandExecutionWatcher'
+import { useCommandWatcher } from '@/framework/cq-execution/command/useCommandWatcher'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import { notifySuccess } from '@/ui/support/feedback/notifySuccess'
@@ -78,7 +78,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
     })
   }
 
-  useCommandExecutionWatcher(planCreateCommand, {
+  useCommandWatcher(planCreateCommand, {
     onSuccess: () => {
       // Gate は解除しない。後続 navigation の失敗は再 POST の理由にならない。
       // Notification の失敗が必須 Navigation の開始を妨げないよう、先に開始する。

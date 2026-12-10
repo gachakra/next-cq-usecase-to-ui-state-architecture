@@ -76,7 +76,7 @@ CommandExecution<Data, Inputs> は data/error/status/pendingCount/isIdle/isPendi
 
 各 execute は独立、開始 +1、完了 -1。後発・先発どちらの完了も捨てない。最後の完了 outcome が data/error を決め、未完了があれば status=Pending、全件完了後は outcome に従う。clear は outcome のみ消去、未完了件数・実行・通知に影響しない。開始時に既存 outcome を消去しない。status と flags は単一 Snapshot から導出する。UI 多重送信 guard は Execution ではない。Server-side ordering は別契約。
 
-useCommandExecutionWatcher は Invocation 固有 Result から Toast / Navigation / Focus / refresh 等の命令的反応を行う。購読後の各完了を有効な Subscriber に一度ずつ、過去の replay なし、解除後の新規通知なし。宣言的 UI State のコピー、単一最新 completion の Effect 監視、State Updater 内の副作用を禁止。Watcher failure は Application Operation failure とは別。
+useCommandWatcher は Invocation 固有 Result から Toast / Navigation / Focus / refresh 等の命令的反応を行う。購読後の各完了を有効な Subscriber に一度ずつ、過去の replay なし、解除後の新規通知なし。宣言的 UI State のコピー、単一最新 completion の Effect 監視、State Updater 内の副作用を禁止。Watcher failure は Application Operation failure とは別。
 
 ## 5. CQ 配置（決定済み）と React 実装案（協議対象）
 
@@ -91,7 +91,7 @@ src/framework/cq-execution/
   command/CommandExecution.ts
   command/CommandExecutionCompletion.ts
   command/useCommandExecution.ts
-  command/useCommandExecutionWatcher.ts
+  command/useCommandWatcher.ts
 ```
 
 CQ の発展方向が明確になったため、既存 framework/query を framework/cq-execution/query へ移し、usecases / shared / command と同じ Concept の配下に直接集約する。中間段階は設けない。QueryUseCase と、その execute 引数の QueryInvocationOptions は usecases に置く案（UseCase 契約が Execution に逆依存しないため）。既存 Query の Abort / refresh semantics は変更せず、import と境界 Test を追随させる。Command 用 ExecutionStatus は Nu の as const + 同名型を直接移植する。内部通知源を別ファイルにするかは実装責務による。
