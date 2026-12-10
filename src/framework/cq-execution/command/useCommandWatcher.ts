@@ -8,7 +8,7 @@ import {
   type CommandExecutionCompletion,
 } from './CommandExecutionCompletion'
 
-export interface CommandExecutionWatcherOptions<Data> {
+export interface CommandWatcherOptions<Data> {
   readonly onSuccess?: (data: Data) => void | Promise<void>
   readonly onFailure?: (error: UiError) => void | Promise<void>
 }
@@ -27,9 +27,9 @@ export interface CommandExecutionWatcherOptions<Data> {
  * Callback 内の同期 throw / Promise rejection は通知源で診断する。
  * Command の完了と React State の Commit は別であり、Callback は渡された値を使う。
  */
-export function useCommandExecutionWatcher<Data, Inputs extends unknown[]>(
+export function useCommandWatcher<Data, Inputs extends unknown[]>(
     command: CommandExecution<Data, Inputs>,
-    options: CommandExecutionWatcherOptions<Data>,
+    options: CommandWatcherOptions<Data>,
 ): void {
 
   const onCompletion = useEffectEvent((completion: CommandExecutionCompletion<Data>) => {

@@ -34,7 +34,7 @@ export interface CommandExecution<Data, Inputs extends unknown[]> {
   clear(): void
 
   /**
-   * Completion の低レベル購読境界。通常の UI は useCommandExecutionWatcher を利用する。
+   * Completion の低レベル購読境界。通常の UI は useCommandWatcher を利用する。
    * Mount 内で安定した操作 Identity を持ち、過去の Completion は replay しない。
    * 戻り値で当該購読を解除する。開始済みの Reaction の cancellation ではない。
    */

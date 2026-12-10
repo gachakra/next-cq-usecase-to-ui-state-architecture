@@ -24,7 +24,7 @@ const resolver = registerHooks({
 })
 
 const { useCommandExecution } = await import('../src/framework/cq-execution/command/useCommandExecution.ts')
-const { useCommandExecutionWatcher } = await import('../src/framework/cq-execution/command/useCommandExecutionWatcher.ts')
+const { useCommandWatcher } = await import('../src/framework/cq-execution/command/useCommandWatcher.ts')
 const { CommandExecutionCompletionType: Completion } = await import('../src/framework/cq-execution/command/CommandExecutionCompletion.ts')
 const { ExecutionStatus } = await import('../src/framework/cq-execution/shared/ExecutionStatus.ts')
 const { UiError } = await import('../src/framework/error/UiError.ts')
@@ -55,7 +55,7 @@ function mountExecution(t) {
   let unmounted = false
 
   function Watcher({ command, options }) {
-    useCommandExecutionWatcher(command, options)
+    useCommandWatcher(command, options)
     return null
   }
 
@@ -496,7 +496,7 @@ test('Suspense の非表示期間は Watcher の購読だけ解除し、再表�
   let blocked = false
 
   function SuspendedWatcher({ command, hide }) {
-    useCommandExecutionWatcher(command, {
+    useCommandWatcher(command, {
       onSuccess: value => { hiddenSeen.push(value) },
       onFailure: error => { hiddenSeen.push(error.cause) },
     })
@@ -513,7 +513,7 @@ test('Suspense の非表示期間は Watcher の購読だけ解除し、再表�
 
   function Probe({ hide }) {
     const command = useCommandExecution(useCase)
-    useCommandExecutionWatcher(command, {
+    useCommandWatcher(command, {
       onSuccess: value => { visibleSeen.push(value) },
       onFailure: error => { visibleSeen.push(error.cause) },
     })

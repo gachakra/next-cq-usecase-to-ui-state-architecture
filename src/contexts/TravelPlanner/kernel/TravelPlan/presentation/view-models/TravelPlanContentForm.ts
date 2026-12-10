@@ -96,7 +96,7 @@ export const TravelPlanContentForm = {
    * 空欄・不正日付・同日・昇順では交換しない。他 field の validity は前提にしない。
    * 編集用の入力表現を整える操作として Form が所有し、日付の実在性は DateTimes、
    * 入力確定時に実行する timing は Page が所有する。
-   * Page は両 date input の change で、入力値更新後の Form に明示的に適用する。
+   * Page は連続した date input の編集を妨げず、Focus 離脱・送信などの確定境界で明示的に適用する。
    * fromPlan / isValid / toInput から暗黙には呼ばない。
    */
   orderDates(form: TravelPlanContentForm): TravelPlanContentForm {

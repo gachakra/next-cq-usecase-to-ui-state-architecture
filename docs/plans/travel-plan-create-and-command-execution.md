@@ -76,7 +76,7 @@ CommandExecution<Data, Inputs> は data/error/status/pendingCount/isIdle/isPendi
 
 各 execute は独立、開始 +1、完了 -1。後発・先発どちらの完了も捨てない。最後の完了 outcome が data/error を決め、未完了があれば status=Pending、全件完了後は outcome に従う。clear は outcome のみ消去、未完了件数・実行・通知に影響しない。開始時に既存 outcome を消去しない。status と flags は単一 Snapshot から導出する。UI 多重送信 guard は Execution ではない。Server-side ordering は別契約。
 
-useCommandExecutionWatcher は Invocation 固有 Result から Toast / Navigation / Focus / refresh 等の命令的反応を行う。購読後の各完了を有効な Subscriber に一度ずつ、過去の replay なし、解除後の新規通知なし。宣言的 UI State のコピー、単一最新 completion の Effect 監視、State Updater 内の副作用を禁止。Watcher failure は Application Operation failure とは別。
+useCommandWatcher は Invocation 固有 Result から Toast / Navigation / Focus / refresh 等の命令的反応を行う。購読後の各完了を有効な Subscriber に一度ずつ、過去の replay なし、解除後の新規通知なし。宣言的 UI State のコピー、単一最新 completion の Effect 監視、State Updater 内の副作用を禁止。Watcher failure は Application Operation failure とは別。
 
 ## 5. CQ 配置（決定済み）と React 実装案（協議対象）
 
@@ -91,7 +91,7 @@ src/framework/cq-execution/
   command/CommandExecution.ts
   command/CommandExecutionCompletion.ts
   command/useCommandExecution.ts
-  command/useCommandExecutionWatcher.ts
+  command/useCommandWatcher.ts
 ```
 
 CQ の発展方向が明確になったため、既存 framework/query を framework/cq-execution/query へ移し、usecases / shared / command と同じ Concept の配下に直接集約する。中間段階は設けない。QueryUseCase と、その execute 引数の QueryInvocationOptions は usecases に置く案（UseCase 契約が Execution に逆依存しないため）。既存 Query の Abort / refresh semantics は変更せず、import と境界 Test を追随させる。Command 用 ExecutionStatus は Nu の as const + 同名型を直接移植する。内部通知源を別ファイルにするかは実装責務による。
@@ -209,3 +209,43 @@ UI Composition では planListUseCase → planListQuery、planCreateUseCase → 
 - RegionOption.ts（Nu app/contexts/TravelPlanner/kernel/Place/presentation/view-models/RegionOption.ts）と readDestinationRegionQuery.ts（Nu app/ui/support/navigation/readDestinationRegionQuery.ts）は Create UI 着手時に固定 b6130c8 から元の意味境界を維持して直接移植する。RegionOption.matching の NFKC / trim / 小文字化 / カタカナ→ひらがな、名前・読み・コード部分一致、Domain 順、URL region の未知値・重複除外・順序維持を対応 Test とともに保持する。Next URL 表現は呼出側で適応する。Home Picker は Scope 外。正式 Reference Handoff は別判断。
 
 この段階は Principal Architect と担当 Architect の設計確認を優先し、羊の独立 Review はまだ依頼しない。Draft を維持し、HTTP / UI 接続の先行実装は本論点の整理後とする。上記 Test の実行結果は CI で確認して別途報告する。
+
+## #32 — Create UI 実装 Checkpoint（2026-12-09）
+
+[Ne #32](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/32) は #31 統合後の main c542e0b から開始。正式 Handoff 済みの Nu #135 HEAD `09fd30f5ea9d3cee771962be005f40e563b00044` の Package 22 ファイルを `docs/ui-reference/plan-create/` へ原本のまま移送した。[原本 Commit 7ed577a](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/7ed577ab4372170aaff35f22a9ad96efb06efa49) の subtree は `f19b80f7257868f3583e743f05f8cd21bd556929` と一致。README の受入記録は別 Commit。過去節の Handoff 未完了の記述は当時の記録である。
+
+- Route は URL の初期地域と HTTP Provider を構成し、PlanCreate が編集 scope を所有。PlanCreateDraft の form は TravelPlanContentForm、titleResolved と Highlight row key は UI 固有 metadata。Region Picker の検索語/候補/Focus は local interaction。Command と Navigation の状態から表示を導出し、同期 submit gate は再入防止だけを担う。
+- Completion Watcher で成功/失敗通知と Focus / Navigation を開始する。保存成功後は再 POST を禁止し、Navigation 開始状態を通常 priority で設定して router.replace のみ Transition へ入れる。15 秒で Navigation recovery を表示して一覧への移動だけを再試行可能にする。期限は Router の cancel ではない。この数値・replace・回復 UI は初期実装案であり Principal Architect の確認対象。
+- BlockingLoadingDialog は native dialog.showModal と scroll lock を使用し既存 LoadingIndicator を再利用。Query の LoadingRegion と別責務。既存 reduced-motion 対応を維持し、Highlight の通常 Enter は native form の意味を維持。これらの製品上の差分も確認対象。Client-side gate は server 冪等性の保証ではない。
+
+### 実測と回帰検証
+
+[固定 HEAD c35b183](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/c35b18304b3c2bb0b018671542df5333a1a6ea81) の [CI 48301489421](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48301489421) で Lint / Typecheck / 256 runtime tests / Build が成功。実 Next dev と build/start の loopback 環境で、Chrome が通常 Create Route を操作した。両環境の log: `NE_CREATE_BROWSER ... prefill, picker, dates, validity, 422+trace+focus, 201+GET, duplicate guard, native modal, short and narrow layout, route gap: passed`。初回の診断失敗は CDP の DOM object serialization によるもので boolean に修正し再実行した。
+
+診断は有効な Client 入力から実 API の 422 を発生させ、trace / safe message / 値保持 / Focus を確認し、その後の実 POST 201 と一覧 GET を検証する。保存応答・一覧 GET を制御し、二重送信、Modal 中の Tab/Escape/Header 操作、scroll lock、Route 切替前の block 継続と切替後の Query loading を観測した。1440×1000、390×844、320×844、390×180、390×145 の viewport 条件を使用。画素一致や実機 touch の検証ではない。
+
+[固定診断 source](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/c35b18304b3c2bb0b018671542df5333a1a6ea81/scripts/diagnostics/plan-create-browser-probe.mjs) と [test entry](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/c35b18304b3c2bb0b018671542df5333a1a6ea81/tests/plan-create-browser-probe.test.mjs) に再現手順を保持し、診断用の一時ファイルは作業 branch から除去する。通常 test には Draft / Picker / import boundary の回帰検証を残す。Workflow、公開 route、production データには診断を追加しない。
+
+未検証: Navigation recovery の実ブラウザでの遅延・失敗経路、OS IME、実機 touch/pen、Safari/Firefox、screen reader、Toast の極短高を含む全 Visual 比較、サーバー冪等性。今回は実装者による Checkpoint であり、Principal Architect 確認、固定 HEAD の羊による独立 Review、Owner Merge 承認は別途必要。Draft 維持、Merge/公開 deployment なし。
+
+### Principal Architect Review と残件対応（2026-12-09）
+
+[中間 Review](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/32#issuecomment-7553289728) で PlanCreateDraft / Command / Watcher / NavigationPhase / router.replace / 暫定15秒 / Highlight native Enter 等の設計は受入方向。Owner 確認済みの DESIGN.md [114bc54](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/114bc54fbb3184a2aa9c97bd35b6e38de413928f) を共通 UI 再利用の方針とする。設計上の新問題がなければ Principal の再 Review を追加 gate にせず、羊の独立最終 Review へ進む。
+
+- Highlight Component Test 5件: Keyboard 削除の次→前→追加 Focus、行 identity / 値、Pointer 削除、別操作・保存・離脱での旧 Focus intent の抑止。[604fe43](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/604fe43cf84d9453674dd813488a6cc8fb99afff) の通常 CI 261件成功。
+- [固定診断 HEAD 3afd5ef](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/3afd5ef41f6bf73f223c4cd51d3c0f096f1fde8b) の [CI 48320045472](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48320045472) で Lint / Typecheck / 262 runtime tests (fail 0) / Build、[CodeQL](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/runs/148360178366) 成功。Chrome production / development の両方で `NE_CREATE_TOAST` / `NE_CREATE_TOUCH` / `NE_CREATE_RECOVERY` (late commit without retry; retry and late commit) / `NE_CREATE_BROWSER` が成功した。
+- 実 POST201 後の一覧 Route fetch を保留。全画面抑止→有限待機→Recovery の説明と Focus、編集・再 POST 禁止、通知1件、Navigation retry、遅延 Route commit、scroll lock cleanup、遷移先 GET を保留した独立 Query Loading を確認。Router cancel を意味しない。独立した通信障害・Router exception の全経路を再現したという意味ではない。
+- Chrome Touch emulation による実 scroll / cancel / tap を確認。Error Toast の自動消去なし・Keyboard Close・Focus 復帰、Success 自動消去、1440×1000 / 390×844 / 390×180 / 390×145 で Close の outline / offset / 44px 以上の領域 / stack 内収容 / padding / 幅を測定。画素比較や実機 Touch/Pen/OS IME/Screen Reader/Safari/Firefox の証明ではない。Success の hover/window focus loss pause の独立試験は未実施。
+- 診断の初回失敗は幅判定で scrollbar の clientWidth を考慮しなかったこと、次の失敗は CDP Enter に text / unmodifiedText がなく native click が発生しなかったこと。診断を修正して再検証した。製品コードの変更なし。固定診断 [source](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/3afd5ef41f6bf73f223c4cd51d3c0f096f1fde8b/scripts/diagnostics/plan-create-browser-probe.mjs) / [test entry](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/3afd5ef41f6bf73f223c4cd51d3c0f096f1fde8b/tests/plan-create-browser-probe.test.mjs) を証拠として残し、一時診断を除去。
+- 恒久 Test は実 PlanCreate / Form / UseCase / Command / Watcher を controlled Repository と test-only Router / Toast boundary に接続し、同期 submit gate、failure 後の保持・再送、success 後の再 POST 禁止、Navigation-only retry と timer cleanup を検証する。実 Browser の挙動をこの Component Test だけで保証しない。
+
+独立最終 Review と Owner Merge 承認は未実施。公開 Demo の匿名書込み許可は別判断。
+
+### 羊の独立 Review と P2 対応（2026-12-10）
+
+[独立 Review](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/32#pullrequestreview-6262130385) の製品 P2 2件に対応した。
+- [716482b](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/716482b6f8e21495bd8b39cd7025c8ae5c70aebd): Native Date Input の連続編集時には片側の値だけを更新し、Focus 離脱・submit で明示的に日付整列する。Form を唯一の入力値の正本とし、確定後の validity で保存可否を導出する。送信時にも確定した Form を使用する。既存 orderDates / Application / Command 契約は変更しない。恒久の Draft / Component 回帰 Test を追加。
+- [32e837e](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/32e837ed90c8036c354871005d98410730851df3): active region option を scrollIntoView で内部リストと外側 viewport の両方に開示し、既存 Sticky Header scroll-padding を利用する。combobox Focus は維持。
+- [Focused Re-review](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/32#pullrequestreview-6262576861) で羊は macOS Chrome 159 の Production 実操作により製品 P2 2件の解消を確認。残件は一時診断の通常高での不成立な位置前提のみ。通常高では自然配置、短高だけ画面下端へ寄せる。日付診断前は hydration 確認用の Picker を Escape で閉じる。診断のみ修正した固定 HEAD [a2f5d67](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/commit/a2f5d670a52bb9070dd80f377034ceae97f5f34d) の [CI 48329394789](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48329394789) は Lint / Typecheck / 265 runtime tests (fail 0 / skip 0) / Build 成功。
+- 固定診断の Production / Development 両 mode で `NE_CREATE_PICKER_VIEWPORT` 3条件 (390×390 ↓北海道 / ↑沖縄、390×844 ↑沖縄) の全行可視性、hit test、combobox Focus、Enter 確定、および `NE_CREATE_DATE_COMMIT` 2経路 (月 segment の実 ArrowDown 2回、blur 後 submit / blur なし requestSubmit、実 POST201、DTO 2027-03-10〜2027-04-20) 成功。診断 source と entry は [固定 source](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/a2f5d670a52bb9070dd80f377034ceae97f5f34d/scripts/diagnostics/plan-create-browser-probe.mjs) / [固定 entry](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/a2f5d670a52bb9070dd80f377034ceae97f5f34d/tests/plan-create-browser-probe.test.mjs) に保持し、一時ファイルを除去する。通常 Test は維持する。
+- 既存の実機・OS・他 browser 等の未検証範囲は維持。羊が独立確認した Success Toast の hover pause は前回独立 Review の証拠による。最終 HEAD の通常 CI と羊の最終確認を別途必要とする。Draft 維持、Merge / Deployment なし。

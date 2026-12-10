@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   font-weight: 600;
-  gap: clamp(2px, 2cqh, 12px);
+  gap: var(--loading-indicator-gap, clamp(2px, 2cqh, 12px));
   line-height: 1.6;
   max-inline-size: 100%;
   padding: var(--loading-indicator-padding, 0);

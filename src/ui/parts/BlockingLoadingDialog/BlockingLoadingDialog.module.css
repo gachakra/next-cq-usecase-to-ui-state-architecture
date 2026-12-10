@@ -1,0 +1,39 @@
+.dialog {
+  background: transparent;
+  border: 0;
+  color: white;
+  container-type: size;
+  font: inherit;
+  height: 100dvh;
+  inset: 0;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  padding: 0;
+  position: fixed;
+  touch-action: none;
+  width: 100%;
+}
+
+.dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.dialog::backdrop { background: rgb(28 29 28 / 62%); }
+
+.status {
+  --loading-indicator-gap: 28px;
+  max-width: min(32rem, calc(100% - 48px));
+  transform: translateY(59px);
+}
+
+@media (max-height: 400px) {
+  .status {
+    --loading-indicator-gap: min(16px, 4dvh);
+    max-width: calc(100% - 24px);
+    transform: none;
+  }
+}
