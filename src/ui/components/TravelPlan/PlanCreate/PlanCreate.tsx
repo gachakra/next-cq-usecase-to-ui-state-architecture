@@ -9,6 +9,7 @@ import { TravelPlanContentForm } from '@/contexts/TravelPlanner/kernel/TravelPla
 import { useTravelPlanCreateUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanCreateUseCase'
 import { useCommandExecution } from '@/framework/cq-execution/command/useCommandExecution'
 import { useCommandWatcher } from '@/framework/cq-execution/command/useCommandWatcher'
+import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import { notifySuccess } from '@/ui/support/feedback/notifySuccess'
@@ -299,7 +300,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
               </div>
           )}
         </section>
-        {isBlocking && <BlockingLoadingDialog label="旅行プランを保存しています…"/>}
+        {isBlocking && <BlockingLoadingDialog label={LoadingLabel.TravelPlanSave}/>}
       </main>
   )
 }

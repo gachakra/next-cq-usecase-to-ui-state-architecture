@@ -7,6 +7,7 @@ import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecut
 import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
+import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import styles from './HomeJourney.module.css'
@@ -118,7 +119,7 @@ export function HomeJourney() {
             <LoadingRegion
                 anchorId={headerId}
                 isPending={planListQuery.isPending}
-                label="旅行プランを読み込んでいます…"
+                label={LoadingLabel.TravelPlanFetch}
             >
               {status && <p className={styles.status} aria-hidden="true">{status}</p>}
 

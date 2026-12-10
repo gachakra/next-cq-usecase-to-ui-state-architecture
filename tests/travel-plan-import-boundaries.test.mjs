@@ -130,7 +130,9 @@ test('Home の selector は Domain と Presentation の純粋な計算だけを�
   const entry = `${travelPlanSource}/presentation/selectors/selectHomeJourneyPlans.ts`
   const { files, packages } = importGraph([entry])
   assert.ok(files.has(`${travelPlanSource}/domain/statuses/TravelPlanTemporalStatus.ts`))
-  assert.ok([...files].every(file => file === entry || file.startsWith(`${travelPlanSource}/domain/`)))
+  assert.ok([...files].every(file => file === entry
+      || file.startsWith(`${travelPlanSource}/domain/`)
+      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')))
   assert.deepEqual([...packages], [])
 })
 

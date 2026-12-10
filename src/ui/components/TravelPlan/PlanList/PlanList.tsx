@@ -7,6 +7,7 @@ import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecut
 import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
 import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
+import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
 import { notifyError } from '@/ui/support/feedback/notifyError'
 import { PlanCard } from '../PlanCard/PlanCard'
@@ -85,7 +86,7 @@ export function PlanList() {
           coverage="viewport"
           anchorId={headerId}
           isPending={planListQuery.isPending}
-          label="旅行プランを読み込んでいます…"
+          label={LoadingLabel.TravelPlanFetch}
       >
         <main className={styles.page}>
           <section className={styles.workspace} aria-labelledby="list-title">
