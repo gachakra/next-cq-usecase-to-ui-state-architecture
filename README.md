@@ -26,7 +26,7 @@ UseCase は Query と Command に分かれますが、どちらも Reactive Stat
 
 さらに、AI 時代における Architecture のあり方を考えるとともに、AI Agent を活用した開発プロセスそのものも検証の対象とし、開発ルールやドキュメントの整備、計測・分析を通じて継続的な改善を行っています。
 
-本リポジトリは開発開始からまだ日が浅く、発展途上にあります。より広範な Architecture の実装に関心のある方は、次に紹介する Nuxt 版もご覧ください。
+本リポジトリは開発開始からまだ日が浅く、発展途上にあります。より広範な Architecture の実装に関心のある方は、次に紹介する [Nuxt 版](https://github.com/gachakra/nuxt-cq-usecase-to-ui-state-architecture) もご覧ください。
 
 ## Nuxt version（Nuxt 版）
 
