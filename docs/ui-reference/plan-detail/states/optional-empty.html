@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>旅行プラン詳細 — optional-empty</title>
+  <link rel="stylesheet" href="../styles/shared.css">
+  <link rel="stylesheet" href="../styles/plan-detail.css">
+  <link rel="stylesheet" href="../styles/feedback.css">
+</head>
+<body>
+<!-- Static display example only: no application, requests, navigation or notification lifecycle. -->
+<div class="app-shell">
+<header class="site-header">
+  <div class="site-header__inner">
+    <div class="brand-group">
+      <a class="brand" href="#reference-home" aria-label="Michi #next ホーム"><span class="brand-mark" aria-hidden="true">路</span><span><span class="brand-wordmark"><strong>Michi</strong> <span class="brand-tag">#next</span></span><small lang="en">TRAVEL NOTES</small></span></a>
+      <span class="prototype-label" lang="en">Architecture prototype</span>
+    </div>
+    <nav class="site-nav" aria-label="メインナビゲーション">
+      <a href="#reference-home">ホーム</a><a href="#reference-list" aria-current="location">旅行プラン一覧</a><a href="#reference-places">場所の一覧</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="page detail-page">
+    <div class="loading-overlay detail-page__content">
+      <div class="loading-overlay__content" aria-busy="false">
+        <section class="workspace" aria-labelledby="detail-page-title">
+          <header class="detail-page__heading">
+            <div><p class="kicker">YOUR JOURNEY</p><h1 id="detail-page-title">旅行プラン詳細</h1></div>
+            <div class="detail-page__actions">
+              <a class="ui-nav-link" href="#reference-edit" aria-disabled="false">編集する</a>
+              <button class="ui-button ui-button--secondary refresh-button" type="button" aria-label="旅行プランを更新" title="旅行プランを更新" aria-busy="false"><svg class="refresh-button__icon" aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg></button>
+            </div>
+          </header>
+
+          <article class="travel-plan-details" aria-labelledby="travel-plan-title">
+            <div class="travel-plan-details__heading"><span class="eyebrow">CURRENT JOURNEY</span><span class="status-pill">期間中</span></div>
+            <h2 id="travel-plan-title">帰着日を決めない旅</h2>
+            <p class="travel-plan-details__destination">関西・中国</p>
+            <dl class="travel-plan-details__dates">
+              <div><dt>出発日</dt><dd>2026-12-01</dd></div>
+              <div><dt>帰着日</dt><dd>未定</dd></div>
+            </dl>
+            <section class="travel-plan-details__section" aria-labelledby="travel-plan-description-title">
+              <h3 id="travel-plan-description-title">旅程の補足説明</h3>
+              <p class="travel-plan-details__empty">まだ説明はありません。</p>
+            </section>
+            <section class="travel-plan-details__section" aria-labelledby="travel-plan-highlights-title">
+              <h3 id="travel-plan-highlights-title">旅のハイライト</h3>
+              <p class="travel-plan-details__empty">ハイライトはまだありません。</p>
+            </section>
+          </article>
+        </section>
+      </div>
+
+    </div>
+  </div>
+</main>
+<footer class="site-footer" lang="en"><span>Next.js · React · TypeScript</span><span>Travel domain is provisional</span></footer>
+</div>
+
+</body>
+</html>
