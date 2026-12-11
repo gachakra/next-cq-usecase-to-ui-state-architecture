@@ -36,8 +36,14 @@ Route page で canonical ID を受理し、不正形式は notFound()、存在�
 
 ### 独立 Review P3 対応 — 通知 Focus の Scope
 
-[指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#discussion_r4890379665) を受け、Owner の了解のもと Detail の通知発行時の scopeId と Close 時の committed scopeId を照合する。useLayoutEffect / cleanup で有効範囲を同期し、Render 中の ref 更新は行わない。Scope 変更・実 unmount 後は復帰を拒否するが通知自体は保持し、既存 NotificationClose の fallback に委ねる。同一 Scope の復旧後は接続済み・操作可能な更新ボタンへ従来どおり復帰する。QueryExecution / Watcher / Toast の共有契約は変更しない。実 NotificationClose を使った恒久 Component Test を追加。検証結果は後続で確認する。
+[指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#discussion_r4890379665) を受け、Owner の了解のもと Detail の通知発行時の scopeId と Close 時の committed scopeId を照合する。useLayoutEffect / cleanup で有効範囲を同期し、Render 中の ref 更新は行わない。Scope 変更・実 unmount 後は復帰を拒否するが通知自体は保持し、既存 NotificationClose の fallback に委ねる。同一 Scope の復旧後は接続済み・操作可能な更新ボタンへ従来どおり復帰する。QueryExecution / Watcher / Toast の共有契約は変更しない。実 NotificationClose を使った恒久 Component Test を追加。[CI 48824342495](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48824342495) では両 UI 修正後の恒久 Test 302/302、fail 0、skip 0 を確認した。
 
 ### 独立 Review P3 対応 — Kicker の配色
 
 [指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#discussion_r4890379692) に対して Owner は Reference の coral を採用する判断。Detail 固有の kicker / eyebrow を同じ coral (#d87356) に揃える。低コントラストの課題は残るが、今回は既存 Visual Identity を優先し、Reference・他画面・Shell の token は変更しない。実 Browser の再照合は独立再 Review の確認事項。
+
+### 独立 Review P3 対応 — Response Schema Failure の Traceability
+
+[指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#discussion_r4890379684) と [NuNe との協議・採用判断](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#issuecomment-7628142292) に基づき、Body と traceId を同じ HttpApiTransportResponse に保持する。HttpApiClient.request() の DTO 戻り値は維持し、Response Schema Failure の original ZodError / traceId を ApiResponseSchemaContractError に保持する。既存 Error Translation・Query / Command Execution・再送契約を変更しない。
+
+詳細・比較案・実 HTTP 証拠は [HTTP Response Traceability Evolution](../architecture-evolution/http-response-traceability.md) を参照。固定 SHA `ad54a5cf909a5c5eb08d939dd946ad1b43e12e61` の [CI 48832610446](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48832610446) で Lint / Typecheck / 恒久 Runtime Test 310/310（fail 0、skip 0）/ Build が成功。 Mapper failure は空白 title の実 HTTP 特性 Test で再現済みだが今回未解決。Nu 側の実行検証・適応も独立 Task。独立再 Review と Owner の判断を待つ。UI 修正後および HTTP 修正後の新規 Browser 診断は未実施。
