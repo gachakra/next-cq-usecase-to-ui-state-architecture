@@ -11,6 +11,7 @@ import { DomainInvariantError } from '@/contexts/TravelPlanner/shared/errors/Dom
 export const TravelPlanRepositoryErrorCode = {
   InvalidRequest:  'INVALID_TRAVEL_PLAN_REQUEST',
   InvalidResponse: 'INVALID_TRAVEL_PLAN_RESPONSE',
+  NotFound:        'TRAVEL_PLAN_NOT_FOUND',
   Unavailable:     'TRAVEL_PLAN_UNAVAILABLE',
   Unexpected:      'TRAVEL_PLAN_REPOSITORY_UNEXPECTED',
 } as const
@@ -60,6 +61,26 @@ export class TravelPlanRepositoryError extends RepositoryError<TravelPlanReposit
       return new TravelPlanRepositoryError(
           TravelPlanRepositoryErrorCode.InvalidResponse,
           'The travel plan response did not match the transport contract.',
+          error,
+      )
+    }
+
+    if (error instanceof HttpApiError && error.status === HttpStatus.NotFound) {
+      return new TravelPlanRepositoryError(
+          TravelPlanRepositoryErrorCode.NotFound,
+          'The requested travel plan does not exist.',
+          error,
+      )
+    }
+
+    // 成功 status の JSON decode failure は読み込めない応答として扱う。
+    if (error instanceof HttpApiError
+        && error.status !== undefined
+        && error.status >= 200
+        && error.status < 300) {
+      return new TravelPlanRepositoryError(
+          TravelPlanRepositoryErrorCode.InvalidResponse,
+          'The travel plan response could not be decoded.',
           error,
       )
     }
