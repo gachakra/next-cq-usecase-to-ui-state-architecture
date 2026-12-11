@@ -97,3 +97,7 @@ Merge は Owner 判断。
 ### Owner 指示による命名整理
 
 UI feedback の Toast に自明な `Application` 接頭辞を付けない。`ApplicationToast.module.css` を `Toast.module.css` に、`applicationToastContainerOptions.ts` / export を `ToastContainerOptions.ts` / `ToastContainerOptions` に変更した（Owner 指示により PascalCase に統一）。CSS 内容・設定値・通知操作は維持し、Shell / NotificationClose / 依存境界 Test の参照を更新する。Coding Rules にも意味のない修飾語を避ける方針を追記した。CSS Modules の生成 class 名はファイル名変更に伴い変わり得るため、改名後の Browser 回帰も確認対象とする。
+
+### Owner 指示による Toast API の Concept-owned Operations 化
+
+既存 `notifyError` / `notifySuccess` は同一の Toast 概念の Operation として `ui/support/feedback/Toast.ts` の `Toast.error` / `Toast.success` に統合する。独立した Function-primary module を維持する理由がなく、Named Concept の IDE discoverability と Policy ownership を明確にする。Nu の公開語彙を参考にするが Vue injection / app registration を移植せず、現在の React-Toastify に直接適応する。既存の ErrorNoticeOptions、戻り値 Id、active notice の再利用、success の 2500ms / pause / close、NotificationClose の callback を維持。Home の notice ID は `ReturnType<typeof Toast.error>` とし、画面固有の Focus / notice identity は画面に残す。旧 helper module は削除し、Home / List / Create の import と呼出箇所を更新する。依存境界 Test は UI から Toast API を参照し、Toast が Context / Execution に依存しないことを確認する。新しい Provider / Store は導入しない。

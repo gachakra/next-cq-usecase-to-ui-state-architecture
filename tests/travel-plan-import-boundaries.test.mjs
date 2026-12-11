@@ -213,6 +213,27 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
 })
 
+test('Home / List / Create は UI feedback の Toast API を介して通知を発行する', () => {
+  const toast = 'ui/support/feedback/Toast.ts'
+  for (const entry of [
+    'HomeJourney/HomeJourney.tsx',
+    'PlanList/PlanList.tsx',
+    'PlanCreate/PlanCreate.tsx',
+  ]) {
+    const screen = `${travelPlanUi}/${entry}`
+    const { files } = importGraph([screen])
+    assert.ok(files.has(toast))
+    const source = readFileSync(resolve(sourceRoot, screen), 'utf8')
+    assert.ok(!ts.preProcessFile(source, true).importedFiles.some(file => file.fileName === 'react-toastify'))
+  }
+
+  const { files, packages } = importGraph([toast])
+  assert.ok(files.has('ui/support/feedback/NotificationClose.tsx'))
+  assert.ok([...files].every(file => file.startsWith('ui/support/feedback/')
+      || file === 'ui/support/interaction/focusAndReveal.ts'))
+  assert.deepEqual([...packages].sort(), ['react', 'react-toastify'])
+})
+
 test('App Router の共有 Layout は Shell と共有 feedback を利用する', () => {
   const shell = 'ui/layouts/Shell/'
   const { files } = importGraph(['app/layout.tsx'])

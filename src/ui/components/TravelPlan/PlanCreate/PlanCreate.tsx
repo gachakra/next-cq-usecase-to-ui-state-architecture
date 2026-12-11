@@ -12,8 +12,7 @@ import { useCommandExecution } from '@/framework/cq-execution/command/useCommand
 import { useCommandWatcher } from '@/framework/cq-execution/command/useCommandWatcher'
 import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
-import { notifyError } from '@/ui/support/feedback/notifyError'
-import { notifySuccess } from '@/ui/support/feedback/notifySuccess'
+import { Toast } from '@/ui/support/feedback/Toast'
 import { BlockingLoadingDialog } from '@/ui/parts/BlockingLoadingDialog/BlockingLoadingDialog'
 import { DestinationRegionPicker } from './DestinationRegionPicker'
 import { HighlightEditor } from './HighlightEditor'
@@ -105,12 +104,12 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
       // Gate は解除しない。後続 navigation の失敗は再 POST の理由にならない。
       // Notification の失敗が必須 Navigation の開始を妨げないよう、先に開始する。
       navigateToList()
-      notifySuccess('旅行プランを作成しました。')
+      Toast.success('旅行プランを作成しました。')
     },
     onFailure: uiError => {
       submitGate.current = false
       failureFocus.current = { origin: submitOrigin.current }
-      notifyError(uiError.userMessage, {
+      Toast.error(uiError.userMessage, {
         closeOnClick: true,
         restoreFocus: restoreSubmitFocus,
       })

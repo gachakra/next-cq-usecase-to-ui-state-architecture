@@ -11,7 +11,7 @@ import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingR
 import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
 import { useQueryRefreshFocus } from '@/ui/support/interaction/useQueryRefreshFocus'
-import { notifyError } from '@/ui/support/feedback/notifyError'
+import { Toast } from '@/ui/support/feedback/Toast'
 import { PlanCard } from '../PlanCard/PlanCard'
 import styles from './PlanList.module.css'
 
@@ -43,7 +43,7 @@ export function PlanList() {
 
   useQueryWatcher(planListQuery, {
     onFailure() {
-      notifyError(errorNotice, {
+      Toast.error(errorNotice, {
         closeOnClick: true,
         canFocusOnReveal: () => Boolean(headingRef.current?.getClientRects().length),
         restoreFocus: () => {

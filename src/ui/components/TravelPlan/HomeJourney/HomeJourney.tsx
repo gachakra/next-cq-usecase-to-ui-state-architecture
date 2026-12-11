@@ -11,7 +11,7 @@ import { LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
 import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
 import { useQueryRefreshFocus } from '@/ui/support/interaction/useQueryRefreshFocus'
-import { notifyError } from '@/ui/support/feedback/notifyError'
+import { Toast } from '@/ui/support/feedback/Toast'
 import styles from './HomeJourney.module.css'
 import { PlanCard } from '../PlanCard/PlanCard'
 import { selectHomeJourneyPlans } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/selectors/selectHomeJourneyPlans'
@@ -34,7 +34,7 @@ export function HomeJourney() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
-  const noticeIdRef = useRef<ReturnType<typeof notifyError> | undefined>(undefined)
+  const noticeIdRef = useRef<ReturnType<typeof Toast.error> | undefined>(undefined)
   const headingId = useId()
 
 
@@ -48,7 +48,7 @@ export function HomeJourney() {
 
   useQueryWatcher(planListQuery, {
     onFailure() {
-      noticeIdRef.current = notifyError(errorNotice, {
+      noticeIdRef.current = Toast.error(errorNotice, {
         activeNoticeId: noticeIdRef.current,
         restoreFocus: () => {
           // 遷移後の通知からは現在の画面にフォーカスを移さない。
