@@ -7,10 +7,10 @@ import { act, createElement, StrictMode } from 'react'
 import { registerApplicationModules } from './support/registerApplicationModules.mjs'
 
 const sourceRoot = new URL('../src/', import.meta.url)
-const noticeModule = 'data:text/javascript,export const notices=[];export const Toast={error(message,options){notices.push({message,options})}}'
+const noticeModule = 'data:text/javascript,export const notices=[];export const toast={error(message,options){notices.push({message,options})}}'
 const ui = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (context.parentURL?.startsWith(sourceRoot.href) && specifier === '@/ui/support/feedback/Toast') {
+    if (context.parentURL?.startsWith(sourceRoot.href) && specifier === 'react-toastify') {
       return nextResolve(noticeModule, context)
     }
     return nextResolve(specifier, context)
