@@ -1,5 +1,6 @@
 import type { TravelPlanSummary } from '../TravelPlanSummary'
 import type { TravelPlanContent } from '../TravelPlanContent'
+import type { TravelPlanId } from '../ids/TravelPlanId'
 import type { TravelPlan } from '../entities/TravelPlan'
 
 /**
@@ -8,6 +9,8 @@ import type { TravelPlan } from '../entities/TravelPlan'
  */
 export interface TravelPlanRepository {
   list(signal?: AbortSignal): Promise<readonly TravelPlanSummary[]>
+
+  find(id: TravelPlanId, signal?: AbortSignal): Promise<TravelPlan>
 
   create(content: TravelPlanContent): Promise<TravelPlan>
 }

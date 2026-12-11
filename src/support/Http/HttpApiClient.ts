@@ -2,6 +2,7 @@ import { ZodError } from 'zod'
 import type { z } from 'zod'
 
 import type { HttpMethod } from '@/support/Http/HttpMethod'
+import type { HttpApiTransportResponse } from '@/support/Http/HttpApiTransportResponse'
 import { HttpErrors } from '@/support/Http/HttpErrors'
 import { ApiRequestSchemaContractError } from '@/support/Http/errors/ApiRequestSchemaContractError'
 import { ApiResponseSchemaContractError } from '@/support/Http/errors/ApiResponseSchemaContractError'
@@ -11,7 +12,8 @@ import { HttpApiError } from '@/support/Http/errors/HttpApiError'
  * Promise-based HTTP transport の最小 contract。
  *
  * $fetch / ofetch 固有の型は transport adapter 側で閉じ、Client と Context API adapter は
- * URL、method、unknown body / response と optional AbortSignal を共有する。
+ * URL、method、unknown request body と optional AbortSignal を共有する。
+ * 正常 decode 時は Body と同じ応答の traceId を返し、Schema は選ばない。
  */
 export type HttpApiTransport = (
     request: string,
@@ -20,7 +22,7 @@ export type HttpApiTransport = (
       readonly method?: HttpMethod
       readonly signal?: AbortSignal
     },
-) => Promise<unknown>
+) => Promise<HttpApiTransportResponse>
 
 /**
  * requestSchema は body 入力を、responseSchema は外部 response を検証する。
@@ -53,7 +55,9 @@ export interface HttpApiRequestOptions<
  * HTTP communication と、その直前・直後の Zod validation を所有する technical boundary。
  *
  * Context が schema を選び、この Client が request body を parse した output を実際に
- * 送信する。response は unknown として受け取り、指定された schema の output を返す。
+ * 送信する。応答 Body は unknown として受け取り、指定された schema の output を返す。
+ * Transport Response の metadata は Client 内で使い、request() の DTO 戻り値へ混ぜない。
+ * Schema failure に応答の traceId を保持する。Mapper failure までの保持は別契約。
  * validation failure と transport failure は別の ApiError に正規化し、original
  * Error を cause に残す。Vue / Nuxt の reactive lifecycle は扱わない。
  */
@@ -77,7 +81,7 @@ export class HttpApiClient {
     options.signal?.throwIfAborted()
     const body = parseRequestBody(options.body, options.requestSchema)
 
-    let response: unknown
+    let response: HttpApiTransportResponse
 
     try {
       response = await this.transport(request, {
@@ -119,20 +123,21 @@ function parseRequestBody(candidate: unknown, schema: z.ZodType | undefined): un
 }
 
 /**
- * 外部 response を unknown として受け取り、schema があれば parse output を返す。
- * contract 違反は HTTP failure と区別して保持する。
+ * Body だけを検証し、schema がなければ Body 自体を返す。
+ * ZodError instance と同一応答の traceId を保持し、HTTP failure と区別する。
+ * 非 ZodError の callback 例外はそのまま伝える。
  */
-function parseResponse(response: unknown, schema: z.ZodType | undefined): unknown {
+function parseResponse(response: HttpApiTransportResponse, schema: z.ZodType | undefined): unknown {
   if (schema === undefined) {
-    return response
+    return response.body
   }
 
   try {
-    return schema.parse(response)
+    return schema.parse(response.body)
   }
   catch (thrown) {
     throw thrown instanceof ZodError
-        ? new ApiResponseSchemaContractError(thrown)
+        ? new ApiResponseSchemaContractError(thrown, response.traceId)
         : thrown
   }
 }

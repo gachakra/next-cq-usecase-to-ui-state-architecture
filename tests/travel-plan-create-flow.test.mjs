@@ -8,6 +8,7 @@ import { registerApplicationModules } from './support/registerApplicationModules
 
 const resolver = registerApplicationModules({ server: true })
 const { GET, POST } = await import('../src/app/(endpoints)/api/travel-plans/route.ts')
+const { GET: FIND } = await import('../src/app/(endpoints)/api/travel-plans/[id]/route.ts')
 const { TravelPlanStore, TravelPlanSampleLimits, travelPlanStore } = await import('../src/server/contexts/TravelPlanner/persistence/TravelPlanStore.ts')
 const { MaxTravelPlanCreateBodyBytes } = await import('../src/server/contexts/TravelPlanner/http/readTravelPlanCreateBody.ts')
 const { TravelPlanHttpApi } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/repositories/TravelPlanHttpApi.ts')
@@ -60,7 +61,11 @@ before(async () => {
         options.duplex = 'half'
       }
       const webRequest = new Request(url, options)
-      const result = await (method === 'POST' ? POST(webRequest) : GET(webRequest))
+      const result = await (method === 'POST'
+          ? POST(webRequest)
+          : url.pathname === '/api/travel-plans'
+              ? GET(webRequest)
+              : FIND(webRequest, { params: Promise.resolve({ id: url.pathname.split('/').at(-1) }) }))
       // この bridge は Next の HTTP server 自体ではない。idle connection の再利用や
       // request stream の cancel を後続の Application assertion に持ち込まない。
       response.writeHead(result.status, { ...Object.fromEntries(result.headers), connection: 'close' })
@@ -116,14 +121,18 @@ function assertUseCaseFailure(error, code) {
   return true
 }
 
-test('既存5件の sample identity / ready / visitNames と新規 canonical ID は別契約', async () => {
+test('既存5件の表示を維持し Detail と同じ canonical ID を返す', async () => {
   const plans = await listUseCase.execute()
   assert.deepEqual(plans.map(plan => plan.id), [
-    'sample-naoshima', 'sample-kyoto', 'sample-hokkaido', 'sample-kanazawa', 'sample-okinawa',
+    '019a0000-0000-7000-8000-000000000001',
+    '019a0000-0000-7000-8000-000000000002',
+    '019a0000-0000-7000-8000-000000000003',
+    '019a0000-0000-7000-8000-000000000004',
+    '019a0000-0000-7000-8000-000000000005',
   ])
   assert.equal(plans[1].ready, true)
   assert.deepEqual(plans[0].visitNames, ['地中美術館'])
-  assert.equal(TravelPlanId.isValid(plans[0].id), false)
+  assert.ok(plans.every(plan => TravelPlanId.isValid(plan.id)))
 })
 
 for (const description of [{}, { description: undefined }, { description: '' }, { description: ' ' }, { description: '旅のメモ' }]) {
@@ -351,4 +360,16 @@ test('実 HTTP 503 は容量上限で発生し、UseCase Error / trace / cause �
   })
   assert.equal(calls, 1)
   assert.deepEqual(travelPlanStore.list(), before)
+})
+
+test('実 native HTTP 経路で Create → List → Find の同一 ID と内容を取得できる', async () => {
+  // 最後の容量制限 Test が満杯にするため、ここでは既存の保存値を読み取る。
+  const stored = travelPlanStore.list()[0]
+  assert.ok(stored)
+  const summaries = await listUseCase.execute()
+  assert.ok(summaries.some(plan => plan.id === stored.id))
+  const detail = await repository.find(stored.id)
+  assert.equal(detail.id, stored.id)
+  assert.equal(detail.title, stored.title)
+  assert.deepEqual(detail.highlights, stored.highlights)
 })

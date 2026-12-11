@@ -1,0 +1,213 @@
+{
+  "referenceToday": "2026-12-11",
+  "timeZone": "Asia/Tokyo",
+  "note": "合成表示専用。API schema、実データ、実行時の時計ではない。",
+  "plans": {
+    "success": {
+      "title": "海と山を巡る旅",
+      "destination": "沖縄・九州",
+      "startDate": "2026-12-11",
+      "endDate": "2026-12-15",
+      "status": "期間中",
+      "description": "海沿いをゆっくり歩く。\n山の景色と地域の食文化を楽しむ。",
+      "highlights": [
+        "海岸散歩",
+        "夕暮れの海を眺める",
+        "地元の食文化を楽しむ"
+      ]
+    },
+    "optional-empty": {
+      "title": "帰着日を決めない旅",
+      "destination": "関西・中国",
+      "startDate": "2026-12-01",
+      "endDate": null,
+      "status": "期間中",
+      "description": null,
+      "highlights": []
+    },
+    "upcoming": {
+      "title": "北の景色を巡る旅",
+      "destination": "北海道・東北",
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-16",
+      "status": "今後",
+      "description": "冬の風景を楽しむ。",
+      "highlights": [
+        "雪景色"
+      ]
+    },
+    "past": {
+      "title": "秋の旅",
+      "destination": "中部",
+      "startDate": "2026-11-03",
+      "endDate": "2026-11-07",
+      "status": "過去",
+      "description": null,
+      "highlights": []
+    },
+    "long-content": {
+      "title": "沖縄から九州へ、海岸線を歩きながら各地の風景と食文化をじっくり楽しむ旅行プラン",
+      "destination": "沖縄・九州・四国・中国・関西・中部・関東・東北・北海道",
+      "startDate": "2026-12-11",
+      "endDate": "2026-12-11",
+      "status": "期間中",
+      "description": "海辺から山間の町まで、季節の風景を眺めながら少しずつ移動する。\n朝は散歩、午後は地域の食文化を楽しみ、夜には旅の記録を残す。\n予定を詰め込みすぎず、ゆっくり過ごす時間も大切にする。",
+      "highlights": [
+        "海沿いの遊歩道を歩きながら夕暮れの景色を楽しむ",
+        "地域ごとの食文化を訪ねる",
+        "朝の静かな町を散歩する",
+        "山の景色を眺める"
+      ]
+    }
+  },
+  "states": [
+    {
+      "file": "index.html",
+      "state": "success",
+      "plan": "success",
+      "error": null,
+      "pending": false,
+      "toast": null
+    },
+    {
+      "file": "states/optional-empty.html",
+      "state": "optional-empty",
+      "plan": "optional-empty",
+      "error": null,
+      "pending": false,
+      "toast": null
+    },
+    {
+      "file": "states/upcoming.html",
+      "state": "upcoming",
+      "plan": "upcoming",
+      "error": null,
+      "pending": false,
+      "toast": null
+    },
+    {
+      "file": "states/past.html",
+      "state": "past",
+      "plan": "past",
+      "error": null,
+      "pending": false,
+      "toast": null
+    },
+    {
+      "file": "states/long-content.html",
+      "state": "long-content",
+      "plan": "long-content",
+      "error": null,
+      "pending": false,
+      "toast": null
+    },
+    {
+      "file": "states/initial-loading.html",
+      "state": "initial-loading",
+      "plan": null,
+      "error": null,
+      "pending": true,
+      "toast": null
+    },
+    {
+      "file": "states/refreshing.html",
+      "state": "refreshing",
+      "plan": "success",
+      "error": null,
+      "pending": true,
+      "toast": null
+    },
+    {
+      "file": "states/not-found.html",
+      "state": "not-found",
+      "plan": null,
+      "error": "対象の旅行プランが見つかりません。",
+      "pending": false,
+      "toast": "対象の旅行プランが見つかりません。"
+    },
+    {
+      "file": "states/initial-failure.html",
+      "state": "initial-failure",
+      "plan": null,
+      "error": "現在、旅行プランを読み込めません。少し時間をおいてお試しください。",
+      "pending": false,
+      "toast": "現在、旅行プランを読み込めません。少し時間をおいてお試しください。"
+    },
+    {
+      "file": "states/refresh-failure.html",
+      "state": "refresh-failure",
+      "plan": null,
+      "error": "旅行プランの読み込みに失敗しました。",
+      "pending": false,
+      "toast": "旅行プランの読み込みに失敗しました。"
+    },
+    {
+      "file": "states/retrying.html",
+      "state": "retrying",
+      "plan": null,
+      "error": null,
+      "pending": true,
+      "toast": "旅行プランの読み込みに失敗しました。"
+    },
+    {
+      "file": "states/recovered.html",
+      "state": "recovered",
+      "plan": "success",
+      "error": null,
+      "pending": false,
+      "toast": "旅行プランの読み込みに失敗しました。"
+    },
+    {
+      "file": "states/invalid-data.html",
+      "state": "invalid-data",
+      "plan": null,
+      "error": "旅行プランのデータを正しく読み込めませんでした。",
+      "pending": false,
+      "toast": "旅行プランのデータを正しく読み込めませんでした。"
+    }
+  ],
+  "temporalCases": [
+    {
+      "start": "2026-12-12",
+      "end": "2026-12-16",
+      "today": "2026-12-11",
+      "label": "今後"
+    },
+    {
+      "start": "2026-12-11",
+      "end": "2026-12-11",
+      "today": "2026-12-11",
+      "label": "期間中"
+    },
+    {
+      "start": "2026-12-01",
+      "end": "2026-12-11",
+      "today": "2026-12-11",
+      "label": "期間中"
+    },
+    {
+      "start": "2026-12-01",
+      "end": "2026-12-10",
+      "today": "2026-12-11",
+      "label": "過去"
+    },
+    {
+      "start": "2026-12-12",
+      "end": null,
+      "today": "2026-12-11",
+      "label": "今後"
+    },
+    {
+      "start": "2026-12-11",
+      "end": null,
+      "today": "2026-12-11",
+      "label": "期間中"
+    },
+    {
+      "start": "2026-12-01",
+      "end": null,
+      "today": "2026-12-11",
+      "label": "期間中"
+    }
+  ]
+}

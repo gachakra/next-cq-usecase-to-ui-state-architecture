@@ -5,6 +5,7 @@ import { TraceId } from '@/support/Tracing/TraceId'
 /**
  * native fetch を Promise-based transport に適応する。
  * JSON serialization / parsing、HTTP status、server trace を扱うが schema は選ばない。
+ * 正常 decode 時にも Body とその応答の traceId を対応付けて返す。
  * 自動 retry は行わない。成功した POST の再発行を transport が判断してはならない。
  */
 export function createFetchTransport(fetchRequest: typeof fetch = fetch): HttpApiTransport {
@@ -33,7 +34,7 @@ export function createFetchTransport(fetchRequest: typeof fetch = fetch): HttpAp
     try {
       const body: unknown = await response.json()
       options.signal?.throwIfAborted()
-      return body
+      return { body, traceId }
     }
     catch (error) {
       options.signal?.throwIfAborted()

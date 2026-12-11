@@ -1,4 +1,5 @@
 import type { TravelPlan } from '../../domain/entities/TravelPlan'
+import type { TravelPlanId } from '../../domain/ids/TravelPlanId'
 import type { TravelPlanContent } from '../../domain/TravelPlanContent'
 import type { TravelPlanRepository } from '../../domain/repositories/TravelPlanRepository'
 import type { TravelPlanSummary } from '../../domain/TravelPlanSummary'
@@ -31,6 +32,28 @@ export class TravelPlanHttpApi implements TravelPlanRepository {
       signal,
     })
     return response.map(plan => ({ ...plan, endDate: plan.endDate ?? undefined }))
+  }
+
+  /**
+   * 基本情報のみの Find。既存 Response / Mapper を再利用する。
+   * URL と応答の ID、予定期間の整合を検証し、Query 中断を Repository failure に変換しない。
+   */
+  public async find(id: TravelPlanId, signal?: AbortSignal): Promise<TravelPlan> {
+    try {
+      const response = await this.apiClient.request(`/api/travel-plans/${encodeURIComponent(id)}`, {
+        method:         HttpMethod.Get,
+        responseSchema: TravelPlanResponseSchema.refine(
+            plan => plan.id === id && (plan.end_date === null || plan.start_date <= plan.end_date),
+            'Expected the requested travel plan and a valid date range.',
+        ),
+        signal,
+      })
+      return TravelPlanMapper.toDomain(response)
+    }
+    catch (error) {
+      signal?.throwIfAborted()
+      throw TravelPlanRepositoryError.from(error)
+    }
   }
 
   /** ID を指定せず作成し、Server が発行した ID を含む response を Domain として返す。 */

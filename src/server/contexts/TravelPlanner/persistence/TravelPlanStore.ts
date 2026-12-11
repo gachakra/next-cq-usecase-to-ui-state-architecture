@@ -14,7 +14,7 @@ export const TravelPlanSampleLimits = {
 /**
  * 同一 module instance 内の Prototype persistence。永続化・ユーザー分離を保証しない。
  * Restart / HMR / Worker / Process / Serverless instance の境界を跨いで共有しない。
- * 有効期限を過ぎたレコードは list/create 時に除去する。満杯時は既存の有効な
+ * 有効期限を過ぎたレコードは list/find/create 時に除去する。満杯時は既存の有効な
  * レコードを追い出さず、新規作成を拒否する。固定表示 Fixture は別管理。
  */
 export class TravelPlanStore {
@@ -26,6 +26,13 @@ export class TravelPlanStore {
   public list(): StoredTravelPlan[] {
     this.prune(this.now())
     return [...this.#plans.values()].map(({ plan }) => structuredClone(plan))
+  }
+
+  /** 有効期限を過ぎた対象は返さず、保存値の変更も許さない。 */
+  public find(id: string): StoredTravelPlan | undefined {
+    this.prune(this.now())
+    const plan = this.#plans.get(id)?.plan
+    return plan === undefined ? undefined : structuredClone(plan)
   }
 
   /**
