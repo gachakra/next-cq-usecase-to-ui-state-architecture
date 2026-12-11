@@ -1,22 +1,6 @@
 import { TravelPlanTemporalStatus } from '@/contexts/TravelPlanner/kernel/TravelPlan/domain/statuses/TravelPlanTemporalStatus'
 import type { TravelPlanSummary } from '@/contexts/TravelPlanner/kernel/TravelPlan/domain/TravelPlanSummary'
 
-const japanDateFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone:        'Asia/Tokyo',
-  calendar:        'iso8601',
-  numberingSystem: 'latn',
-  year:            'numeric',
-  month:           '2-digit',
-  day:             '2-digit',
-})
-
-export function japanCalendarDate(instant: Date): string {
-  const { year, month, day } = Object.fromEntries(
-      japanDateFormatter.formatToParts(instant).map(({ type, value }) => [type, value]),
-  )
-  return `${year}-${month}-${day}`
-}
-
 /**
  * 予定期間内のプランは確定した帰着日順、未定はその後。同日・未定同士・出発前は取得順を保つ。
  */

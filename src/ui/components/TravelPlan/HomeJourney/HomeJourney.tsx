@@ -1,17 +1,22 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useLayoutEffect, useRef } from 'react'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
+import { useId, useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
 import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
-import { LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
-import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
-import { notifyError } from '@/ui/support/feedback/notifyError'
+import { LoadingRegion } from '@/ui/parts/Loading/Region/LoadingRegion'
+import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
+import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
+import { useQueryRefreshFocus } from '@/ui/support/interaction/useQueryRefreshFocus'
+import { Toast } from '@/ui/support/feedback/Toast'
 import styles from './HomeJourney.module.css'
 import { PlanCard } from '../PlanCard/PlanCard'
-import { japanCalendarDate, selectHomeJourneyPlans } from './selectHomeJourneyPlans'
+import { selectHomeJourneyPlans } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/selectors/selectHomeJourneyPlans'
+import { DateTimes } from '@/support/DateTime/DateTimes'
+import { TokyoYmdFormatter } from '@/ui/support/date/formatters/TokyoYmdFormatter'
 
 const errorNotice = '現在、一覧を読み込めません。少し時間をおいてお試しください。'
 
@@ -29,29 +34,21 @@ export function HomeJourney() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const allPlansRef = useRef<HTMLAnchorElement>(null)
-  const restoreFocus = useRef(false)
-  const noticeIdRef = useRef<ReturnType<typeof notifyError> | undefined>(undefined)
+  const noticeIdRef = useRef<ReturnType<typeof Toast.error> | undefined>(undefined)
   const headingId = useId()
 
 
   /* ===== Synchronization / Reactions ===== */
 
-  useLayoutEffect(function restoreFocusAfterRetry() {
-    if (planListQuery.isPending || !restoreFocus.current) {
-      return
-    }
-
-    restoreFocus.current = false
-    // 読込中にナビゲーションなどへ移したフォーカスは維持する。
-    if (document.activeElement === document.body) {
-      const focusTarget = planListQuery.isSuccess ? headingRef.current : retryRef.current
-      focusAndReveal(focusTarget)
-    }
-  }, [planListQuery.isPending, planListQuery.isSuccess])
+  const refreshWithFocus = useQueryRefreshFocus(
+      planListQuery,
+      retryRef,
+      isSuccess => isSuccess ? headingRef.current : retryRef.current,
+  )
 
   useQueryWatcher(planListQuery, {
     onFailure() {
-      noticeIdRef.current = notifyError(errorNotice, {
+      noticeIdRef.current = Toast.error(errorNotice, {
         activeNoticeId: noticeIdRef.current,
         restoreFocus: () => {
           // 遷移後の通知からは現在の画面にフォーカスを移さない。
@@ -71,9 +68,8 @@ export function HomeJourney() {
   /* ===== Actions ===== */
 
   function retry() {
-    const hadFocus = document.activeElement === retryRef.current
-    if (planListQuery.isError && planListQuery.refresh()) {
-      restoreFocus.current = hadFocus
+    if (planListQuery.isError) {
+      refreshWithFocus()
     }
   }
 
@@ -85,7 +81,10 @@ export function HomeJourney() {
   const plans = planListQuery.isSuccess
       && planListQuery.data !== undefined
       && planListQuery.completedAt !== undefined
-      ? selectHomeJourneyPlans(planListQuery.data, japanCalendarDate(new Date(planListQuery.completedAt)))
+      ? selectHomeJourneyPlans(
+          planListQuery.data,
+          DateTimes.formatYmd(new Date(planListQuery.completedAt), TokyoYmdFormatter),
+      )
       : []
 
   let status = ''
@@ -113,7 +112,7 @@ export function HomeJourney() {
             <LoadingRegion
                 anchorId={headerId}
                 isPending={planListQuery.isPending}
-                label="旅行プランを読み込んでいます…"
+                label={LoadingLabel.TravelPlanFetch}
             >
               {status && <p className={styles.status} aria-hidden="true">{status}</p>}
 
@@ -133,7 +132,7 @@ export function HomeJourney() {
               )}
 
               {noPlans && (
-                  <Link className={styles.action} href="/travel-plans/new" prefetch={false}>
+                  <Link className={styles.action} href={RoutePath.TravelPlanCreate} prefetch={false}>
                     <span className={styles.createIcon} aria-hidden="true">+</span>
                     最初のプランを作成
                   </Link>
@@ -148,7 +147,7 @@ export function HomeJourney() {
               )}
             </LoadingRegion>
 
-            <Link className={`${styles.action} ${styles.allLink}`} href="/travel-plans" ref={allPlansRef}>
+            <Link className={`${styles.action} ${styles.allLink}`} href={RoutePath.TravelPlanList} ref={allPlansRef}>
               すべてのプランを見る
             </Link>
           </section>

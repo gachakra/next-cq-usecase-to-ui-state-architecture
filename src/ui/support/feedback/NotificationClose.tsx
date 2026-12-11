@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { CloseButtonProps } from 'react-toastify'
-import { focusAndReveal } from './focusAndReveal'
-import styles from './ApplicationToast.module.css'
+import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
+import styles from './Toast.module.css'
 
 type NotificationCloseProps = Pick<CloseButtonProps, 'closeToast'> & {
   restoreFocus: () => boolean

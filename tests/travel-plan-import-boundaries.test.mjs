@@ -13,8 +13,8 @@ const travelPlanComponents = [
   'PlanList/PlanList.tsx',
   'PlanCard/PlanCard.tsx',
 ]
-const loadingRegion = 'ui/parts/LoadingRegion/LoadingRegion.tsx'
-const loadingIndicator = 'ui/parts/LoadingIndicator/LoadingIndicator.tsx'
+const loadingRegion = 'ui/parts/Loading/Region/LoadingRegion.tsx'
+const loadingIndicator = 'ui/parts/Loading/Indicator/LoadingIndicator.tsx'
 
 test('公開 UseCase Hook は React と共通 Provider を利用し、具象取得元に依存しない', () => {
   const provider = `${travelPlanSource}/providers/TravelPlanRepositoryProvider.tsx`
@@ -126,6 +126,27 @@ test('TravelPlan Context のモジュールから UI へ逆依存しない', () 
   assert.deepEqual([...files].filter((file) => file.startsWith('ui/')), [])
 })
 
+test('Home の selector は Domain と Presentation の純粋な計算だけを利用する', () => {
+  const entry = `${travelPlanSource}/presentation/selectors/selectHomeJourneyPlans.ts`
+  const { files, packages } = importGraph([entry])
+  assert.ok(files.has(`${travelPlanSource}/domain/statuses/TravelPlanTemporalStatus.ts`))
+  assert.ok([...files].every(file => file === entry
+      || file.startsWith(`${travelPlanSource}/domain/`)
+      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')))
+  assert.deepEqual([...packages], [])
+})
+
+test('PlanCreateDraft は React や DOM から独立した Presentation の編集 Model', () => {
+  const draft = `${travelPlanSource}/presentation/view-models/PlanCreateDraft.ts`
+  const { files, packages } = importGraph([draft])
+  assert.ok(files.has(`${travelPlanSource}/presentation/view-models/TravelPlanContentForm.ts`))
+  assert.ok([...files].every(file => !file.startsWith('ui/')
+      && !file.includes('/providers/')
+      && !file.includes('/infrastructure/')
+      && !file.startsWith('framework/cq-execution/')))
+  assert.ok(!packages.has('react') && ![...packages].some(name => name.startsWith('next/')))
+})
+
 test('通常ページは HTTP Provider を使用し、テスト用やサーバー専用処理を含まない', () => {
   const { files } = importGraph([
     'app/(pages)/page.tsx',
@@ -150,12 +171,13 @@ test('Create Route は HTTP を構成し、Create UI は UseCase と Execution �
 
   for (const dependency of [
     screen,
+    `${travelPlanSource}/presentation/view-models/PlanCreateDraft.ts`,
     provider,
     repository,
     `${travelPlanSource}/usecases/useTravelPlanCreateUseCase.ts`,
     'framework/cq-execution/command/useCommandExecution.ts',
     'framework/cq-execution/command/useCommandWatcher.ts',
-    'ui/parts/BlockingLoadingDialog/BlockingLoadingDialog.tsx',
+    'ui/parts/Loading/BlockingDialog/BlockingLoadingDialog.tsx',
   ]) {
     assert.ok(files.has(dependency), '必須依存がない: ' + dependency)
   }
@@ -191,6 +213,27 @@ test('テストページは Fake を使い、通常データのサーバー Fixt
       || file.endsWith('/TravelPlanHttpApi.ts')), false)
 })
 
+test('Home / List / Create は UI feedback の Toast API を介して通知を発行する', () => {
+  const toast = 'ui/support/feedback/Toast.ts'
+  for (const entry of [
+    'HomeJourney/HomeJourney.tsx',
+    'PlanList/PlanList.tsx',
+    'PlanCreate/PlanCreate.tsx',
+  ]) {
+    const screen = `${travelPlanUi}/${entry}`
+    const { files } = importGraph([screen])
+    assert.ok(files.has(toast))
+    const source = readFileSync(resolve(sourceRoot, screen), 'utf8')
+    assert.ok(!ts.preProcessFile(source, true).importedFiles.some(file => file.fileName === 'react-toastify'))
+  }
+
+  const { files, packages } = importGraph([toast])
+  assert.ok(files.has('ui/support/feedback/NotificationClose.tsx'))
+  assert.ok([...files].every(file => file.startsWith('ui/support/feedback/')
+      || file === 'ui/support/interaction/focusAndReveal.ts'))
+  assert.deepEqual([...packages].sort(), ['react', 'react-toastify'])
+})
+
 test('App Router の共有 Layout は Shell と共有 feedback を利用する', () => {
   const shell = 'ui/layouts/Shell/'
   const { files } = importGraph(['app/layout.tsx'])
@@ -201,7 +244,7 @@ test('App Router の共有 Layout は Shell と共有 feedback を利用する',
   assert.ok(files.has(`${shell}Shell.module.css`))
   assert.ok(files.has(`${shell}Navigation.tsx`))
   assert.ok(files.has('app/_composition/createNavigation.tsx'))
-  assert.ok(files.has('ui/support/feedback/applicationToastContainerOptions.ts'))
+  assert.ok(files.has('ui/support/feedback/ToastContainerOptions.ts'))
   assert.equal([...files].some((file) => file.startsWith('components/')), false)
 })
 
@@ -212,7 +255,9 @@ test('共有 Header / Shell と通常 Navigation は開発用 Test Harness に�
 
   assert.ok(files.has(header))
   assert.ok(files.has(`${shell}NavigationLinks.tsx`))
-  assert.ok([...files].every((file) => file.startsWith(shell) || file.startsWith('ui/support/feedback/')))
+  assert.ok([...files].every((file) => file.startsWith(shell) || file.startsWith('ui/support/feedback/')
+      || file === 'ui/support/interaction/focusAndReveal.ts'
+      || file === 'ui/support/navigation/RoutePath.ts'))
 
   for (const file of [header, `${shell}Shell.tsx`, `${shell}Navigation.tsx`, `${shell}NavigationLinks.tsx`]) {
     const source = readFileSync(resolve(sourceRoot, file), 'utf8')
@@ -220,7 +265,7 @@ test('共有 Header / Shell と通常 Navigation は開発用 Test Harness に�
   }
 
   const links = readFileSync(resolve(sourceRoot, `${shell}NavigationLinks.tsx`), 'utf8')
-  assert.match(links, /href="\/travel-plans"/)
+  assert.match(links, /href=\{RoutePath\.TravelPlanList\}/)
 })
 
 test('開発用 Navigation は通常の描画と Test Route の変換だけを利用する', () => {
@@ -229,15 +274,20 @@ test('開発用 Navigation は通常の描画と Test Route の変換だけを�
   assert.ok(files.has('app/(test-pages)/travelPlanTestRoutes.ts'))
   assert.ok(files.has('ui/layouts/Shell/NavigationLinks.tsx'))
   assert.ok([...files].every((file) => file.startsWith('app/(test-pages)/')
-      || file.startsWith('ui/layouts/Shell/')))
+      || file.startsWith('ui/layouts/Shell/')
+      || file === 'ui/support/navigation/RoutePath.ts'))
   assert.deepEqual([...packages].sort(), ['next/link', 'next/navigation'])
 })
 
 test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {
-  const { files, packages } = importGraph([loadingRegion, 'ui/parts/BlockingLoadingDialog/BlockingLoadingDialog.tsx'])
+  const { files, packages } = importGraph([loadingRegion, 'ui/parts/Loading/BlockingDialog/BlockingLoadingDialog.tsx'])
 
   assert.ok(files.has(loadingIndicator))
-  assert.ok([...files].every((file) => file.startsWith('ui/parts/')))
+  assert.ok(files.has('ui/parts/Loading/Region/LoadingContent.tsx'))
+  assert.ok([...files].every((file) => file.startsWith('ui/parts/Loading/')))
+  const content = importGraph(['ui/parts/Loading/Region/LoadingContent.tsx'])
+  assert.deepEqual([...content.files], ['ui/parts/Loading/Region/LoadingContent.tsx'])
+  assert.deepEqual([...content.packages], ['react'])
   assert.deepEqual([...packages], ['react'])
 })
 

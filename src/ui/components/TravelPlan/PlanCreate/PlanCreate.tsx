@@ -1,24 +1,23 @@
 'use client'
 
 import Link from 'next/link'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
 import { useRouter } from 'next/navigation'
 import { startTransition, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import type { RegionId } from '@/contexts/TravelPlanner/kernel/Place/domain/ids/RegionId'
 import { TravelPlanContentForm } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/TravelPlanContentForm'
 import { useTravelPlanCreateUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanCreateUseCase'
 import { useCommandExecution } from '@/framework/cq-execution/command/useCommandExecution'
 import { useCommandWatcher } from '@/framework/cq-execution/command/useCommandWatcher'
-import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
-import { notifyError } from '@/ui/support/feedback/notifyError'
-import { notifySuccess } from '@/ui/support/feedback/notifySuccess'
-import { BlockingLoadingDialog } from '@/ui/parts/BlockingLoadingDialog/BlockingLoadingDialog'
+import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
+import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
+import { Toast } from '@/ui/support/feedback/Toast'
+import { BlockingLoadingDialog } from '@/ui/parts/Loading/BlockingDialog/BlockingLoadingDialog'
 import { DestinationRegionPicker } from './DestinationRegionPicker'
 import { HighlightEditor } from './HighlightEditor'
-import { PlanCreateDraft } from './PlanCreateDraft'
+import { PlanCreateDraft } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/PlanCreateDraft'
 import styles from './PlanCreate.module.css'
-
-const ListPath = '/travel-plans'
 
 // 保存は確定済みであっても、Route が切り替わらない場合は無限に操作を抑止しない。
 // この期限は Next Router の navigation cancellation を意味しない。
@@ -89,7 +88,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
     setNavigationPhase(NavigationPhase.Moving)
     startTransition(() => {
       try {
-        router.replace(ListPath)
+        router.replace(RoutePath.TravelPlanList)
       }
       catch {
         setNavigationPhase(NavigationPhase.Recovery)
@@ -105,12 +104,12 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
       // Gate は解除しない。後続 navigation の失敗は再 POST の理由にならない。
       // Notification の失敗が必須 Navigation の開始を妨げないよう、先に開始する。
       navigateToList()
-      notifySuccess('旅行プランを作成しました。')
+      Toast.success('旅行プランを作成しました。')
     },
     onFailure: uiError => {
       submitGate.current = false
       failureFocus.current = { origin: submitOrigin.current }
-      notifyError(uiError.userMessage, {
+      Toast.error(uiError.userMessage, {
         closeOnClick: true,
         restoreFocus: restoreSubmitFocus,
       })
@@ -157,7 +156,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
 
   /* ===== Actions ===== */
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     // 通常 UI Event の同期 gate。Command 自体の aggregate pending を
@@ -187,7 +186,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
               <p className={styles.intro}>旅の基本情報を入力してください。</p>
             </div>
             {!planCreateCommand.isSuccess && (
-                <Link className={styles.cancel} href={ListPath} prefetch={false}>作成をやめる</Link>
+                <Link className={styles.cancel} href={RoutePath.TravelPlanList} prefetch={false}>作成をやめる</Link>
             )}
           </header>
           <form className={styles.form} onSubmit={submit}>
@@ -272,7 +271,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
             </fieldset>
             <div className={styles.actions}>
               {!planCreateCommand.isSuccess && (
-                  <Link className={styles.cancel} href={ListPath} prefetch={false}>作成をやめる</Link>
+                  <Link className={styles.cancel} href={RoutePath.TravelPlanList} prefetch={false}>作成をやめる</Link>
               )}
               <button
                   ref={submitButton}
@@ -299,7 +298,7 @@ export function PlanCreate({ initialRegionIds }: { initialRegionIds: readonly Re
               </div>
           )}
         </section>
-        {isBlocking && <BlockingLoadingDialog label="旅行プランを保存しています…"/>}
+        {isBlocking && <BlockingLoadingDialog label={LoadingLabel.TravelPlanSave}/>}
       </main>
   )
 }

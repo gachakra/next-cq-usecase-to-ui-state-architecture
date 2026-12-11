@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
-import { LoadingIndicator } from '../LoadingIndicator/LoadingIndicator'
+import { LoadingIndicator } from '../Indicator/LoadingIndicator'
 import styles from './BlockingLoadingDialog.module.css'
 
 /**

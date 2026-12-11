@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { headerId } from './headerId'
 import styles from './Shell.module.css'
@@ -45,7 +46,7 @@ export function Header({ navigation }: { navigation: ReactNode }) {
           <div className={styles.identity}>
             <Link
                 className={styles.brand}
-                href="/"
+                href={RoutePath.Home}
                 aria-label="Michi #next ホーム"
             >
               <span className={styles.brandMark} aria-hidden="true">路</span>

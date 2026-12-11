@@ -5,10 +5,10 @@ import type { QueryExecution } from './QueryExecution'
 import type { QueryUseCase } from '../usecases/QueryUseCase'
 
 type QueryOutcome<Data> =
-    | { kind: 'success'; data: Data; completedAt: number }
-    | { kind: 'error'; error: Error; failureId: symbol }
+    | { kind: 'success'; id: symbol; data: Data; completedAt: number }
+    | { kind: 'error'; id: symbol; error: Error }
 
-type QueryScope<Data> = { query: QueryUseCase<Data> }
+type QueryScope<Data> = { id: symbol; query: QueryUseCase<Data> }
 
 type QuerySnapshot<Data> = { scope: QueryScope<Data> } & (
     | { pending: true; outcome?: QueryOutcome<Data> }
@@ -21,7 +21,7 @@ type RunningQuery<Data> = {
 }
 
 function initialQuerySnapshot<Data>(query: QueryUseCase<Data>): QuerySnapshot<Data> {
-  return { scope: { query }, pending: true }
+  return { scope: { id: Symbol(), query }, pending: true }
 }
 
 /**
@@ -60,11 +60,11 @@ export function useQueryExecution<Data>(query: QueryUseCase<Data>): QueryExecuti
       let outcome: QueryOutcome<Data>
       try {
         const data = await running.scope.query.execute({ signal: request.signal })
-        outcome = { kind: 'success', data, completedAt: Date.now() }
+        outcome = { kind: 'success', id: Symbol(), data, completedAt: Date.now() }
       }
       catch (caught) {
         const error = caught instanceof Error ? caught : new Error('クエリの実行に失敗しました。', { cause: caught })
-        outcome = { kind: 'error', error, failureId: Symbol() }
+        outcome = { kind: 'error', id: Symbol(), error }
       }
 
       if (runningQuery.current !== running || running.request !== request) {
@@ -100,13 +100,15 @@ export function useQueryExecution<Data>(query: QueryUseCase<Data>): QueryExecuti
   const isError = !snapshot.pending && outcome?.kind === 'error'
 
   return {
+    scopeId:     scope.id,
+    outcomeId:   outcome?.id,
     data:        outcome?.kind === 'success' ? outcome.data : undefined,
     error:       outcome?.kind === 'error' ? outcome.error : undefined,
     isPending:   snapshot.pending,
     isSuccess,
     isError,
     completedAt: outcome?.kind === 'success' ? outcome.completedAt : undefined,
-    failureId:   isError ? outcome.failureId : undefined,
+    failureId:   isError ? outcome.id : undefined,
     refresh,
   }
 }

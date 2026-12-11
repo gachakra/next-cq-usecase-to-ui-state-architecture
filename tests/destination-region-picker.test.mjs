@@ -164,3 +164,19 @@ test('全選択時も Enter は親フォームへ伝えず、外側 Pointer で�
   await view.pointer(view.container.querySelector('#outside'), 'pointerdown')
   assert.equal(view.input.getAttribute('aria-expanded'), 'false')
 })
+
+test('detail 0 でも pointerType がある click は gesture guard を迂回しない', async t => {
+  const view = await mount(t)
+  await act(async () => view.input.focus())
+  const first = view.options()[0]
+  await view.pointer(first, 'click', { detail: 0, pointerType: 'touch' })
+  assert.deepEqual(view.changes, [])
+  await view.pointer(first, 'pointerdown', { pointerType: 'pen' })
+  await view.pointer(first, 'pointercancel', { pointerType: 'pen' })
+  await view.pointer(first, 'click', { detail: 0, pointerType: 'pen' })
+  assert.deepEqual(view.changes, [])
+  await view.pointer(first, 'pointerdown', { pointerType: 'touch' })
+  await view.pointer(first, 'pointerup', { pointerType: 'touch' })
+  await view.pointer(first, 'click', { detail: 0, pointerType: 'touch' })
+  assert.deepEqual(view.changes, [['hokkaido']])
+})

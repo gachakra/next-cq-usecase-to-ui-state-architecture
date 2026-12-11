@@ -1,14 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useLayoutEffect, useRef } from 'react'
+import { RoutePath } from '@/ui/support/navigation/RoutePath'
+import { useRef } from 'react'
 import { headerId } from '@/ui/layouts/Shell/headerId'
 import { useQueryExecution } from '@/framework/cq-execution/query/useQueryExecution'
 import { useQueryWatcher } from '@/framework/cq-execution/query/useQueryWatcher'
 import { useTravelPlanListUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanListUseCase'
-import { LoadingContent, LoadingRegion } from '@/ui/parts/LoadingRegion/LoadingRegion'
-import { focusAndReveal } from '@/ui/support/feedback/focusAndReveal'
-import { notifyError } from '@/ui/support/feedback/notifyError'
+import { LoadingContent } from '@/ui/parts/Loading/Region/LoadingContent'
+import { LoadingRegion } from '@/ui/parts/Loading/Region/LoadingRegion'
+import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
+import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
+import { useQueryRefreshFocus } from '@/ui/support/interaction/useQueryRefreshFocus'
+import { Toast } from '@/ui/support/feedback/Toast'
 import { PlanCard } from '../PlanCard/PlanCard'
 import styles from './PlanList.module.css'
 
@@ -28,25 +32,19 @@ export function PlanList() {
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
-  const restoreFocusOnSuccess = useRef(false)
 
 
   /* ===== Synchronization / Reactions ===== */
 
-  useLayoutEffect(function restoreFocusAfterRefresh() {
-    if (planListQuery.isPending || !restoreFocusOnSuccess.current) {
-      return
-    }
-
-    restoreFocusOnSuccess.current = false
-    if (planListQuery.isSuccess && document.activeElement === document.body) {
-      focusAndReveal(refreshRef.current)
-    }
-  }, [planListQuery.isPending, planListQuery.isSuccess])
+  const refreshWithFocus = useQueryRefreshFocus(
+      planListQuery,
+      refreshRef,
+      isSuccess => isSuccess ? refreshRef.current : undefined,
+  )
 
   useQueryWatcher(planListQuery, {
     onFailure() {
-      notifyError(errorNotice, {
+      Toast.error(errorNotice, {
         closeOnClick: true,
         canFocusOnReveal: () => Boolean(headingRef.current?.getClientRects().length),
         restoreFocus: () => {
@@ -66,10 +64,7 @@ export function PlanList() {
   /* ===== Actions ===== */
 
   function refresh() {
-    const hadFocus = document.activeElement === refreshRef.current
-    if (planListQuery.refresh()) {
-      restoreFocusOnSuccess.current = hadFocus
-    }
+    refreshWithFocus()
   }
 
 
@@ -85,7 +80,7 @@ export function PlanList() {
           coverage="viewport"
           anchorId={headerId}
           isPending={planListQuery.isPending}
-          label="旅行プランを読み込んでいます…"
+          label={LoadingLabel.TravelPlanFetch}
       >
         <main className={styles.page}>
           <section className={styles.workspace} aria-labelledby="list-title">
@@ -95,7 +90,7 @@ export function PlanList() {
                 <h1 id="list-title" ref={headingRef} tabIndex={-1}>旅行プラン一覧</h1>
               </div>
               <div className={styles.actions} inert={planListQuery.isPending}>
-                <Link className={styles.createLink} href="/travel-plans/new" prefetch={false}>
+                <Link className={styles.createLink} href={RoutePath.TravelPlanCreate} prefetch={false}>
                   <span className={styles.createIcon} aria-hidden="true">+</span>
                   新しいプランを作成
                 </Link>

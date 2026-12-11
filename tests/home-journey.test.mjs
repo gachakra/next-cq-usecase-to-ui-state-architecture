@@ -4,7 +4,9 @@ import { test } from 'node:test'
 import { registerApplicationModules } from './support/registerApplicationModules.mjs'
 
 const resolver = registerApplicationModules()
-const { japanCalendarDate, selectHomeJourneyPlans } = await import('../src/ui/components/TravelPlan/HomeJourney/selectHomeJourneyPlans.ts')
+const { selectHomeJourneyPlans } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/presentation/selectors/selectHomeJourneyPlans.ts')
+const { DateTimes } = await import('../src/support/DateTime/DateTimes.ts')
+const { TokyoYmdFormatter } = await import('../src/ui/support/date/formatters/TokyoYmdFormatter.ts')
 resolver.deregister()
 
 function plan(id, startDate, endDate) {
@@ -13,10 +15,10 @@ function plan(id, startDate, endDate) {
 
 test('日本時間の午前0時に表示対象が切り替わる', () => {
   const plans = [plan('same-day', '2026-10-12', '2026-10-12')]
-  const beforeStart = japanCalendarDate(new Date('2026-10-11T14:59:59.999Z'))
-  const atStart = japanCalendarDate(new Date('2026-10-11T15:00:00.000Z'))
-  const atEnd = japanCalendarDate(new Date('2026-10-12T14:59:59.999Z'))
-  const nextDay = japanCalendarDate(new Date('2026-10-12T15:00:00.000Z'))
+  const beforeStart = DateTimes.formatYmd(new Date('2026-10-11T14:59:59.999Z'), TokyoYmdFormatter)
+  const atStart = DateTimes.formatYmd(new Date('2026-10-11T15:00:00.000Z'), TokyoYmdFormatter)
+  const atEnd = DateTimes.formatYmd(new Date('2026-10-12T14:59:59.999Z'), TokyoYmdFormatter)
+  const nextDay = DateTimes.formatYmd(new Date('2026-10-12T15:00:00.000Z'), TokyoYmdFormatter)
 
   assert.deepEqual([beforeStart, atStart, atEnd, nextDay], [
     '2026-10-11', '2026-10-12', '2026-10-12', '2026-10-13',
@@ -85,4 +87,12 @@ test('帰着日未定は期間内の候補になり、帰着日確定の期間�
     'known', 'unknown-first', 'unknown-second',
   ])
   assert.deepEqual(selectHomeJourneyPlans([plans[1]], '2026-10-12'), [plans[1]])
+})
+
+test('TokyoYmdFormatter は Gregorian / Latin digits を使用し、年月日を固定幅で返す', () => {
+  const options = TokyoYmdFormatter.resolvedOptions()
+  assert.equal(options.calendar, 'gregory')
+  assert.equal(options.numberingSystem, 'latn')
+  assert.equal(options.timeZone, 'Asia/Tokyo')
+  assert.equal(DateTimes.formatYmd(new Date('0001-01-01T00:00:00Z'), TokyoYmdFormatter), '0001-01-01')
 })

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { registerApplicationModules } from './support/registerApplicationModules.mjs'
 
 const resolver = registerApplicationModules()
-const { PlanCreateDraft } = await import('../src/ui/components/TravelPlan/PlanCreate/PlanCreateDraft.ts')
+const { PlanCreateDraft } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/PlanCreateDraft.ts')
 const { TravelPlanContentForm } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/TravelPlanContentForm.ts')
 resolver.deregister()
 
