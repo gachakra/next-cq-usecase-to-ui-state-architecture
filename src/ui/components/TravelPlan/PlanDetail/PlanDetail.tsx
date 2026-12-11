@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { TravelPlanId } from '@/contexts/TravelPlanner/kernel/TravelPlan/domain/ids/TravelPlanId'
 import { useTravelPlanFindUseCase } from '@/contexts/TravelPlanner/kernel/TravelPlan/usecases/useTravelPlanFindUseCase'
 import { PlanDetailOverview } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/PlanDetailOverview'
@@ -33,6 +33,17 @@ export function PlanDetail({ id }: { id: TravelPlanId }) {
 
   const refreshRef = useRef<HTMLButtonElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
+  const committedScopeId = useRef<symbol | undefined>(undefined)
+  const { scopeId } = planFindQuery
+
+  // 通知は画面より長く生存する。復帰先の有効範囲だけを commit に同期し、
+  // 未 commit の Render や旧 Scope の通知から現在の Control へ移動させない。
+  useLayoutEffect(function commitNoticeFocusScope() {
+    committedScopeId.current = scopeId
+    return () => {
+      committedScopeId.current = undefined
+    }
+  }, [scopeId])
 
   const refreshWithFocus = useQueryRefreshFocus(
       planFindQuery,
@@ -43,9 +54,13 @@ export function PlanDetail({ id }: { id: TravelPlanId }) {
   useQueryWatcher(planFindQuery, {
     onFailure(error) {
       // Failure ごとに別通知。失敗そのものによる Focus 移動は追加しない。
+      const noticeScopeId = scopeId
       Toast.error(error.userMessage, {
         closeOnClick: true,
         restoreFocus: () => {
+          if (committedScopeId.current !== noticeScopeId) {
+            return false
+          }
           const trigger = refreshRef.current
           if (!trigger?.isConnected || trigger.disabled || trigger.closest('[inert]')) {
             return false

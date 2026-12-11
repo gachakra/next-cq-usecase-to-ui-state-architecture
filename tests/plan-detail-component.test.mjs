@@ -256,3 +256,62 @@ test('同一 Data / Error の即時 Refresh は余分な Focus intent を残さ�
   assert.equal(calls, 5)
   assert.notEqual(document.activeElement, refresh)
 })
+
+
+test('Detail の通知 Close は発行 Scope 内でのみ Focus を復帰し、A → B → A や unmount を越えない', async t => {
+  const view = await mount(t)
+  const noticeContainer = document.createElement('div')
+  document.body.append(noticeContainer)
+  const noticeRoot = createRoot(noticeContainer)
+  t.after(async () => {
+    await act(async () => noticeRoot.unmount())
+    noticeContainer.remove()
+  })
+  let closed = 0
+
+  async function closeNotice(notice) {
+    // Toastify の配送だけを代替し、Toast.error が構成した実 NotificationClose を操作する。
+    await act(async () => noticeRoot.render(notice.options.closeButton({
+      closeToast: () => { closed += 1 },
+    })))
+    const button = noticeContainer.querySelector('button')
+    button.focus()
+    assert.equal(document.activeElement, button)
+    await act(async () => button.click())
+  }
+
+  await act(async () => view.calls[0].reject(unavailable))
+  const firstNotice = notices[0]
+  assert.ok(firstNotice)
+  await act(async () => view.refresh().click())
+  await act(async () => view.calls[1].resolve(firstPlan))
+  await closeNotice(firstNotice)
+  assert.equal(document.activeElement, view.refresh())
+
+  await act(async () => view.refresh().click())
+  await act(async () => view.calls[2].reject(unavailable))
+  const oldNotice = notices[1]
+  await view.render(secondId)
+  await act(async () => view.calls[3].resolve(secondPlan))
+  await closeNotice(oldNotice)
+  assert.notEqual(document.activeElement, view.refresh())
+
+  await view.render(firstId)
+  await act(async () => view.calls[4].reject(unavailable))
+  await closeNotice(oldNotice)
+  assert.notEqual(document.activeElement, view.refresh())
+
+  const currentNotice = notices[2]
+  await act(async () => view.refresh().click())
+  await closeNotice(currentNotice)
+  assert.notEqual(document.activeElement, view.refresh())
+  await act(async () => view.calls[5].resolve(firstPlan))
+  await closeNotice(currentNotice)
+  assert.equal(document.activeElement, view.refresh())
+
+  const previousRefresh = view.refresh()
+  await view.unmount()
+  await closeNotice(currentNotice)
+  assert.notEqual(document.activeElement, previousRefresh)
+  assert.equal(closed, 6)
+})

@@ -33,3 +33,7 @@ Route page で canonical ID を受理し、不正形式は notFound()、存在�
 - Chrome 自動診断で確認した範囲を超える実機 Touch/Pen、Safari/Firefox、支援技術での操作や目視の全画面比較は未検証。独立 Review で Reference との視覚的整合と Focus/Accessibility を確認する。
 - ローカル実行環境は locked runtime と一致せず GitHub へ直接 clone できなかったため、実行検証は GitHub CI による。個別の結果は上記の固定 SHA に紐付ける。
 - 一時診断除去後の最終 HEAD の通常 CI を確認し、羊の独立 Review と Owner の Merge 判断を待つ。
+
+### 独立 Review P3 対応 — 通知 Focus の Scope
+
+[指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#discussion_r4890379665) を受け、Owner の了解のもと Detail の通知発行時の scopeId と Close 時の committed scopeId を照合する。useLayoutEffect / cleanup で有効範囲を同期し、Render 中の ref 更新は行わない。Scope 変更・実 unmount 後は復帰を拒否するが通知自体は保持し、既存 NotificationClose の fallback に委ねる。同一 Scope の復旧後は接続済み・操作可能な更新ボタンへ従来どおり復帰する。QueryExecution / Watcher / Toast の共有契約は変更しない。実 NotificationClose を使った恒久 Component Test を追加。検証結果は後続で確認する。
