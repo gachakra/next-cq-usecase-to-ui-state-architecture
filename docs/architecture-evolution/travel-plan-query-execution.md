@@ -190,3 +190,16 @@ Chrome のアクセシビリティツリーで Loading の status、Header リ�
 
 - [全幅 Loading と Spinner の追加指示](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14#issuecomment-7091333197)
 - [Indicator 配置の補足](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/14#issuecomment-7091383722)
+
+## #35 — Query Scope / Outcome Identity と UI Reaction
+
+[独立 Review P3](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/35#discussion_r4883972289)、[Ne の相談](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/35#issuecomment-7613849459)、[Principal Architect の判断](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/35#issuecomment-7613886674)、[Ne の採用判断](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/35#issuecomment-7614046513) を受け、Owner 承認のもと限定的な公開契約の追加を実装する。検証・独立再 Review は別途記録する。
+
+- `scopeId: symbol` は既存 QueryScope の Identity。Refresh で維持し、取得元変更（A → B → A を含む）・実 remount で変更する。Domain identity、cache key、request ID ではない。
+- `outcomeId: symbol | undefined` は既存 QueryOutcome の Identity。初回取得前・Scope 切替で undefined、Pending 中は retained outcome とともに保持、新しい受理済み Success / Error で変更する。同一 Data / Error / 時刻でも変わる。
+- `failureId` は settled error の outcomeId から導出。Pending 中は公開しない。completedAt の意味を変更しない。Identity 用の独立 React State を追加しない。
+- これらは State Snapshot の Identity であり、Command の invocation-specific Completion Event や全未 commit 結果の配信契約ではない。Query Watcher の onDataUpdated / onFailure の意味は変更しない。
+- UI Support の useQueryRefreshFocus は受理時の Scope / Outcome を intent に保持する。Scope 変更で破棄し、同 Scope の新 Outcome の非 Pending commit で一度消費。Caller が target / policy を選び、別 Control の Focus を奪わない。現在の committed UI Event と single-flight を前提とする Snapshot observation で、任意の古い closure や別 Caller の invocation との厳密な相関を保証しない。拒否は既存 intent を変更しない。
+- 固定 Scope の明文化だけでは Pending commit 省略を解決しない。Caller の Scope 重複管理は避け、既存 Execution ownership を利用する。Promise を返す方式は DOM commit の保証にならず、今回不要な invocation contract を増やすため採用しない。Caller へ処理を戻すだけでも問題は残る。Nu の retry Promise / attempt identity / nextTick から得た知見は活かすが、Vue / React の Lifecycle を機械的に統一しない。
+
+恒久 Test は Scope / Outcome identity、retained outcome、同一参照・同一時刻・Pending commit 省略、実 Query の Focus intent の消費・Scope 切替・後着・拒否・別 Caller・Focus 移動を対象にする。Nu 版、Command Execution、Query Watcher の実装は変更しない。
