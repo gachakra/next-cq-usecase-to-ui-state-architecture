@@ -299,6 +299,30 @@ test('通常 API はサーバー専用 Fixture を使用し、Context の一覧�
   assert.equal([...files].some((file) => file.startsWith(`${travelPlanSource}/`)), false)
 })
 
+test('Detail の通常 Route は既存 HTTP / Query / Presentation を使い、Server 保存元を Client へ持ち込まない', () => {
+  const { files } = importGraph(['app/(pages)/travel-plans/[id]/page.tsx'])
+  for (const dependency of [
+    `${travelPlanSource}/domain/ids/TravelPlanId.ts`,
+    `${travelPlanSource}/usecases/useTravelPlanFindUseCase.ts`,
+    `${travelPlanSource}/infrastructure/repositories/TravelPlanHttpApi.ts`,
+    `${travelPlanSource}/presentation/view-models/PlanDetailOverview.ts`,
+    'framework/cq-execution/query/useQueryExecution.ts',
+    'framework/cq-execution/query/useQueryWatcher.ts',
+    'ui/support/interaction/useQueryRefreshFocus.ts',
+    'ui/support/date/useTodayYmd.ts',
+    loadingRegion,
+  ]) {
+    assert.ok(files.has(dependency), dependency)
+  }
+  assert.ok(![...files].some(file => file.startsWith('server/') || file.includes('/testing/')))
+  const endpoint = importGraph(['app/(endpoints)/api/travel-plans/[id]/route.ts'])
+  assert.ok(endpoint.files.has('server/contexts/TravelPlanner/persistence/TravelPlanStore.ts'))
+  assert.ok(![...endpoint.files].some(file => file.startsWith('contexts/') || file.startsWith('ui/')))
+  const presentation = importGraph([`${travelPlanSource}/presentation/view-models/PlanDetailOverview.ts`])
+  assert.ok(!presentation.packages.has('react'))
+  assert.ok(![...presentation.files].some(file => file.startsWith('ui/') || file.includes('/infrastructure/')))
+})
+
 function importGraph(entries) {
   const files = new Set()
   const packages = new Set()
