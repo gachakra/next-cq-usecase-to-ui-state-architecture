@@ -13,7 +13,7 @@ import { useCommandWatcher } from '@/framework/cq-execution/command/useCommandWa
 import { LoadingLabel } from '@/ui/support/feedback/LoadingLabel'
 import { focusAndReveal } from '@/ui/support/interaction/focusAndReveal'
 import { Toast } from '@/ui/support/feedback/Toast'
-import { BlockingLoadingDialog } from '@/ui/parts/BlockingLoadingDialog/BlockingLoadingDialog'
+import { BlockingLoadingDialog } from '@/ui/parts/Loading/BlockingDialog/BlockingLoadingDialog'
 import { DestinationRegionPicker } from './DestinationRegionPicker'
 import { HighlightEditor } from './HighlightEditor'
 import { PlanCreateDraft } from '@/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/PlanCreateDraft'

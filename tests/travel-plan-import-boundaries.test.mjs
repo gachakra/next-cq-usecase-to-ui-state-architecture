@@ -13,8 +13,8 @@ const travelPlanComponents = [
   'PlanList/PlanList.tsx',
   'PlanCard/PlanCard.tsx',
 ]
-const loadingRegion = 'ui/parts/LoadingRegion/LoadingRegion.tsx'
-const loadingIndicator = 'ui/parts/LoadingIndicator/LoadingIndicator.tsx'
+const loadingRegion = 'ui/parts/Loading/Region/LoadingRegion.tsx'
+const loadingIndicator = 'ui/parts/Loading/Indicator/LoadingIndicator.tsx'
 
 test('公開 UseCase Hook は React と共通 Provider を利用し、具象取得元に依存しない', () => {
   const provider = `${travelPlanSource}/providers/TravelPlanRepositoryProvider.tsx`
@@ -177,7 +177,7 @@ test('Create Route は HTTP を構成し、Create UI は UseCase と Execution �
     `${travelPlanSource}/usecases/useTravelPlanCreateUseCase.ts`,
     'framework/cq-execution/command/useCommandExecution.ts',
     'framework/cq-execution/command/useCommandWatcher.ts',
-    'ui/parts/BlockingLoadingDialog/BlockingLoadingDialog.tsx',
+    'ui/parts/Loading/BlockingDialog/BlockingLoadingDialog.tsx',
   ]) {
     assert.ok(files.has(dependency), '必須依存がない: ' + dependency)
   }
@@ -280,10 +280,14 @@ test('開発用 Navigation は通常の描画と Test Route の変換だけを�
 })
 
 test('汎用 Loading UI はアプリの画面や業務コンテキストを参照しない', () => {
-  const { files, packages } = importGraph([loadingRegion, 'ui/parts/BlockingLoadingDialog/BlockingLoadingDialog.tsx'])
+  const { files, packages } = importGraph([loadingRegion, 'ui/parts/Loading/BlockingDialog/BlockingLoadingDialog.tsx'])
 
   assert.ok(files.has(loadingIndicator))
-  assert.ok([...files].every((file) => file.startsWith('ui/parts/')))
+  assert.ok(files.has('ui/parts/Loading/Region/LoadingContent.tsx'))
+  assert.ok([...files].every((file) => file.startsWith('ui/parts/Loading/')))
+  const content = importGraph(['ui/parts/Loading/Region/LoadingContent.tsx'])
+  assert.deepEqual([...content.files], ['ui/parts/Loading/Region/LoadingContent.tsx'])
+  assert.deepEqual([...content.packages], ['react'])
   assert.deepEqual([...packages], ['react'])
 })
 

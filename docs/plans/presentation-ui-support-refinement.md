@@ -101,3 +101,7 @@ UI feedback の Toast に自明な `Application` 接頭辞を付けない。`App
 ### Owner 指示による Toast API の Concept-owned Operations 化
 
 既存 `notifyError` / `notifySuccess` は同一の Toast 概念の Operation として `ui/support/feedback/Toast.ts` の `Toast.error` / `Toast.success` に統合する。独立した Function-primary module を維持する理由がなく、Named Concept の IDE discoverability と Policy ownership を明確にする。Nu の公開語彙を参考にするが Vue injection / app registration を移植せず、現在の React-Toastify に直接適応する。既存の ErrorNoticeOptions、戻り値 Id、active notice の再利用、success の 2500ms / pause / close、NotificationClose の callback を維持。Home の notice ID は `ReturnType<typeof Toast.error>` とし、画面固有の Focus / notice identity は画面に残す。旧 helper module は削除し、Home / List / Create の import と呼出箇所を更新する。依存境界 Test は UI から Toast API を参照し、Toast が Context / Execution に依存しないことを確認する。新しい Provider / Store は導入しない。
+
+### Owner 指示による Loading UI の Concept grouping
+
+`ui/parts/Loading/` を共通の概念 directory とし、`Indicator/`、`Region/`、`BlockingDialog/` に分ける。Directory の文脈から自明な Loading 接頭辞は下位 directory では省略し、利用箇所で責務を識別できる Component 名・Filename は `LoadingIndicator` / `LoadingRegion` / `BlockingLoadingDialog` のまま維持する。Region と PlanList の両方から利用する `LoadingContent` は `Region/LoadingContent.tsx` へ分離し、同じ Props 契約、aria-busy / inert の描画を維持する。型は LoadingContent が所有し、Region は type import で再利用する。Overlay geometry、native modal lifecycle、Focus / scroll lock、label、CSS 内容・Query / Command の所有関係は変更しない。Import と依存境界 Test を更新する。CSS Modules の生成 class 名は移動によって変わり得るため実 Browser で回帰確認する。

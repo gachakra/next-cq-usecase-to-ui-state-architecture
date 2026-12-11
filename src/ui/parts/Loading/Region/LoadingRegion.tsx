@@ -1,13 +1,10 @@
 'use client'
 
-import { type ReactNode, useLayoutEffect, useRef } from 'react'
-import { LoadingIndicator } from '../LoadingIndicator/LoadingIndicator'
+import { useLayoutEffect, useRef } from 'react'
+import { LoadingIndicator } from '../Indicator/LoadingIndicator'
+import { LoadingContent } from './LoadingContent'
+import type { LoadingContentProps } from './LoadingContent'
 import styles from './LoadingRegion.module.css'
-
-type LoadingContentProps = {
-  isPending: boolean
-  children: ReactNode
-}
 
 type LoadingRegionProps = LoadingContentProps & { label: string } & (
     | { coverage?: 'local'; anchorId?: string }
@@ -112,14 +109,6 @@ export function LoadingRegion({
               </div>
           )}
         </div>
-      </div>
-  )
-}
-
-export function LoadingContent({ isPending, children }: LoadingContentProps) {
-  return (
-      <div aria-busy={isPending}>
-        <div inert={isPending}>{children}</div>
       </div>
   )
 }
