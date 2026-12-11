@@ -193,7 +193,7 @@ describe('Create の Error translation', () => {
   it('request schema・response schema・422 を区別し cause を保持する', () => {
     const invalid = z.number().safeParse('bad').error
     for (const [original, expected] of [
-      [new ApiResponseSchemaContractError(invalid), TravelPlanRepositoryErrorCode.InvalidResponse],
+      [new ApiResponseSchemaContractError(invalid, undefined), TravelPlanRepositoryErrorCode.InvalidResponse],
       [new ApiRequestSchemaContractError(invalid), TravelPlanRepositoryErrorCode.InvalidRequest],
       [new HttpApiError(new Error('invalid information'), 422), TravelPlanRepositoryErrorCode.InvalidRequest],
     ]) {

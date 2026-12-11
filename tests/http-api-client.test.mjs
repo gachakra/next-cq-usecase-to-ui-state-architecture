@@ -18,7 +18,7 @@ resolver.deregister()
 
 // Nu b6130c8 tests/support/HttpApiClient.test.ts の全8ケースを移植。
 test('送信 body は request schema の parse output', async () => {
-  const transport = mock.fn(async () => ({ ok: true }))
+  const transport = mock.fn(async () => ({ body: { ok: true }, traceId: undefined }))
   await new HttpApiClient(transport).request('/plans', {
     body: '  title  ', method: HttpMethod.Patch,
     requestSchema: z.string().transform(value => ({ title: value.trim() })),
@@ -28,21 +28,22 @@ test('送信 body は request schema の parse output', async () => {
 })
 
 test('request contract 違反は送信せず technical Error / original ZodError を保持', async () => {
-  const transport = mock.fn(async () => undefined)
+  const transport = mock.fn(async () => ({ body: undefined, traceId: undefined }))
   await assert.rejects(new HttpApiClient(transport).request('/plans', {
     body: 'invalid', requestSchema: z.number(),
   }), error => error instanceof ApiRequestSchemaContractError
-      && error instanceof ApiError && !(error instanceof AppError) && error.cause instanceof ZodError)
+      && error instanceof ApiError && !(error instanceof AppError) && error.cause instanceof ZodError
+      && Errors.extractTraceId(error) === undefined)
   assert.equal(transport.mock.callCount(), 0)
 })
 
 test('response schema の parse output を返す', async () => {
-  const client = new HttpApiClient(async () => ({ count: '3' }))
+  const client = new HttpApiClient(async () => ({ body: { count: '3' }, traceId: 'trace-transform' }))
   assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { count: 3 })
 })
 
 test('response contract 違反は original ZodError を保持', async () => {
-  const client = new HttpApiClient(async () => ({ count: 'invalid' }))
+  const client = new HttpApiClient(async () => ({ body: { count: 'invalid' }, traceId: undefined }))
   await assert.rejects(client.request('/plans', { responseSchema: z.object({ count: z.number() }) }),
       error => error instanceof ApiResponseSchemaContractError && error.cause instanceof ZodError)
 })
@@ -57,7 +58,7 @@ for (const [properties, status] of [[{ statusCode: 404 }, 404], [{ status: 599 }
 
 test('schema 未指定時は external value identity を保持', async () => {
   const external = { arbitrary: true }
-  assert.equal(await new HttpApiClient(async () => external).request('/plans'), external)
+  assert.equal(await new HttpApiClient(async () => ({ body: external, traceId: 'trace-unvalidated' })).request('/plans'), external)
 })
 
 test('HttpErrors は statusCode を優先し、非数値と非 Record を無視する', () => {
@@ -96,8 +97,94 @@ test('optional Signal は transport まで伝播し、中断前後の reason を
   const client = new HttpApiClient(transport)
   const operation = client.request('/plans', { signal: controller.signal })
   controller.abort(reason)
-  pending.resolve({ value: 'stale' })
+  pending.resolve({ body: { value: 'stale' }, traceId: 'trace-aborted' })
   await assert.rejects(operation, error => error === reason)
   await assert.rejects(client.request('/plans', { signal: controller.signal }), error => error === reason)
   assert.equal(transport.mock.callCount(), 1)
+})
+
+
+test('Transport の正常 decode は Body と traceId を同じ値に保持し、欠落・空 Header は own undefined とする', async () => {
+  const body = { count: '3', traceId: 'body-value' }
+  for (const [header, expected] of [[' trace-valid ', 'trace-valid'], [undefined, undefined], [' ', undefined]]) {
+    const transport = createFetchTransport(async () => Response.json(body, {
+      headers: header === undefined ? {} : { 'x-trace-id': header },
+    }))
+    const response = await transport('/plans', {})
+    assert.deepEqual(response, { body, traceId: expected })
+    assert.equal(Object.hasOwn(response, 'traceId'), true)
+    const client = new HttpApiClient(transport)
+    assert.deepEqual(await client.request('/plans'), body)
+    assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { count: 3 })
+    await assert.rejects(client.request('/plans', { responseSchema: z.number() }), error =>
+        error instanceof ApiResponseSchemaContractError && error.traceId === expected
+        && Errors.extractTraceId(error) === expected)
+  }
+})
+
+test('Response Schema Failure は実 parse の original ZodError identity と応答 trace を維持する', async t => {
+  const schema = z.object({ count: z.number() })
+  const parse = schema.parse.bind(schema)
+  let original
+  t.mock.method(schema, 'parse', value => {
+    try {
+      return parse(value)
+    }
+    catch (error) {
+      original = error
+      throw error
+    }
+  })
+  const client = new HttpApiClient(createFetchTransport(async () => Response.json(
+      { count: 'invalid' },
+      { headers: { 'x-trace-id': 'trace-schema' } },
+  )))
+  await assert.rejects(client.request('/plans', { responseSchema: schema }), error => {
+    assert.ok(error instanceof ApiResponseSchemaContractError)
+    assert.ok(original instanceof ZodError)
+    assert.equal(error.cause, original)
+    assert.deepEqual(Errors.causeChain(error), [error, original])
+    assert.equal(error.traceId, 'trace-schema')
+    assert.equal(Errors.extractTraceId(error), 'trace-schema')
+    assert.equal(Object.hasOwn(original, 'traceId'), false)
+    return true
+  })
+})
+
+test('非 ZodError の Response Schema callback 例外を contract violation に変換しない', async () => {
+  const original = new Error('callback failure')
+  const client = new HttpApiClient(createFetchTransport(async () => Response.json(
+      'value',
+      { headers: { 'x-trace-id': 'trace-callback' } },
+  )))
+  const schema = z.string().transform(() => { throw original })
+  await assert.rejects(client.request('/plans', { responseSchema: schema }), error => error === original)
+})
+
+test('同一 Client の並行 Request は逆順完了でも各応答の trace を保持する', async () => {
+  const pending = new Map([['/a', Promise.withResolvers()], ['/b', Promise.withResolvers()]])
+  const client = new HttpApiClient(createFetchTransport(path => pending.get(path).promise))
+  const schema = z.number()
+  const a = assert.rejects(client.request('/a', { responseSchema: schema }), error =>
+      error instanceof ApiResponseSchemaContractError && error.traceId === 'trace-a')
+  const b = assert.rejects(client.request('/b', { responseSchema: schema }), error =>
+      error instanceof ApiResponseSchemaContractError && error.traceId === 'trace-b')
+  pending.get('/b').resolve(Response.json('b', { headers: { 'x-trace-id': 'trace-b' } }))
+  await b
+  pending.get('/a').resolve(Response.json('a', { headers: { 'x-trace-id': 'trace-a' } }))
+  await a
+})
+
+test('HTTP 201 後の Schema Failure に trace を保持し、POST を再発行しない', async () => {
+  const fetchRequest = mock.fn(async () => Response.json(
+      { invalid: true },
+      { status: 201, headers: { 'x-trace-id': 'trace-created' } },
+  ))
+  const client = new HttpApiClient(createFetchTransport(fetchRequest))
+  await assert.rejects(client.request('/plans', {
+    method: HttpMethod.Post,
+    body: { title: 'plan' },
+    responseSchema: z.object({ id: z.string() }),
+  }), error => error instanceof ApiResponseSchemaContractError && error.traceId === 'trace-created')
+  assert.equal(fetchRequest.mock.callCount(), 1)
 })
