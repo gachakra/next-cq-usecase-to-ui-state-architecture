@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { ZodError } from 'zod'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { registerApplicationModules } from './support/registerApplicationModules.mjs'
@@ -15,6 +18,10 @@ const { useTravelPlanFindUseCase } = await import('../src/contexts/TravelPlanner
 const { TravelPlanFindUseCaseError } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/usecases/errors/TravelPlanFindUseCaseError.ts')
 const { HttpApiClient } = await import('../src/support/Http/HttpApiClient.ts')
 const { createFetchTransport } = await import('../src/support/Http/createFetchTransport.ts')
+const { ApiResponseSchemaContractError } = await import('../src/support/Http/errors/ApiResponseSchemaContractError.ts')
+const { TravelPlanRepositoryError } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/errors/TravelPlanRepositoryError.ts')
+const { TravelPlanResponseSchema } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/schemas/TravelPlanResponseSchema.ts')
+const { Errors } = await import('../src/support/Error/Errors.ts')
 const { UiError } = await import('../src/framework/error/UiError.ts')
 const { PlanDetailOverview } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/presentation/view-models/PlanDetailOverview.ts')
 resolver.deregister()
@@ -182,4 +189,126 @@ test('Detail projection は予定期間両端と optional empty を正しく表�
   assert.equal(PlanDetailOverview.from({ ...plan, description: ' \n ' }, '2026-12-11').description, ' \n ')
   assert.equal(PlanDetailOverview.from({ ...plan, endDate: plan.startDate }, plan.startDate).temporalLabel, '期間中')
   assert.equal(PlanDetailOverview.from(plan, undefined).temporalLabel, '')
+})
+
+
+/**
+ * 不正な外部応答を再現する loopback HTTP server。
+ * 製品 API の正常応答生成を変更せず、実 native fetch / Transport / Client /
+ * Repository / UseCase の境界を検証する。Server-side 不具合の再現用であり、
+ * 製品 handler がこの応答を生成するという主張ではない。
+ */
+async function responseServer(t, cases) {
+  const calls = []
+  const server = createServer((request, outgoing) => {
+    calls.push(request.url)
+    const result = cases.get(request.url)
+    if (!result) {
+      outgoing.writeHead(404).end()
+      return
+    }
+
+    outgoing.writeHead(result.status ?? 200, {
+      'Content-Type': 'application/json',
+      'x-trace-id': result.traceId,
+    })
+    outgoing.end(result.raw ?? JSON.stringify(result.body))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(async () => {
+    const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+    server.closeAllConnections()
+    await closed
+  })
+  const base = 'http://127.0.0.1:' + server.address().port
+  return {
+    calls,
+    repository: api((path, options) => fetch(new URL(path, base), options)),
+  }
+}
+
+test('実 HTTP Find の ID 不一致・逆順・不正 DTO は ZodError と同一応答の trace を UiError まで保持する', async t => {
+  const thirdId = '019a0000-0000-7000-8000-000000000003'
+  const cases = new Map([
+    ['/api/travel-plans/' + id, {
+      body:    { ...response, id: missingId },
+      traceId: 'trace-mismatched-id',
+    }],
+    ['/api/travel-plans/' + missingId, {
+      body:    { ...response, id: missingId, end_date: '2026-12-10' },
+      traceId: 'trace-reversed-period',
+    }],
+    ['/api/travel-plans/' + thirdId, {
+      body:    { ...response, id: thirdId, destination_region_ids: [] },
+      traceId: 'trace-invalid-dto',
+    }],
+  ])
+  const { calls, repository } = await responseServer(t, cases)
+  await Promise.all([id, missingId, thirdId].map(async requestedId => {
+    const expected = cases.get('/api/travel-plans/' + requestedId).traceId
+    await assert.rejects(compose(repository, requestedId).execute(), error => {
+      assert.ok(error instanceof TravelPlanFindUseCaseError)
+      assert.equal(error.code, 'INVALID_TRAVEL_PLAN_DATA')
+      const chain = Errors.causeChain(error)
+      assert.equal(chain.length, 4)
+      assert.ok(chain[1] instanceof TravelPlanRepositoryError)
+      assert.ok(chain[2] instanceof ApiResponseSchemaContractError)
+      assert.ok(chain[3] instanceof ZodError)
+      for (const failure of chain.slice(0, 3)) {
+        assert.equal(failure.traceId, expected)
+      }
+      assert.equal(Object.hasOwn(chain[3], 'traceId'), false)
+      const ui = UiError.from(error)
+      assert.equal(ui.traceId, expected)
+      assert.equal(ui.cause, error)
+      assert.equal(ui.userMessage, '旅行プランのデータを正しく読み込めませんでした。')
+      return true
+    })
+  }))
+  assert.deepEqual(calls.slice().sort(), [...cases.keys()].sort())
+})
+
+test('実 HTTP Find の非成功・JSON decode failure は従来どおり trace と安全な文言を保持する', async t => {
+  const cases = new Map([
+    ['/api/travel-plans/' + id, { status: 503, raw: 'private', traceId: 'trace-503' }],
+    ['/api/travel-plans/' + missingId, { raw: 'invalid JSON', traceId: 'trace-json' }],
+  ])
+  const { repository } = await responseServer(t, cases)
+  for (const [requestedId, code, traceId, message] of [
+    [id, 'TRAVEL_PLAN_UNAVAILABLE', 'trace-503', '現在、旅行プランを読み込めません。少し時間をおいてお試しください。'],
+    [missingId, 'INVALID_TRAVEL_PLAN_DATA', 'trace-json', '旅行プランのデータを正しく読み込めませんでした。'],
+  ]) {
+    await assert.rejects(compose(repository, requestedId).execute(), error => {
+      assert.equal(error.code, code)
+      assert.equal(error.traceId, traceId)
+      assert.equal(Errors.extractTraceId(error.cause), traceId)
+      assert.equal(UiError.from(error).traceId, traceId)
+      assert.equal(UiError.from(error).userMessage, message)
+      return true
+    })
+  }
+})
+
+test('特性 Test: Schema を通る空白 title の Domain 再構成 failure は現行 request() 契約では trace を失う', async t => {
+  const body = { ...response, title: '   ' }
+  assert.equal(TravelPlanResponseSchema.safeParse(body).success, true)
+  const { calls, repository } = await responseServer(t, new Map([
+    ['/api/travel-plans/' + id, { body, traceId: 'trace-mapper' }],
+  ]))
+  await assert.rejects(compose(repository, id).execute(), error => {
+    assert.ok(error instanceof TravelPlanFindUseCaseError)
+    assert.equal(error.code, 'INVALID_TRAVEL_PLAN_DATA')
+    assert.ok(error.cause instanceof TravelPlanRepositoryError)
+    assert.ok(error.cause.cause instanceof RangeError)
+    assert.equal(UiError.from(error).userMessage, '旅行プランのデータを正しく読み込めませんでした。')
+
+    // 未解決の制約を記録する特性 Test。undefined を望ましい恒久契約とはしない。
+    // DTO Mapping Failure の Traceability を解決する Task でこの assertion を更新する。
+    assert.equal(error.traceId, undefined)
+    assert.equal(error.cause.traceId, undefined)
+    assert.equal(UiError.from(error).traceId, undefined)
+    return true
+  })
+  assert.deepEqual(calls, ['/api/travel-plans/' + id])
 })
