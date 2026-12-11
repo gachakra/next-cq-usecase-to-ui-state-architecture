@@ -37,3 +37,7 @@ Route page で canonical ID を受理し、不正形式は notFound()、存在�
 ### 独立 Review P3 対応 — 通知 Focus の Scope
 
 [指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#discussion_r4890379665) を受け、Owner の了解のもと Detail の通知発行時の scopeId と Close 時の committed scopeId を照合する。useLayoutEffect / cleanup で有効範囲を同期し、Render 中の ref 更新は行わない。Scope 変更・実 unmount 後は復帰を拒否するが通知自体は保持し、既存 NotificationClose の fallback に委ねる。同一 Scope の復旧後は接続済み・操作可能な更新ボタンへ従来どおり復帰する。QueryExecution / Watcher / Toast の共有契約は変更しない。実 NotificationClose を使った恒久 Component Test を追加。検証結果は後続で確認する。
+
+### 独立 Review P3 対応 — Kicker の配色
+
+[指摘](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/36#discussion_r4890379692) に対して Owner は Reference の coral を採用する判断。Detail 固有の kicker / eyebrow を同じ coral (#d87356) に揃える。低コントラストの課題は残るが、今回は既存 Visual Identity を優先し、Reference・他画面・Shell の token は変更しない。実 Browser の再照合は独立再 Review の確認事項。

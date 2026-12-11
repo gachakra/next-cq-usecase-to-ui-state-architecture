@@ -41,8 +41,8 @@
   letter-spacing: 0.2em;
 }
 
-.kicker { color: var(--ink-soft); margin: 0 0 8px; }
-.eyebrow { color: #d87356; }
+.kicker, .eyebrow { color: #d87356; }
+.kicker { margin: 0 0 8px; }
 
 .actions {
   align-items: center;
