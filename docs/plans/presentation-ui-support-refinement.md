@@ -96,4 +96,4 @@ Merge は Owner 判断。
 
 ### Owner 指示による命名整理
 
-UI feedback の Toast に自明な `Application` 接頭辞を付けない。`ApplicationToast.module.css` を `Toast.module.css` に、`applicationToastContainerOptions.ts` / export を `toastContainerOptions.ts` / `toastContainerOptions` に変更した。CSS 内容・設定値・通知操作は維持し、Shell / NotificationClose / 依存境界 Test の参照を更新する。Coding Rules にも意味のない修飾語を避ける方針を追記した。CSS Modules の生成 class 名はファイル名変更に伴い変わり得るため、改名後の Browser 回帰も確認対象とする。
+UI feedback の Toast に自明な `Application` 接頭辞を付けない。`ApplicationToast.module.css` を `Toast.module.css` に、`applicationToastContainerOptions.ts` / export を `ToastContainerOptions.ts` / `ToastContainerOptions` に変更した（Owner 指示により PascalCase に統一）。CSS 内容・設定値・通知操作は維持し、Shell / NotificationClose / 依存境界 Test の参照を更新する。Coding Rules にも意味のない修飾語を避ける方針を追記した。CSS Modules の生成 class 名はファイル名変更に伴い変わり得るため、改名後の Browser 回帰も確認対象とする。

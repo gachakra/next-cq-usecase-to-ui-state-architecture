@@ -161,9 +161,11 @@ Section 名の候補は `Inputs` / `Dependencies` / `Query Execution` / `Command
 
 ### Naming, call-site shape and API readability
 
-関連する Domain / Feature 用語を Symbol と Filename で発見しやすく保つ。Navigation に有益なら意味ある Primary Export と Filename の一致を優先する。Named Type / Class は `PascalCase.ts`、Function-primary Helper は `camelCase.ts`、React Component は `PascalCase.tsx`。Framework 予約 File は例外。Application Operation の命名は Feature と検索 Workflow に自然な場合、**対象（Subject）に続けて Operation** を置く。命名形式を満たすためだけに抽象化を導入しない。
+関連する Domain / Feature 用語を Symbol と Filename で発見しやすく保つ。Navigation に有益なら意味ある Primary Export と Filename の一致を優先する。Named Concept / Type / Class / Interface / Companion Object / 独立した Named Configuration Object は `PascalCase.ts`、Function-primary Helper は `camelCase.ts`、React Component は `PascalCase.tsx`。Framework 予約 File は例外。Application Operation の命名は Feature と検索 Workflow に自然な場合、**対象（Subject）に続けて Operation** を置く。命名形式を満たすためだけに抽象化を導入しない。
 
-- 所有場所や利用範囲から自明な修飾語は、責務の識別に必要な場合を除き付けない。例えば UI feedback 内の Toast に `Application` を重ねず、`Toast.module.css` / `toastContainerOptions` とする。Application と Domain 等の区別自体が意味を持つ既存の Architecture 語彙はこの理由だけで変更しない。
+- Named Concept / Configuration Object は型であることを要件とせず、独立した概念・責務を公開する Primary Export の値にも PascalCase を使用し、Filename と一致させる（`TokyoYmdFormatter.ts` / `LoadingLabel.ts` / `ToastContainerOptions.ts`）。Local Variable や単なる内部設定値は camelCase とする。Function-primary module は引き続き camelCase とする。
+
+- 所有場所や利用範囲から自明な修飾語は、責務の識別に必要な場合を除き付けない。例えば UI feedback 内の Toast に `Application` を重ねず、`Toast.module.css` / `ToastContainerOptions` とする。Application と Domain 等の区別自体が意味を持つ既存の Architecture 語彙はこの理由だけで変更しない。
 
 - 単純な 2 つの位置 Parameter を避けるためだけに Named Argument Object / `XxxInputs` Alias を作らない。Optional Field、Semantic Identity、長い Parameter List が理由になる場合は Object を使う。
 - Call / Declaration の位置 Argument / Parameter が **3 個以上**なら原則 1 つずつ改行する。2 個以下でも一覧性のために分けてよい。文字数閾値を強制するより Callback / Nested Array の読みやすさを保つ。

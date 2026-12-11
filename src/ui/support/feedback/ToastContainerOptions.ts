@@ -1,7 +1,7 @@
 import type { ToastContainerProps } from 'react-toastify'
 import styles from './Toast.module.css'
 
-export const toastContainerOptions = {
+export const ToastContainerOptions = {
   'aria-label':    '通知',
   className:       styles.container,
   toastClassName:  styles.toast,
