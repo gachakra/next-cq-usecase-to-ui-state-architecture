@@ -25,7 +25,11 @@ test('通常 API は開発・本番の両方で同じ公開サンプルを返す
     const plans = await development.json()
     assert.deepEqual(await production.json(), plans)
     assert.deepEqual(plans.map(({ id }) => id), [
-      'sample-naoshima', 'sample-kyoto', 'sample-hokkaido', 'sample-kanazawa', 'sample-okinawa',
+      '019a0000-0000-7000-8000-000000000001',
+      '019a0000-0000-7000-8000-000000000002',
+      '019a0000-0000-7000-8000-000000000003',
+      '019a0000-0000-7000-8000-000000000004',
+      '019a0000-0000-7000-8000-000000000005',
     ])
   }
   finally {

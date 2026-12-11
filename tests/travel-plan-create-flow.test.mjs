@@ -116,14 +116,18 @@ function assertUseCaseFailure(error, code) {
   return true
 }
 
-test('既存5件の sample identity / ready / visitNames と新規 canonical ID は別契約', async () => {
+test('既存5件の表示を維持し Detail と同じ canonical ID を返す', async () => {
   const plans = await listUseCase.execute()
   assert.deepEqual(plans.map(plan => plan.id), [
-    'sample-naoshima', 'sample-kyoto', 'sample-hokkaido', 'sample-kanazawa', 'sample-okinawa',
+    '019a0000-0000-7000-8000-000000000001',
+    '019a0000-0000-7000-8000-000000000002',
+    '019a0000-0000-7000-8000-000000000003',
+    '019a0000-0000-7000-8000-000000000004',
+    '019a0000-0000-7000-8000-000000000005',
   ])
   assert.equal(plans[1].ready, true)
   assert.deepEqual(plans[0].visitNames, ['地中美術館'])
-  assert.equal(TravelPlanId.isValid(plans[0].id), false)
+  assert.ok(plans.every(plan => TravelPlanId.isValid(plan.id)))
 })
 
 for (const description of [{}, { description: undefined }, { description: '' }, { description: ' ' }, { description: '旅のメモ' }]) {

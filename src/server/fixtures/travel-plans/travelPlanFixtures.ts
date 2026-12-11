@@ -1,52 +1,89 @@
 import 'server-only'
 
+import { StoredRegionId } from '@/server/contexts/TravelPlanner/persistence/StoredRegionId'
+import type { StoredTravelPlan } from '@/server/contexts/TravelPlanner/persistence/StoredTravelPlan'
+import { projectTravelPlanSummary } from '@/server/contexts/TravelPlanner/http/projectTravelPlanSummary'
+
 /**
- * 開発と本番の通常 API が返す公開用サンプル。
+ * 通常 API の公開用固定サンプル。List と Find が同一 ID / 基本情報を参照する。
+ * 旧表示用 sample ID は Detail の UUID v7 受理契約に合わせて置換する。
+ * ready / visitNames は既存 List の表示用情報であり Visit の永続化ではない。
  */
-export const travelPlanFixtures = [
+const samples: readonly {
+  plan: StoredTravelPlan
+  ready: boolean
+  visitNames: readonly string[]
+}[] = [
   {
-    id:         'sample-naoshima',
-    title:      '島とアートをめぐる秋休み',
+    plan: {
+      id:                     '019a0000-0000-7000-8000-000000000001',
+      title:                  '島とアートをめぐる秋休み',
+      destination_region_ids: [StoredRegionId.Shikoku],
+      start_date:             '2026-10-11',
+      end_date:               '2026-10-14',
+      highlights:             [],
+    },
     ready:      false,
-    startDate:  '2026-10-11',
-    endDate:    '2026-10-14',
-    regions:    ['四国'],
     visitNames: ['地中美術館'],
   },
   {
-    id:         'sample-kyoto',
-    title:      '秋の京都を歩く',
+    plan: {
+      id:                     '019a0000-0000-7000-8000-000000000002',
+      title:                  '秋の京都を歩く',
+      destination_region_ids: [StoredRegionId.Kansai],
+      start_date:             '2026-11-01',
+      end_date:               '2026-11-03',
+      highlights:             [],
+    },
     ready:      true,
-    startDate:  '2026-11-01',
-    endDate:    '2026-11-03',
-    regions:    ['関西'],
     visitNames: ['清水寺'],
   },
   {
-    id:         'sample-hokkaido',
-    title:      '雪景色の週末',
+    plan: {
+      id:                     '019a0000-0000-7000-8000-000000000003',
+      title:                  '雪景色の週末',
+      destination_region_ids: [StoredRegionId.Hokkaido],
+      start_date:             '2027-01-20',
+      end_date:               '2027-01-22',
+      highlights:             [],
+    },
     ready:      false,
-    startDate:  '2027-01-20',
-    endDate:    '2027-01-22',
-    regions:    ['北海道'],
     visitNames: ['小樽運河', '大通公園'],
   },
   {
-    id:         'sample-kanazawa',
-    title:      '金沢の日帰り小旅行',
+    plan: {
+      id:                     '019a0000-0000-7000-8000-000000000004',
+      title:                  '金沢の日帰り小旅行',
+      destination_region_ids: [StoredRegionId.Chubu],
+      start_date:             '2026-10-11',
+      end_date:               '2026-10-11',
+      highlights:             [],
+    },
     ready:      true,
-    startDate:  '2026-10-11',
-    endDate:    '2026-10-11',
-    regions:    ['中部'],
     visitNames: ['兼六園'],
   },
   {
-    id:         'sample-okinawa',
-    title:      '冬の海を眺める',
+    plan: {
+      id:                     '019a0000-0000-7000-8000-000000000005',
+      title:                  '冬の海を眺める',
+      destination_region_ids: [StoredRegionId.Okinawa],
+      start_date:             '2027-02-10',
+      end_date:               '2027-02-13',
+      highlights:             [],
+    },
     ready:      false,
-    startDate:  '2027-02-10',
-    endDate:    '2027-02-13',
-    regions:    ['沖縄'],
     visitNames: [],
   },
-] as const
+]
+
+export const travelPlanFixtures = samples.map(({ plan, ready, visitNames }) => ({
+  ...projectTravelPlanSummary(plan),
+  ready,
+  visitNames,
+}))
+
+/** 固定サンプルは作成済みレコードの TTL / capacity に含めない。 */
+export function findTravelPlanFixture(id: string): StoredTravelPlan | undefined {
+  const plan = samples.find(sample => sample.plan.id === id)?.plan
+  return plan === undefined ? undefined : structuredClone(plan)
+}
