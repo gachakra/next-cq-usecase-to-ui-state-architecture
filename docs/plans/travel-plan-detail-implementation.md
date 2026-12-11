@@ -1,12 +1,12 @@
-# Travel Plan Detail — implementation record
+# Travel Plan Detail — 実装・検証記録
 
-## Scope and source
+## Scope / 正本
 
-#36: read-only basic information. Accepted Reference package tree `3f677a39fa58cdbe2b58e7b30bc0b8fad47b4970` (22 original files) is retained unchanged. behavior.md is the product contract. Visit / Place, Budgeting, Edit / Update and Create success destination are excluded.
+#36 は基本情報の読み取り専用 Detail。正式受入済み Reference package tree `3f677a39fa58cdbe2b58e7b30bc0b8fad47b4970` の原本22ファイルを変更せず保持する。製品契約は behavior.md。Visit / Place、Budgeting、Edit / Update、Create 成功後の遷移変更は対象外。
 
 ## Server Find
 
-Existing public sample IDs were display-only strings. To make List → Detail usable under the canonical lowercase UUID v7 route boundary, assign five fixed synthetic v7 IDs and derive the existing summary from the same basic-information records. Preserve titles, dates, region names, ready and visitNames; no new Visit model. Optional description and highlights are absent / empty in these sample records, not invented from display-only UI fixtures. Created records use the same existing in-memory Store; Find prunes TTL and returns a defensive copy. No changes to capacity or Create behavior. GET /api/travel-plans/[id] validates ID/query, uses the existing independent Server Response Schema and no-store / trace, distinguishes 400 / 404 / 500. List test-only fixtures remain unchanged.
+従来の公開サンプル ID は表示専用文字列だった。小文字 canonical UUID v7 の Route 受理境界を維持して List → Detail を接続するため、5件に固定の合成 UUID v7 を割り当て、同じ基本情報レコードから従来の Summary を導出する。タイトル・日付・地域名・ready・visitNames は維持し、新しい Visit model は導入しない。従来のサンプルに存在しなかった説明・Highlights は未設定／空とし、表示用 Reference から架空の取得データを移さない。新規作成データは既存の in-memory Store を共有し、Find は TTL の整理と defensive copy を行う。容量・Create の契約は変更しない。GET /api/travel-plans/[id] は ID/query を検証し、独立した Server Response Schema・no-store・trace を使い、400 / 404 / 500 を区別する。List 専用 Test Fixture は変更しない。
 
 ## Application / HTTP Boundary
 
@@ -18,6 +18,18 @@ Route page で canonical ID を受理し、不正形式は notFound()、存在�
 
 東京暦日を useSyncExternalStore による browser clock 購読として分離する。分境界・visibilitychange・pageshow に追従し、SSR / hydration は未確定の空ラベル。取得結果や Query identity を時計に依存させない。PlanDetailOverview は純粋 projection。未取得と取得済みの optional empty を区別する。編集導線は未実装なので disabled link 表現のみとし、fake href は設定しない。Reference の長い連続英数字が切れる制約は overflow-wrap:anywhere で改善する。既存の refresh SVG asset / Shell token を使用する。
 
-## Verification status
+## 検証結果
 
-Implementation in progress. Runtime / Browser / independent review evidence is not yet established for this branch.
+- 恒久 Test 301/301: [CI 48818142898](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48818142898)。#35 の288件に13件を追加し、実 handler / HTTP / Store / UseCase、境界・エラー・純粋 projection、実 React Component の Lifecycle を確認。初回 Component Test で通知境界の Test Adapter が alias 解決により迂回されたため、react-toastify package 境界で捕捉するよう修正した。製品 Toast の契約を変更する修正ではない。
+- 固定検証 SHA `6a6b45fc08fafe180a8f96948e524e15fb45ee3c`: [CI 48818450363](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/actions/runs/48818450363/job/150100442917) で Lint / Typecheck / Test 302/302 (fail 0, skip 0) / Build 成功。[CodeQL](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/runs/150100784955) 成功。302件のうち1件は一時 Chrome 診断の実行 entry。
+- Chrome Production / Development 両モード: NE_DETAIL_LIFECYCLE、NE_DETAIL_PRESENTATION、NE_DETAIL_ROUTE が成功。List → Detail の実 GET、初回表示、保持・再取得、503×2・不正 DTO、Recovery、通知寿命、Loading status への退避・起点復帰・Header Focus 保持、遷移による Abort・旧結果抑止。失敗応答は診断用 browser fetch interception、成功・対象なしは実 HTTP。実 POST で作成した ID の Detail、320px 幅で説明・Chip の overflow なし、pre-wrap、重複を含む Highlights の順序、44×44px action、日付の1列化を確認。時刻を制御して visibilitychange による JST 分類更新と GET 不増加を確認。実404（正しい形式の存在しない ID）と不正 ID の Route 拒否を区別した。
+- Component Test: StrictMode、同一 mount の A→B→A、旧 Scope の Abort・後着結果・Focus intent、同一 Data/Error の即時結果と Pending commit 省略、分境界・復帰イベント・timer cleanup を検証。Query Execution / Watcher / Command Execution のソースは変更していない。
+- 既存 Home / List / Create の Chrome 回帰は同じ CI の両モードで成功。診断コードの証拠は [固定 SHA の script](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/6a6b45fc08fafe180a8f96948e524e15fb45ee3c/scripts/diagnostics/plan-detail-browser-probe.mjs) と [Test entry](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/blob/6a6b45fc08fafe180a8f96948e524e15fb45ee3c/tests/plan-detail-browser-probe.test.mjs) に保持し、最終差分から一時診断2ファイルだけを除去する。恒久 Test 301件を保持。
+- Reference tree は原本22ファイルの blob SHA と一致する。公開サンプル ID の変更に伴う既存 List / Create の差分はデータ整合と回帰 Test に限定。
+
+## 残存課題 / Review
+
+- Edit の実動作 Link、Visit / Place、Budgeting、Update は後続 Task。開発用 List 専用 Fake の表示 ID では実 Find を行わない（通常 API の UUID v7 のみ Detail が受理する）。永続化・Store の容量/TTL 契約は従来どおり。
+- Chrome 自動診断で確認した範囲を超える実機 Touch/Pen、Safari/Firefox、支援技術での操作や目視の全画面比較は未検証。独立 Review で Reference との視覚的整合と Focus/Accessibility を確認する。
+- ローカル実行環境は locked runtime と一致せず GitHub へ直接 clone できなかったため、実行検証は GitHub CI による。個別の結果は上記の固定 SHA に紐付ける。
+- 一時診断除去後の最終 HEAD の通常 CI を確認し、羊の独立 Review と Owner の Merge 判断を待つ。
