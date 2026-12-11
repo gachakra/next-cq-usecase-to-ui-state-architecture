@@ -1,12 +1,13 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 import { LoadingIndicator } from '../Indicator/LoadingIndicator'
 import { LoadingContent } from './LoadingContent'
 import type { LoadingContentProps } from './LoadingContent'
 import styles from './LoadingRegion.module.css'
 
-type LoadingRegionProps = LoadingContentProps & { label: string } & (
+type LoadingRegionProps = LoadingContentProps & { label: string; statusRef?: RefObject<HTMLDivElement | null> } & (
     | { coverage?: 'local'; anchorId?: string }
     | { coverage: 'viewport'; anchorId: string }
 )
@@ -15,12 +16,15 @@ type LoadingRegionProps = LoadingContentProps & { label: string } & (
  * viewport では基準要素の下端から表示領域の下端まで覆う。
  * local では基準要素の下に見える範囲でインジケーターの位置を調整する。
  * 操作制限の対象は画面側で LoadingContent などを使って指定する。
+ * statusRef を渡す画面では一時 Focus 退避先として status を提供する。
+ * Focus intent と復帰条件は LoadingRegion が所有しない。
  */
 export function LoadingRegion({
   isPending,
   coverage = 'local',
   anchorId,
   label,
+  statusRef,
   children,
 }: LoadingRegionProps) {
 
@@ -28,7 +32,8 @@ export function LoadingRegion({
   /* ===== DOM References ===== */
 
   const regionRef = useRef<HTMLDivElement>(null)
-  const overlayRef = useRef<HTMLDivElement>(null)
+  const internalOverlayRef = useRef<HTMLDivElement>(null)
+  const overlayRef = statusRef ?? internalOverlayRef
 
 
   /* ===== Effects: Overlay Positioning ===== */
@@ -88,7 +93,7 @@ export function LoadingRegion({
       overlay.style.removeProperty('--indicator-top')
       overlay.style.removeProperty('--indicator-height')
     }
-  }, [anchorId, coverage, isPending])
+  }, [anchorId, coverage, isPending, overlayRef])
 
 
   /* ===== Render ===== */
@@ -102,7 +107,12 @@ export function LoadingRegion({
         {coverage === 'local'
             ? <LoadingContent isPending={isPending}>{children}</LoadingContent>
             : children}
-        <div className={isPending ? styles.overlay : undefined} role="status" ref={overlayRef}>
+        <div
+            className={isPending ? styles.overlay : undefined}
+            role="status"
+            ref={overlayRef}
+            tabIndex={statusRef === undefined ? undefined : -1}
+        >
           {isPending && (
               <div className={styles.indicatorPlacement}>
                 <LoadingIndicator label={label}/>

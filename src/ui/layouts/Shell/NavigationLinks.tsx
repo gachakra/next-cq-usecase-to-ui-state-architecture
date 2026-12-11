@@ -14,7 +14,7 @@ export function NavigationLinks({ pathname }: { pathname: string }) {
         </Link>
         <Link href={RoutePath.TravelPlanList} aria-current={pathname === RoutePath.TravelPlanList
                 ? 'page'
-                : pathname === RoutePath.TravelPlanCreate ? 'location' : undefined}>
+                : pathname.startsWith(RoutePath.TravelPlanList + '/') ? 'location' : undefined}>
           旅行プラン一覧
         </Link>
         <Link
