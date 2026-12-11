@@ -223,7 +223,7 @@ test('App Router の共有 Layout は Shell と共有 feedback を利用する',
   assert.ok(files.has(`${shell}Shell.module.css`))
   assert.ok(files.has(`${shell}Navigation.tsx`))
   assert.ok(files.has('app/_composition/createNavigation.tsx'))
-  assert.ok(files.has('ui/support/feedback/applicationToastContainerOptions.ts'))
+  assert.ok(files.has('ui/support/feedback/toastContainerOptions.ts'))
   assert.equal([...files].some((file) => file.startsWith('components/')), false)
 })
 

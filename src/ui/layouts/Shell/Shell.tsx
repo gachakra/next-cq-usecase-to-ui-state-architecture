@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ToastContainer } from 'react-toastify'
-import { applicationToastContainerOptions } from '@/ui/support/feedback/applicationToastContainerOptions'
+import { toastContainerOptions } from '@/ui/support/feedback/toastContainerOptions'
 import { Header } from './Header'
 import styles from './Shell.module.css'
 
@@ -16,7 +16,7 @@ export function Shell({ children, navigation }: {
   return (
       <div className={styles.shell}>
         <Header navigation={navigation}/>
-        <ToastContainer {...applicationToastContainerOptions}/>
+        <ToastContainer {...toastContainerOptions}/>
         {children}
         <footer className={styles.footer} lang="en">
           <span>Next.js · React · TypeScript</span>

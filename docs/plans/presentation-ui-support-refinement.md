@@ -93,3 +93,7 @@ Ne base: `58a4f3407cb44d5b8cc83aeee1a07f05cbb5add7`。比較する Nu の固定 
 - ChatGPT 一時環境は GitHub の DNS 解決不可、Node 22.16.0（Repository は 24.22.3）。locked install / runtime / browser は GitHub Actions を利用。IntelliJ CLI は利用できないため限定 Diff の目視確認を行い、IDE の出力と完全一致するとは主張しない。
 - #35 は Draft のまま。一時診断コードの除去、再診断結果、最終 HEAD の通常 CI / CodeQL、独立 Review は未完了。
 Merge は Owner 判断。
+
+### Owner 指示による命名整理
+
+UI feedback の Toast に自明な `Application` 接頭辞を付けない。`ApplicationToast.module.css` を `Toast.module.css` に、`applicationToastContainerOptions.ts` / export を `toastContainerOptions.ts` / `toastContainerOptions` に変更した。CSS 内容・設定値・通知操作は維持し、Shell / NotificationClose / 依存境界 Test の参照を更新する。Coding Rules にも意味のない修飾語を避ける方針を追記した。CSS Modules の生成 class 名はファイル名変更に伴い変わり得るため、改名後の Browser 回帰も確認対象とする。

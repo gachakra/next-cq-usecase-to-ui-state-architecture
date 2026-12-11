@@ -163,6 +163,8 @@ Section 名の候補は `Inputs` / `Dependencies` / `Query Execution` / `Command
 
 関連する Domain / Feature 用語を Symbol と Filename で発見しやすく保つ。Navigation に有益なら意味ある Primary Export と Filename の一致を優先する。Named Type / Class は `PascalCase.ts`、Function-primary Helper は `camelCase.ts`、React Component は `PascalCase.tsx`。Framework 予約 File は例外。Application Operation の命名は Feature と検索 Workflow に自然な場合、**対象（Subject）に続けて Operation** を置く。命名形式を満たすためだけに抽象化を導入しない。
 
+- 所有場所や利用範囲から自明な修飾語は、責務の識別に必要な場合を除き付けない。例えば UI feedback 内の Toast に `Application` を重ねず、`Toast.module.css` / `toastContainerOptions` とする。Application と Domain 等の区別自体が意味を持つ既存の Architecture 語彙はこの理由だけで変更しない。
+
 - 単純な 2 つの位置 Parameter を避けるためだけに Named Argument Object / `XxxInputs` Alias を作らない。Optional Field、Semantic Identity、長い Parameter List が理由になる場合は Object を使う。
 - Call / Declaration の位置 Argument / Parameter が **3 個以上**なら原則 1 つずつ改行する。2 個以下でも一覧性のために分けてよい。文字数閾値を強制するより Callback / Nested Array の読みやすさを保つ。
 - Object Destructuring を Parameter に使う場合も、単一の位置 Parameter として数えるだけでなく Binding Property の一覧性を考慮する。React Props を含め、**3 個以上の Binding Property は原則 1 個ずつ改行**する。1〜2 個でも Identifier / Type / Default Value が長い場合や Declaration が読みにくい場合は改行する。短い場合は Inline でよい。複数行の Object Binding は既存の `PlanCard` / `LoadingRegion` と同様に `{` の次行から 2-space indent で記述し、最後の Property にも trailing comma を置き、`}: Props)` を揃える。改行だけを理由に Parameter の構造や Property 順序を変更しない。
