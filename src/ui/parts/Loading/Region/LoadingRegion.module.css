@@ -28,6 +28,12 @@
   z-index: 1;
 }
 
+/* Detail が一時退避先として利用する場合だけ、status の Focus を可視化する。 */
+.overlay[tabindex='-1']:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+
 .local .overlay {
   --loading-indicator-accent: #681938;
   --loading-indicator-shadow: drop-shadow(0 0 1px rgb(251 249 243 / 85%));

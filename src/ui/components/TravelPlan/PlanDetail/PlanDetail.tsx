@@ -37,8 +37,7 @@ export function PlanDetail({ id }: { id: TravelPlanId }) {
   const refreshWithFocus = useQueryRefreshFocus(
       planFindQuery,
       refreshRef,
-      () => refreshRef.current,
-      statusRef,
+      { loadingStatus: statusRef },
   )
 
   useQueryWatcher(planFindQuery, {

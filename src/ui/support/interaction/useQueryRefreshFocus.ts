@@ -5,6 +5,10 @@ import type { RefObject } from 'react'
 import type { QueryExecution } from '@/framework/cq-execution/query/QueryExecution'
 import { focusAndReveal } from './focusAndReveal'
 
+type RefreshFocusPolicy =
+    | ((isSuccess: boolean) => HTMLElement | null | undefined)
+    | { loadingStatus: RefObject<HTMLElement | null> }
+
 type RefreshFocusIntent = {
   scopeId: symbol
   outcomeId: symbol | undefined
@@ -21,22 +25,24 @@ type RefreshFocusIntent = {
  * Pointer / Keyboard を区別せず、元の Control に Focus があったかを基準にする。
  * 受理時の Scope / Outcome と commit された状態を比較する。別 Scope の intent は破棄し、
  * 同一 Scope の新 Outcome が操作可能になった時だけ一度消費する。
- * loadingStatus を渡す画面では Pending commit 時だけ起点から status へ退避し、
+ * policy に loadingStatus を渡す画面では Pending commit 時だけ起点から status へ退避し、
  * 解除時に status 内へ Focus が残り、起点が接続されたままなら scroll せず戻す。
  * この場合、別 Control や body へ移った Focus を取り戻さない。Pending が commit
  * されなければ退避は不要だが、新 Outcome で intent は消費する。
+ * Scope が変わった場合は旧 status に残った Focus だけを解放し、新しい画面へ復帰させない。
  * 現在の committed UI Event から呼ぶ single-flight の補助であり、任意の古い closure や
  * 複数の Caller が介在する場合の invocation-specific completion を保証しない。
  */
 export function useQueryRefreshFocus(
     query: Pick<QueryExecution<unknown>, 'scopeId' | 'outcomeId' | 'isPending' | 'isSuccess' | 'refresh'>,
     trigger: RefObject<HTMLElement | null>,
-    resolveTarget: (isSuccess: boolean) => HTMLElement | null | undefined,
-    loadingStatus?: RefObject<HTMLElement | null>,
+    policy: RefreshFocusPolicy,
 ): () => boolean {
 
   const focusIntent = useRef<RefreshFocusIntent | undefined>(undefined)
-  const resolveFocusTarget = useEffectEvent(resolveTarget)
+  const loadingStatus = typeof policy === 'function' ? undefined : policy.loadingStatus
+  const resolveFocusTarget = useEffectEvent((isSuccess: boolean) =>
+      typeof policy === 'function' ? policy(isSuccess) : undefined)
   const { scopeId, outcomeId, isPending, isSuccess } = query
 
   useLayoutEffect(function restoreFocusAfterRefresh() {
@@ -46,6 +52,9 @@ export function useQueryRefreshFocus(
     }
     if (intent.scopeId !== scopeId) {
       focusIntent.current = undefined
+      if (intent.parkedAt && document.activeElement === intent.parkedAt) {
+        intent.parkedAt.blur()
+      }
       return
     }
     if (isPending) {
