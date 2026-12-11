@@ -11,10 +11,10 @@ import { ApiError } from '@/support/Http/errors/ApiError'
  * Context Infrastructure の意味変換へ渡す。cause 自身の書換えは行わない。
  */
 export class ApiResponseSchemaContractError extends ApiError {
-  public constructor(
-      cause: ZodError,
-      public readonly traceId: TraceId | undefined,
-  ) {
+  public readonly traceId: TraceId | undefined
+
+  public constructor(cause: ZodError, traceId: TraceId | undefined) {
     super('API response schema contract was violated.', cause)
+    this.traceId = traceId
   }
 }
