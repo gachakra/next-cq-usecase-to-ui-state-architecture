@@ -219,6 +219,24 @@ describe('Create の Error translation', () => {
     assert.equal(read.code, 'UNEXPECTED')
   })
 
+  it('Mapping stage のみでは InvalidResponse とみなさず、direct cause の既知 invariant を識別する', () => {
+    const nested = new Error('programming failure', {
+      cause: new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidTitleLength),
+    })
+    for (const original of [new RangeError('private'), new TypeError('private'), nested, 'private', null]) {
+      const mapping = new ApiResponseMappingError(original, 'trace-programming')
+      const repo = TravelPlanRepositoryError.from(mapping)
+      assert.equal(repo.code, TravelPlanRepositoryErrorCode.Unexpected)
+      assert.equal(repo.cause, mapping)
+      assert.equal(mapping.cause, original)
+      assertUi(TravelPlanCreateUseCaseError.from(repo), 'UNEXPECTED', 'trace-programming', '旅行プランの作成に失敗しました。')
+    }
+    for (const original of [new RangeError('private'), new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidTitleLength)]) {
+      assert.equal(TravelPlanRepositoryError.from(original).code, TravelPlanRepositoryErrorCode.Unexpected)
+    }
+    assert.equal(TravelPlanCreateUseCaseError.from(new RangeError('private')).code, 'UNEXPECTED')
+  })
+
   it('予期しない Error の内部文言を UI に露出しない', () => {
     const original = new Error('private detail')
     const ui = UiError.from(original)

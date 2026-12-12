@@ -18,6 +18,8 @@ const { useTravelPlanListUseCase } = await import('../src/contexts/TravelPlanner
 const { TravelPlanCreateUseCaseError } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/usecases/errors/TravelPlanCreateUseCaseError.ts')
 const { TravelPlanRepositoryError, TravelPlanRepositoryErrorCode } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/errors/TravelPlanRepositoryError.ts')
 const { TravelPlanId } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/domain/ids/TravelPlanId.ts')
+const { TravelPlanInvariantError, TravelPlanInvariantErrorCode } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/domain/errors/TravelPlanInvariantError.ts')
+const { ApiResponseMappingError } = await import('../src/support/Http/errors/ApiResponseMappingError.ts')
 const { TravelPlanTitle } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/domain/value-objects/TravelPlanTitle.ts')
 const { HttpApiClient } = await import('../src/support/Http/HttpApiClient.ts')
 const { createFetchTransport } = await import('../src/support/Http/createFetchTransport.ts')
@@ -372,4 +374,80 @@ test('実 native HTTP 経路で Create → List → Find の同一 ID と内容�
   assert.equal(detail.id, stored.id)
   assert.equal(detail.title, stored.title)
   assert.deepEqual(detail.highlights, stored.highlights)
+})
+
+
+test('実 HTTP 201 の空白 title は original invariant と trace を保持し、POST を再発行しない', async t => {
+  const calls = []
+  // 制御応答専用 server。製品 handler の保存結果を装わない。
+  const controlled = createServer((request, outgoing) => {
+    calls.push({ method: request.method, url: request.url })
+    request.resume()
+    request.on('end', () => {
+      outgoing.writeHead(201, {
+        'Content-Type': 'application/json',
+        'x-trace-id': 'trace-created-mapping',
+      })
+      outgoing.end(JSON.stringify({
+        id: '01a162e1-5b04-708d-b034-8f69ae651789',
+        title: '   ',
+        destination_region_ids: input.destinationRegionIds,
+        start_date: input.startDate,
+        end_date: null,
+        highlights: [],
+      }))
+    })
+  })
+  controlled.listen(0, '127.0.0.1')
+  await once(controlled, 'listening')
+  t.after(async () => {
+    const closed = once(controlled, 'close')
+    controlled.close()
+    controlled.closeAllConnections()
+    await closed
+  })
+  const base = 'http://127.0.0.1:' + controlled.address().port
+  const api = new TravelPlanHttpApi(new HttpApiClient(createFetchTransport((path, options) =>
+      fetch(new URL(path, base), options))))
+  const operation = compose(api).createUseCase
+
+  const parse = TravelPlanTitle.parse
+  let original
+  t.mock.method(TravelPlanTitle, 'parse', value => {
+    try {
+      return parse(value)
+    }
+    catch (error) {
+      original = error
+      throw error
+    }
+  })
+  await assert.rejects(operation.execute({ ...input, title: ' ' }), error => {
+    assertUseCaseFailure(error, 'INVALID_TITLE')
+    assert.equal(error.cause, original)
+    assert.equal(original.code, TravelPlanInvariantErrorCode.InvalidTitleLength)
+    assert.equal(error.traceId, undefined)
+    return true
+  })
+  assert.deepEqual(calls, [])
+
+  await assert.rejects(operation.execute(input), error => {
+    assertUseCaseFailure(error, 'UNEXPECTED')
+    const repo = error.cause
+    const mapping = repo.cause
+    assert.ok(repo instanceof TravelPlanRepositoryError)
+    assert.equal(repo.code, TravelPlanRepositoryErrorCode.InvalidResponse)
+    assert.ok(mapping instanceof ApiResponseMappingError)
+    assert.ok(original instanceof TravelPlanInvariantError)
+    assert.equal(original.code, TravelPlanInvariantErrorCode.InvalidTitleLength)
+    assert.equal(mapping.cause, original)
+    assert.deepEqual(Errors.causeChain(error), [error, repo, mapping, original])
+    for (const failure of [error, repo, mapping, UiError.from(error)]) {
+      assert.equal(failure.traceId, 'trace-created-mapping')
+    }
+    assert.equal(original.traceId, undefined)
+    assert.equal(UiError.from(error).userMessage, '旅行プランの作成に失敗しました。')
+    return true
+  })
+  assert.deepEqual(calls, [{ method: 'POST', url: '/api/travel-plans' }])
 })
