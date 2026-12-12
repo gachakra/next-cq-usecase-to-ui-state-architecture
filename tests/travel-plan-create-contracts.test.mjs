@@ -34,6 +34,7 @@ const { TravelPlanInvariantError, TravelPlanInvariantErrorCode } = await import(
 const { UiError } = await import('../src/framework/error/UiError.ts')
 const { HttpApiError } = await import('../src/support/Http/errors/HttpApiError.ts')
 const { ApiRequestSchemaContractError } = await import('../src/support/Http/errors/ApiRequestSchemaContractError.ts')
+const { ApiResponseMappingError } = await import('../src/support/Http/errors/ApiResponseMappingError.ts')
 const { ApiResponseSchemaContractError } = await import('../src/support/Http/errors/ApiResponseSchemaContractError.ts')
 const { UseCaseErrorTranslation } = await import('../src/framework/error/UseCaseErrorTranslation.ts')
 const { RepositoryErrorTranslation } = await import('../src/framework/error/RepositoryErrorTranslation.ts')
@@ -160,18 +161,20 @@ describe('Create の Error translation', () => {
   }
 
   it('不正 Response を Unexpected とし、原因と trace を保持する', () => {
-    const original = Object.assign(new RangeError('private response body'), { traceId: 'trace-response' })
-    const repo = TravelPlanRepositoryError.from(original)
+    const original = new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidTitleLength)
+    const mapping = new ApiResponseMappingError(original, 'trace-response')
+    const repo = TravelPlanRepositoryError.from(mapping)
     const failure = TravelPlanCreateUseCaseError.from(repo)
     assert.ok(failure instanceof TravelPlanCreateUseCaseError)
     assert.equal(failure.cause, repo)
-    assert.equal(repo.cause, original)
+    assert.equal(repo.cause, mapping)
+    assert.equal(mapping.cause, original)
     assert.equal(repo.code, TravelPlanRepositoryErrorCode.InvalidResponse)
     assertUi(failure, 'UNEXPECTED', 'trace-response', '旅行プランの作成に失敗しました。')
   })
 
   it('title failure は元の trace と操作の安全な文言を保つ', () => {
-    const original = Object.assign(new RangeError('private validation detail'), { traceId: 'trace-title' })
+    const original = Object.assign(new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidTitleLength), { traceId: 'trace-title' })
     const failure = TravelPlanCreateUseCaseError.from(original)
     assert.equal(failure.cause, original)
     assertUi(failure, 'INVALID_TITLE', 'trace-title', 'プラン名は1〜80文字で入力してください。')
@@ -208,10 +211,30 @@ describe('Create の Error translation', () => {
   it('Domain 入力不変条件違反と response 再構成 failure を区別する', () => {
     const invalid = new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidDestinationRegions)
     const input = TravelPlanCreateUseCaseError.from(invalid)
-    const read = TravelPlanCreateUseCaseError.from(TravelPlanRepositoryError.from(invalid))
+    const repositoryFailure = TravelPlanRepositoryError.from(new ApiResponseMappingError(invalid, 'trace-region'))
+    assert.equal(repositoryFailure.code, TravelPlanRepositoryErrorCode.InvalidResponse)
+    const read = TravelPlanCreateUseCaseError.from(repositoryFailure)
     assert.equal(input.code, 'INVALID_TRAVEL_PLAN_INFORMATION')
     assert.equal(input.userMessage, '旅行プランの入力内容を確認してください。')
     assert.equal(read.code, 'UNEXPECTED')
+  })
+
+  it('Mapping stage のみでは InvalidResponse とみなさず、direct cause の既知 invariant を識別する', () => {
+    const nested = new Error('programming failure', {
+      cause: new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidTitleLength),
+    })
+    for (const original of [new RangeError('private'), new TypeError('private'), nested, 'private', null]) {
+      const mapping = new ApiResponseMappingError(original, 'trace-programming')
+      const repo = TravelPlanRepositoryError.from(mapping)
+      assert.equal(repo.code, TravelPlanRepositoryErrorCode.Unexpected)
+      assert.equal(repo.cause, mapping)
+      assert.equal(mapping.cause, original)
+      assertUi(TravelPlanCreateUseCaseError.from(repo), 'UNEXPECTED', 'trace-programming', '旅行プランの作成に失敗しました。')
+    }
+    for (const original of [new RangeError('private'), new TravelPlanInvariantError(TravelPlanInvariantErrorCode.InvalidTitleLength)]) {
+      assert.equal(TravelPlanRepositoryError.from(original).code, TravelPlanRepositoryErrorCode.Unexpected)
+    }
+    assert.equal(TravelPlanCreateUseCaseError.from(new RangeError('private')).code, 'UNEXPECTED')
   })
 
   it('予期しない Error の内部文言を UI に露出しない', () => {

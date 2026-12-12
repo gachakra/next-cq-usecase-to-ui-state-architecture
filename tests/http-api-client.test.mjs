@@ -8,6 +8,8 @@ const { HttpApiClient } = await import('../src/support/Http/HttpApiClient.ts')
 const { HttpMethod } = await import('../src/support/Http/HttpMethod.ts')
 const { HttpErrors } = await import('../src/support/Http/HttpErrors.ts')
 const { createFetchTransport } = await import('../src/support/Http/createFetchTransport.ts')
+const { HttpResponseMapping } = await import('../src/support/Http/HttpResponseMapping.ts')
+const { ApiResponseMappingError } = await import('../src/support/Http/errors/ApiResponseMappingError.ts')
 const { ApiError } = await import('../src/support/Http/errors/ApiError.ts')
 const { ApiRequestSchemaContractError } = await import('../src/support/Http/errors/ApiRequestSchemaContractError.ts')
 const { ApiResponseSchemaContractError } = await import('../src/support/Http/errors/ApiResponseSchemaContractError.ts')
@@ -39,7 +41,7 @@ test('request contract 違反は送信せず technical Error / original ZodError
 
 test('response schema の parse output を返す', async () => {
   const client = new HttpApiClient(async () => ({ body: { count: '3' }, traceId: 'trace-transform' }))
-  assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { count: 3 })
+  assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { data: { count: 3 }, meta: { traceId: 'trace-transform' } })
 })
 
 test('response contract 違反は original ZodError を保持', async () => {
@@ -58,7 +60,9 @@ for (const [properties, status] of [[{ statusCode: 404 }, 404], [{ status: 599 }
 
 test('schema 未指定時は external value identity を保持', async () => {
   const external = { arbitrary: true }
-  assert.equal(await new HttpApiClient(async () => ({ body: external, traceId: 'trace-unvalidated' })).request('/plans'), external)
+  const result = await new HttpApiClient(async () => ({ body: external, traceId: 'trace-unvalidated' })).request('/plans')
+  assert.equal(result.data, external)
+  assert.deepEqual(result.meta, { traceId: 'trace-unvalidated' })
 })
 
 test('HttpErrors は statusCode を優先し、非数値と非 Record を無視する', () => {
@@ -114,8 +118,11 @@ test('Transport の正常 decode は Body と traceId を同じ値に保持し�
     assert.deepEqual(response, { body, traceId: expected })
     assert.equal(Object.hasOwn(response, 'traceId'), true)
     const client = new HttpApiClient(transport)
-    assert.deepEqual(await client.request('/plans'), body)
-    assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { count: 3 })
+    assert.deepEqual(await client.request('/plans'), { data: body, meta: { traceId: expected } })
+    assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), {
+      data: { count: 3 },
+      meta: { traceId: expected },
+    })
     await assert.rejects(client.request('/plans', { responseSchema: z.number() }), error =>
         error instanceof ApiResponseSchemaContractError && error.traceId === expected
         && Errors.extractTraceId(error) === expected)
@@ -187,4 +194,25 @@ test('HTTP 201 後の Schema Failure に trace を保持し、POST を再発行�
     responseSchema: z.object({ id: z.string() }),
   }), error => error instanceof ApiResponseSchemaContractError && error.traceId === 'trace-created')
   assert.equal(fetchRequest.mock.callCount(), 1)
+})
+
+
+test('並行正常応答は逆順完了でも data と meta を対応付け、別々の mapping failure へ渡す', async () => {
+  const pending = new Map([['/a', Promise.withResolvers()], ['/b', Promise.withResolvers()]])
+  const client = new HttpApiClient(createFetchTransport(path => pending.get(path).promise))
+  const schema = z.string().transform(value => ({ value }))
+  const a = client.request('/a', { responseSchema: schema })
+  const b = client.request('/b', { responseSchema: schema })
+  pending.get('/b').resolve(Response.json('b', { headers: { 'x-trace-id': 'trace-b' } }))
+  const responseB = await b
+  pending.get('/a').resolve(Response.json('a', { headers: { 'x-trace-id': 'trace-a' } }))
+  const responseA = await a
+  assert.deepEqual(responseA, { data: { value: 'a' }, meta: { traceId: 'trace-a' } })
+  assert.deepEqual(responseB, { data: { value: 'b' }, meta: { traceId: 'trace-b' } })
+  for (const response of [responseB, responseA]) {
+    const original = new Error(response.data.value)
+    assert.throws(() => HttpResponseMapping.apply(response, () => { throw original }), error =>
+        error instanceof ApiResponseMappingError && error.cause === original
+        && error.traceId === response.meta.traceId)
+  }
 })

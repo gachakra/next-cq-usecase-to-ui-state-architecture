@@ -3,7 +3,8 @@ import { HttpStatus } from '@/support/Http/HttpStatus'
 import { ApiRequestSchemaContractError } from '@/support/Http/errors/ApiRequestSchemaContractError'
 import { ApiResponseSchemaContractError } from '@/support/Http/errors/ApiResponseSchemaContractError'
 import { HttpApiError } from '@/support/Http/errors/HttpApiError'
-import { DomainInvariantError } from '@/contexts/TravelPlanner/shared/errors/DomainInvariantError'
+import { ApiResponseMappingError } from '@/support/Http/errors/ApiResponseMappingError'
+import { TravelPlanInvariantError, TravelPlanInvariantErrorCode } from '../../domain/errors/TravelPlanInvariantError'
 
 /**
  * TravelPlanRepository adapter が通知する infrastructure failure category。
@@ -53,11 +54,27 @@ export class TravelPlanRepositoryError extends RepositoryError<TravelPlanReposit
       return error
     }
 
-    // Response から Domain を復元できない failure は、入力由来の invariant 違反と区別する。
-    // Domain Error を素通しすると、UseCase が不正な応答までユーザー入力の不備と解釈してしまう。
-    if (error instanceof ApiResponseSchemaContractError
-        || error instanceof RangeError
-        || error instanceof DomainInvariantError) {
+    // Mapping 段階と既知の Domain invariant の両方を識別する。
+    // 任意の native Error や cause chain 内の違反を不正な応答と決めつけない。
+    if (error instanceof ApiResponseMappingError) {
+      const cause = error.cause
+      if (cause instanceof TravelPlanInvariantError
+          && (cause.code === TravelPlanInvariantErrorCode.InvalidTitleLength
+              || cause.code === TravelPlanInvariantErrorCode.InvalidDestinationRegions)) {
+        return new TravelPlanRepositoryError(
+            TravelPlanRepositoryErrorCode.InvalidResponse,
+            'The travel plan response could not be reconstructed.',
+            error,
+        )
+      }
+      return new TravelPlanRepositoryError(
+          TravelPlanRepositoryErrorCode.Unexpected,
+          'Unexpected failure in travel plan response mapping.',
+          error,
+      )
+    }
+
+    if (error instanceof ApiResponseSchemaContractError) {
       return new TravelPlanRepositoryError(
           TravelPlanRepositoryErrorCode.InvalidResponse,
           'The travel plan response did not match the transport contract.',

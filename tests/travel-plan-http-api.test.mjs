@@ -6,6 +6,8 @@ const resolver = registerApplicationModules()
 const { TravelPlanHttpApi } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/repositories/TravelPlanHttpApi.ts')
 const { HttpApiClient } = await import('../src/support/Http/HttpApiClient.ts')
 const { createFetchTransport } = await import('../src/support/Http/createFetchTransport.ts')
+const { ApiResponseMappingError } = await import('../src/support/Http/errors/ApiResponseMappingError.ts')
+const { UiError } = await import('../src/framework/error/UiError.ts')
 const { HttpApiError } = await import('../src/support/Http/errors/HttpApiError.ts')
 const { ApiResponseSchemaContractError } = await import('../src/support/Http/errors/ApiResponseSchemaContractError.ts')
 resolver.deregister()
@@ -114,4 +116,56 @@ test('一覧の必須 nullable 帰着日を内部の own undefined に変換す�
   assert.equal(Object.hasOwn(summary, 'endDate'), true)
   assert.equal(summary.endDate, undefined)
   await assert.rejects(createApi(async () => Response.json([{ ...plan, endDate: undefined }])).list(), ApiResponseSchemaContractError)
+})
+
+
+test('List の同期 projection failure は technical cause と trace を保持し、UI fallback を変更しない', async () => {
+  const original = new TypeError('private projection failure')
+  // Client の正常結果を模した test double で projection の throw に限定する。
+  const api = new TravelPlanHttpApi({
+    async request() {
+      return {
+        data: { map() { throw original } },
+        meta: { traceId: 'trace-list' },
+      }
+    },
+  })
+  await assert.rejects(api.list(), error => {
+    assert.ok(error instanceof ApiResponseMappingError)
+    assert.equal(error.cause, original)
+    assert.equal(error.traceId, 'trace-list')
+    assert.equal(UiError.from(error).traceId, undefined)
+    assert.equal(UiError.from(error).userMessage, '予期しないエラーが発生しました。')
+    return true
+  })
+})
+
+test('List の mapping 前後と失敗時に original abort reason を優先する', async () => {
+  for (const timing of ['before', 'after', 'throw']) {
+    const controller = new AbortController()
+    const reason = { timing }
+    let mapped = 0
+    const api = new TravelPlanHttpApi({
+      async request() {
+        if (timing === 'before') {
+          controller.abort(reason)
+        }
+        return {
+          data: {
+            map() {
+              mapped++
+              controller.abort(reason)
+              if (timing === 'throw') {
+                throw new Error('mapping interrupted')
+              }
+              return []
+            },
+          },
+          meta: { traceId: 'trace-abort' },
+        }
+      },
+    })
+    await assert.rejects(api.list(controller.signal), error => error === reason)
+    assert.equal(mapped, timing === 'before' ? 0 : 1)
+  }
 })

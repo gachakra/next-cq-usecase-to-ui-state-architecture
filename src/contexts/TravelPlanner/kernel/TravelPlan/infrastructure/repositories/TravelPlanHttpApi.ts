@@ -11,6 +11,7 @@ import { TravelPlanSummaryListResponseSchema } from '../schemas/TravelPlanSummar
 import { RepositoryErrorTranslation } from '@/framework/error/RepositoryErrorTranslation'
 import type { HttpApiClient } from '@/support/Http/HttpApiClient'
 import { HttpMethod } from '@/support/Http/HttpMethod'
+import { HttpResponseMapping } from '@/support/Http/HttpResponseMapping'
 
 /**
  * TravelPlanRepository port を HTTP API で直接実現する Context Infrastructure adapter。
@@ -26,12 +27,22 @@ export class TravelPlanHttpApi implements TravelPlanRepository {
    * Create 用 Error translation を Query に適用して abort reason を変えない。
    */
   public async list(signal?: AbortSignal): Promise<readonly TravelPlanSummary[]> {
-    const response = await this.apiClient.request('/api/travel-plans', {
-      method:         HttpMethod.Get,
-      responseSchema: TravelPlanSummaryListResponseSchema,
-      signal,
-    })
-    return response.map(plan => ({ ...plan, endDate: plan.endDate ?? undefined }))
+    try {
+      const response = await this.apiClient.request('/api/travel-plans', {
+        method:         HttpMethod.Get,
+        responseSchema: TravelPlanSummaryListResponseSchema,
+        signal,
+      })
+      signal?.throwIfAborted()
+      const plans = HttpResponseMapping.apply(response, (data: typeof response.data) =>
+          data.map(plan => ({ ...plan, endDate: plan.endDate ?? undefined })))
+      signal?.throwIfAborted()
+      return plans
+    }
+    catch (error) {
+      signal?.throwIfAborted()
+      throw error
+    }
   }
 
   /**
@@ -48,7 +59,10 @@ export class TravelPlanHttpApi implements TravelPlanRepository {
         ),
         signal,
       })
-      return TravelPlanMapper.toDomain(response)
+      signal?.throwIfAborted()
+      const plan = HttpResponseMapping.apply(response, TravelPlanMapper.toDomain)
+      signal?.throwIfAborted()
+      return plan
     }
     catch (error) {
       signal?.throwIfAborted()
@@ -65,6 +79,6 @@ export class TravelPlanHttpApi implements TravelPlanRepository {
       requestSchema:  TravelPlanCreateRequestSchema,
       responseSchema: TravelPlanResponseSchema,
     })
-    return TravelPlanMapper.toDomain(response)
+    return HttpResponseMapping.apply(response, TravelPlanMapper.toDomain)
   }
 }
