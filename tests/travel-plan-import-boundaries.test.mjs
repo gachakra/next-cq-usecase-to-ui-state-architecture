@@ -131,9 +131,19 @@ test('Home の selector は Domain と Presentation の純粋な計算だけを�
   const entry = `${travelPlanSource}/presentation/selectors/selectHomeJourneyPlans.ts`
   const { files, packages } = importGraph([entry])
   assert.ok(files.has(`${travelPlanSource}/domain/statuses/TravelPlanTemporalStatus.ts`))
+  // importGraph は type-only import も辿る。TravelPlanContent の title 型から
+  // Domain invariant / AppError の純粋な契約へ到達するが、Selector が
+  // HTTP・Infrastructure・React runtime を参照することは許可しない。
+  const domainErrorDependencies = new Set([
+    'contexts/TravelPlanner/shared/errors/DomainInvariantError.ts',
+    'framework/error/AppError.ts',
+    'support/Tracing/TraceId.ts',
+    'support/String/Strings.ts',
+  ])
   assert.ok([...files].every(file => file === entry
       || file.startsWith(`${travelPlanSource}/domain/`)
-      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')))
+      || file.startsWith('contexts/TravelPlanner/kernel/Place/domain/')
+      || domainErrorDependencies.has(file)))
   assert.deepEqual([...packages], [])
 })
 
