@@ -1,6 +1,6 @@
 # HTTP Response Traceability — Response Schema Validation と DTO Mapping の境界
 
-> 2026-12-12 — §1–6 は #36 の歴史記録。#36 は Merge Commit `1384bb647f11638ad5791d4893a741f50814002c` で統合済み。#37 の Owner 承認済み採用契約と実装結果は §7 を参照（#37 自体の統合は独立 Review・Owner 判断後）。
+> 2026-12-12 — §1–6 は #36 の歴史記録。#36 は Merge Commit `1384bb647f11638ad5791d4893a741f50814002c` で統合済み。#37 は独立 Review を経て Merge Commit `645322810c025b02d39534333834cb9f96fa5ed2` で統合済み。§7 は当時の記録、現行の WithMeta 配置は §8 を参照。
 
 ## 1. 背景と問題
 
@@ -94,3 +94,11 @@ Mapping Error 自体は InvalidResponse を意味しない。Concrete TravelPlan
 ### Nu への還元対象
 
 Nu #138 は #36 の確定契約と HTTP AbortSignal の独立 Task。#37 の契約を先取りさせない。#37 の採用・検証・統合後、上記固定 Source をもとに WithMeta / HttpResponseMeta、request() の直接 Value Contract、HttpResponseMapping / ApiResponseMappingError、Context 固有の Title invariant と direct-cause 分類の移行を独立 Task として整理する。Nu 側の $fetch adapter、SSR/Hydration、Cancellation、Error Architecture / Caller を独立して確認し、機械移植はしない。今回 Nu Repository は変更していない。
+
+## 8. WithMeta の Envelope 配置確定（2026-12-12）
+
+[Owner / Principal Architect の追加判断](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/37#issuecomment-7649169476) に基づき、WithMeta を旧 Value directory から [src/support/Envelope/WithMeta.ts](../../src/support/Envelope/WithMeta.ts) に移動する。Envelope は Data と同じ値に対応する付随情報を関連付ける HTTP-independent な Value Contract の構造的 Concept であり、Meta の意味と所有は利用側に残す。§7 の固定 SHA / Source link は #37 当時の歴史記録。
+
+WithMeta の型名・型引数・readonly data/meta と HTTP / Mapping / Error の意味契約は変更しない。HTTP 固有の HttpResponseMeta / HttpResponseMapping / ApiResponseMappingError は Http 配置を維持。旧 path 互換 re-export は設けない。将来 WithMeta<readonly TravelPlan[], PaginationMeta> のような組合せを第一候補として検討するが、PaginationMeta / WithPagination / WithHeader / WithPayload や汎用 Wrapper Framework は今回実装・確定しない。
+
+Nu #141 の移植時から Envelope を採用する。Ne の配置修正後の固定 Source を共有し、Nu 独立実装や PlanEdit の進行をブロックしない。

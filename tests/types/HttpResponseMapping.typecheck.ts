@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { HttpResponseMapping } from '@/support/Http/HttpResponseMapping'
 import type { HttpResponseMeta } from '@/support/Http/HttpResponseMeta'
-import type { WithMeta } from '@/support/Value/WithMeta'
+import type { WithMeta } from '@/support/Envelope/WithMeta'
 import type { HttpApiClient } from '@/support/Http/HttpApiClient'
 import { TravelPlanMapper } from '@/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/mappers/TravelPlanMapper'
 import { TravelPlanResponseSchema } from '@/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/schemas/TravelPlanResponseSchema'

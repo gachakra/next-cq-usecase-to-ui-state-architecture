@@ -1,6 +1,6 @@
 # HTTP Response Mapping Traceability — Design proposal
 
-> Status: Owner / Principal Architect 承認済みの #37 実装・検証記録（未統合）。下段 §8 に採用結果を記録。§1–7 は実装前の比較・判断経緯として保持。#36 の確定契約は維持。
+> Status: #37 統合済み（Merge Commit `645322810c025b02d39534333834cb9f96fa5ed2`）。§1–9 は #37 当時の設計・実装・検証記録。現行 WithMeta の配置は §10 を参照。
 
 ## 確定した事実
 
@@ -223,7 +223,7 @@ metadata を正常な Repository Port / Domain Entity / UseCase Output / UI Stat
 
 | 対象 | 変更候補 |
 | --- | --- |
-| support/Value/WithMeta.ts | 新規 type-only Value Contract |
+| support/Value/WithMeta.ts（#37 当時） | 新規 type-only Value Contract |
 | support/Http/HttpResponseMeta.ts | 新規 HTTP 固有 Meta |
 | support/Http/HttpApiClient.ts | request() 正常戻り値のみ WithMeta 化、既存 schema/transport failure と abort 維持 |
 | support/Http/HttpResponseMapping.ts / errors/ApiResponseMappingError.ts | 新規同期 mapping scope・technical Error（候補） |
@@ -333,3 +333,9 @@ Nu #138 は #36 契約と HTTP AbortSignal の還元 Task。#37 の候補を先�
 [Architecture Evolution](../architecture-evolution/http-response-traceability.md) に #36 の歴史記録と #37 の採用契約を分離して追記。Nu #138 には #37 を先取りさせず、確定した WithMeta / HttpResponseMeta、request() の正常結果、Mapping / Error 分類、typed Title invariant の限定移行を独立 Task として Principal Architect に還元する。Adapter の実装と Query cancellation の Nu 固有の適応は別途確認する。Nu Repository / PlanEdit / Query・Command Execution / UI / Server handler の変更は行わない。
 
 #37 は羊の固定 HEAD 独立 Review と Owner の Merge 判断まで Draft。上記 CI は実装 SHA の証拠であり、文書追加後の最終 HEAD の Check は PR の Checks で確認する。
+
+## 10. 後続修正 — Envelope 配置の確定（2026-12-12）
+
+[Owner / Principal Architect の追加判断](https://github.com/gachakra/next-cq-usecase-to-ui-state-architecture/pull/37#issuecomment-7649169476) により、現行配置を [src/support/Envelope/WithMeta.ts](../../src/support/Envelope/WithMeta.ts) とする。Envelope は Data と同じ値に対応する付随情報を関連付ける HTTP-independent な構造的 Concept。Meta の具体的な意味と所有は利用側に残す。#37 当時の Value 配置案・固定 Source link は歴史記録として保持する。
+
+型名、型引数、readonly data/meta、HTTP / Mapping / Error の意味契約は不変。旧 path の re-export は設けない。将来の PaginationMeta 等との組合せは検討候補に留め、今回新規 Wrapper / Meta は導入しない。Nu #141 への還元も Envelope を採用する。PlanEdit の進行は変更しない。
