@@ -20,6 +20,7 @@ const { HttpApiClient } = await import('../src/support/Http/HttpApiClient.ts')
 const { createFetchTransport } = await import('../src/support/Http/createFetchTransport.ts')
 const { ApiResponseMappingError } = await import('../src/support/Http/errors/ApiResponseMappingError.ts')
 const { TravelPlanInvariantError, TravelPlanInvariantErrorCode } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/domain/errors/TravelPlanInvariantError.ts')
+const { TravelPlanMapper } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/mappers/TravelPlanMapper.ts')
 const { TravelPlanTitle } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/domain/value-objects/TravelPlanTitle.ts')
 const { ApiResponseSchemaContractError } = await import('../src/support/Http/errors/ApiResponseSchemaContractError.ts')
 const { TravelPlanRepositoryError } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/errors/TravelPlanRepositoryError.ts')
@@ -213,7 +214,7 @@ async function responseServer(t, cases) {
 
     outgoing.writeHead(result.status ?? 200, {
       'Content-Type': 'application/json',
-      'x-trace-id': result.traceId,
+      ...(result.traceId === undefined ? {} : { 'x-trace-id': result.traceId }),
     })
     outgoing.end(result.raw ?? JSON.stringify(result.body))
   })
@@ -330,4 +331,62 @@ test('実 HTTP 200 の空白 title は Domain 再構成 failure の original cau
     return true
   })
   assert.deepEqual(calls, ['/api/travel-plans/' + id])
+})
+
+
+test('実 HTTP Find の mapping programming failure は Unexpected とし、Header 欠落も正しく扱う', async t => {
+  const original = new RangeError('private mapper failure')
+  t.mock.method(TravelPlanMapper, 'toDomain', () => { throw original })
+  const cases = new Map([
+    ['/api/travel-plans/' + id, { body: response, traceId: 'trace-programming' }],
+    ['/api/travel-plans/' + missingId, { body: { ...response, id: missingId } }],
+  ])
+  const { repository } = await responseServer(t, cases)
+  for (const [requestedId, expectedTrace] of [[id, 'trace-programming'], [missingId, undefined]]) {
+    await assert.rejects(compose(repository, requestedId).execute(), error => {
+      assert.equal(error.code, 'UNEXPECTED')
+      const repo = error.cause
+      const mapping = repo.cause
+      assert.equal(repo.code, 'TRAVEL_PLAN_REPOSITORY_UNEXPECTED')
+      assert.ok(mapping instanceof ApiResponseMappingError)
+      assert.equal(mapping.cause, original)
+      assert.equal(mapping.traceId, expectedTrace)
+      assert.equal(error.traceId, expectedTrace)
+      assert.equal(UiError.from(error).traceId, expectedTrace)
+      assert.equal(UiError.from(error).userMessage, '旅行プランの読み込みに失敗しました。')
+      return true
+    })
+  }
+})
+
+test('Find は mapping 前後と mapping throw 時も original abort reason を優先する', async t => {
+  const toDomain = TravelPlanMapper.toDomain
+  for (const timing of ['before', 'after', 'throw']) {
+    const controller = new AbortController()
+    const reason = { timing }
+    let mapped = 0
+    const mock = t.mock.method(TravelPlanMapper, 'toDomain', dto => {
+      mapped++
+      controller.abort(reason)
+      if (timing === 'throw') {
+        throw new Error('mapping interrupted')
+      }
+      return toDomain(dto)
+    })
+    const repository = new TravelPlanHttpApi({
+      async request() {
+        if (timing === 'before') {
+          controller.abort(reason)
+        }
+        return { data: response, meta: { traceId: 'trace-abort' } }
+      },
+    })
+    try {
+      await assert.rejects(repository.find(id, controller.signal), error => error === reason)
+      assert.equal(mapped, timing === 'before' ? 0 : 1)
+    }
+    finally {
+      mock.mock.restore()
+    }
+  }
 })
