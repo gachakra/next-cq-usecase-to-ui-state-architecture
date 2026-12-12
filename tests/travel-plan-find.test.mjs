@@ -18,6 +18,9 @@ const { useTravelPlanFindUseCase } = await import('../src/contexts/TravelPlanner
 const { TravelPlanFindUseCaseError } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/usecases/errors/TravelPlanFindUseCaseError.ts')
 const { HttpApiClient } = await import('../src/support/Http/HttpApiClient.ts')
 const { createFetchTransport } = await import('../src/support/Http/createFetchTransport.ts')
+const { ApiResponseMappingError } = await import('../src/support/Http/errors/ApiResponseMappingError.ts')
+const { TravelPlanInvariantError, TravelPlanInvariantErrorCode } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/domain/errors/TravelPlanInvariantError.ts')
+const { TravelPlanTitle } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/domain/value-objects/TravelPlanTitle.ts')
 const { ApiResponseSchemaContractError } = await import('../src/support/Http/errors/ApiResponseSchemaContractError.ts')
 const { TravelPlanRepositoryError } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/errors/TravelPlanRepositoryError.ts')
 const { TravelPlanResponseSchema } = await import('../src/contexts/TravelPlanner/kernel/TravelPlan/infrastructure/schemas/TravelPlanResponseSchema.ts')
@@ -290,7 +293,18 @@ test('実 HTTP Find の非成功・JSON decode failure は従来どおり trace 
   }
 })
 
-test('特性 Test: Schema を通る空白 title の Domain 再構成 failure は現行 request() 契約では trace を失う', async t => {
+test('実 HTTP 200 の空白 title は Domain 再構成 failure の original cause と trace を保持する', async t => {
+  const parse = TravelPlanTitle.parse
+  let original
+  t.mock.method(TravelPlanTitle, 'parse', value => {
+    try {
+      return parse(value)
+    }
+    catch (error) {
+      original = error
+      throw error
+    }
+  })
   const body = { ...response, title: '   ' }
   assert.equal(TravelPlanResponseSchema.safeParse(body).success, true)
   const { calls, repository } = await responseServer(t, new Map([
@@ -300,14 +314,19 @@ test('特性 Test: Schema を通る空白 title の Domain 再構成 failure は
     assert.ok(error instanceof TravelPlanFindUseCaseError)
     assert.equal(error.code, 'INVALID_TRAVEL_PLAN_DATA')
     assert.ok(error.cause instanceof TravelPlanRepositoryError)
-    assert.ok(error.cause.cause instanceof RangeError)
+    const mapping = error.cause.cause
+    assert.ok(mapping instanceof ApiResponseMappingError)
+    assert.ok(original instanceof TravelPlanInvariantError)
+    assert.equal(original.code, TravelPlanInvariantErrorCode.InvalidTitleLength)
+    assert.equal(mapping.cause, original)
+    assert.deepEqual(Errors.causeChain(error), [error, error.cause, mapping, original])
+    assert.equal(original.traceId, undefined)
     assert.equal(UiError.from(error).userMessage, '旅行プランのデータを正しく読み込めませんでした。')
 
-    // 未解決の制約を記録する特性 Test。undefined を望ましい恒久契約とはしない。
-    // DTO Mapping Failure の Traceability を解決する Task でこの assertion を更新する。
-    assert.equal(error.traceId, undefined)
-    assert.equal(error.cause.traceId, undefined)
-    assert.equal(UiError.from(error).traceId, undefined)
+    assert.equal(mapping.traceId, 'trace-mapper')
+    assert.equal(error.traceId, 'trace-mapper')
+    assert.equal(error.cause.traceId, 'trace-mapper')
+    assert.equal(UiError.from(error).traceId, 'trace-mapper')
     return true
   })
   assert.deepEqual(calls, ['/api/travel-plans/' + id])

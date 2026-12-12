@@ -1,6 +1,8 @@
 import { ZodError } from 'zod'
 import type { z } from 'zod'
 
+import type { WithMeta } from '@/support/Value/WithMeta'
+import type { HttpResponseMeta } from '@/support/Http/HttpResponseMeta'
 import type { HttpMethod } from '@/support/Http/HttpMethod'
 import type { HttpApiTransportResponse } from '@/support/Http/HttpApiTransportResponse'
 import { HttpErrors } from '@/support/Http/HttpErrors'
@@ -27,8 +29,8 @@ export type HttpApiTransport = (
 /**
  * requestSchema は body 入力を、responseSchema は外部 response を検証する。
  *
- * request body の入力型は schema.input、戻り値は response schema.output。
- * 未指定 responseSchema の戻り値は unknown とし、Domain 型を推測しない。
+ * request body の入力型は schema.input、結果の data は response schema.output。
+ * 未指定 responseSchema の data は unknown とし、Domain 型を推測しない。
  * headers / query を使う operation が生じたら、この公開 options から transport まで
  * 同時に通す。現時点では body のみを検証対象とする。
  */
@@ -56,8 +58,8 @@ export interface HttpApiRequestOptions<
  *
  * Context が schema を選び、この Client が request body を parse した output を実際に
  * 送信する。応答 Body は unknown として受け取り、指定された schema の output を返す。
- * Transport Response の metadata は Client 内で使い、request() の DTO 戻り値へ混ぜない。
- * Schema failure に応答の traceId を保持する。Mapper failure までの保持は別契約。
+ * 正常結果は data と同じ応答の HttpResponseMeta を WithMeta として返す。
+ * Schema failure にも応答の traceId を保持する。Mapping の選択・実行は Context に残す。
  * validation failure と transport failure は別の ApiError に正規化し、original
  * Error を cause に残す。Vue / Nuxt の reactive lifecycle は扱わない。
  */
@@ -76,7 +78,10 @@ export class HttpApiClient {
   >(
       request: string,
       options: HttpApiRequestOptions<TRequestSchema, TResponseSchema> = {},
-  ): Promise<TResponseSchema extends z.ZodType ? z.output<TResponseSchema> : unknown> {
+  ): Promise<WithMeta<
+      TResponseSchema extends z.ZodType ? z.output<TResponseSchema> : unknown,
+      HttpResponseMeta
+  >> {
 
     options.signal?.throwIfAborted()
     const body = parseRequestBody(options.body, options.requestSchema)
@@ -97,9 +102,14 @@ export class HttpApiClient {
     }
 
     options.signal?.throwIfAborted()
-    return parseResponse(response, options.responseSchema) as TResponseSchema extends z.ZodType
+    const data = parseResponse(response, options.responseSchema) as TResponseSchema extends z.ZodType
         ? z.output<TResponseSchema>
         : unknown
+
+    return {
+      data,
+      meta: { traceId: response.traceId },
+    }
   }
 }
 

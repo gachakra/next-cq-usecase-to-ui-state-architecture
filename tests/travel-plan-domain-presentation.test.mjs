@@ -75,7 +75,12 @@ describe('Domain identity and values', () => {
     assert.equal(TravelPlanTitle.parse('  旅  '), '旅')
     assert.equal(TravelPlanTitle.parse('  ' + '旅'.repeat(80) + '  '), '旅'.repeat(80))
     for (const title of ['', ' \t\n ', '旅'.repeat(81)]) {
-      assert.throws(() => TravelPlanTitle.parse(title), RangeError)
+      assert.throws(() => TravelPlanTitle.parse(title), error => {
+        assert.ok(error instanceof TravelPlanInvariantError)
+        assert.equal(error.code, TravelPlanInvariantErrorCode.InvalidTitleLength)
+        assert.equal(error.message, 'Travel plan title must contain between 1 and 80 characters.')
+        return true
+      })
     }
   })
 

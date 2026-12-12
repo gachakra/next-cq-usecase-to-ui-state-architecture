@@ -62,6 +62,7 @@ test('Create UseCase は DI / Domain / Error 契約に依存し、具象実行�
     'support/Http/errors/ApiError.ts',
     'support/Http/errors/ApiRequestSchemaContractError.ts',
     'support/Http/errors/ApiResponseSchemaContractError.ts',
+    'support/Http/errors/ApiResponseMappingError.ts',
     'support/Http/errors/HttpApiError.ts',
   ])
   const { files, packages } = importGraph([entry])

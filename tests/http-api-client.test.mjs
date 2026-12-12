@@ -39,7 +39,7 @@ test('request contract 違反は送信せず technical Error / original ZodError
 
 test('response schema の parse output を返す', async () => {
   const client = new HttpApiClient(async () => ({ body: { count: '3' }, traceId: 'trace-transform' }))
-  assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { count: 3 })
+  assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { data: { count: 3 }, meta: { traceId: 'trace-transform' } })
 })
 
 test('response contract 違反は original ZodError を保持', async () => {
@@ -58,7 +58,9 @@ for (const [properties, status] of [[{ statusCode: 404 }, 404], [{ status: 599 }
 
 test('schema 未指定時は external value identity を保持', async () => {
   const external = { arbitrary: true }
-  assert.equal(await new HttpApiClient(async () => ({ body: external, traceId: 'trace-unvalidated' })).request('/plans'), external)
+  const result = await new HttpApiClient(async () => ({ body: external, traceId: 'trace-unvalidated' })).request('/plans')
+  assert.equal(result.data, external)
+  assert.deepEqual(result.meta, { traceId: 'trace-unvalidated' })
 })
 
 test('HttpErrors は statusCode を優先し、非数値と非 Record を無視する', () => {
@@ -114,8 +116,11 @@ test('Transport の正常 decode は Body と traceId を同じ値に保持し�
     assert.deepEqual(response, { body, traceId: expected })
     assert.equal(Object.hasOwn(response, 'traceId'), true)
     const client = new HttpApiClient(transport)
-    assert.deepEqual(await client.request('/plans'), body)
-    assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), { count: 3 })
+    assert.deepEqual(await client.request('/plans'), { data: body, meta: { traceId: expected } })
+    assert.deepEqual(await client.request('/plans', { responseSchema: z.object({ count: z.coerce.number() }) }), {
+      data: { count: 3 },
+      meta: { traceId: expected },
+    })
     await assert.rejects(client.request('/plans', { responseSchema: z.number() }), error =>
         error instanceof ApiResponseSchemaContractError && error.traceId === expected
         && Errors.extractTraceId(error) === expected)
