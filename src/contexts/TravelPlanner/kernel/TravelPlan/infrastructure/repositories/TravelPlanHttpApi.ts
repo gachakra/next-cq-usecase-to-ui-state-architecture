@@ -34,7 +34,7 @@ export class TravelPlanHttpApi implements TravelPlanRepository {
         signal,
       })
       signal?.throwIfAborted()
-      const plans = HttpResponseMapping.apply(response, data =>
+      const plans = HttpResponseMapping.apply(response, (data: typeof response.data) =>
           data.map(plan => ({ ...plan, endDate: plan.endDate ?? undefined })))
       signal?.throwIfAborted()
       return plans
