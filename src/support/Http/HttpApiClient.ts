@@ -1,7 +1,7 @@
 import { ZodError } from 'zod'
 import type { z } from 'zod'
 
-import type { WithMeta } from '@/support/Value/WithMeta'
+import type { WithMeta } from '@/support/Envelope/WithMeta'
 import type { HttpResponseMeta } from '@/support/Http/HttpResponseMeta'
 import type { HttpMethod } from '@/support/Http/HttpMethod'
 import type { HttpApiTransportResponse } from '@/support/Http/HttpApiTransportResponse'

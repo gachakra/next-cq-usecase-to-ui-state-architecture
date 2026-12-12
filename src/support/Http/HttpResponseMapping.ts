@@ -1,4 +1,4 @@
-import type { WithMeta } from '@/support/Value/WithMeta'
+import type { WithMeta } from '@/support/Envelope/WithMeta'
 import type { HttpResponseMeta } from '@/support/Http/HttpResponseMeta'
 import { ApiResponseMappingError } from '@/support/Http/errors/ApiResponseMappingError'
 

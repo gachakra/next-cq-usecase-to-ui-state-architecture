@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { HttpApiClient, HttpApiTransport } from '@/support/Http/HttpApiClient'
 import type { HttpApiTransportResponse } from '@/support/Http/HttpApiTransportResponse'
-import type { WithMeta } from '@/support/Value/WithMeta'
+import type { WithMeta } from '@/support/Envelope/WithMeta'
 import type { HttpResponseMeta } from '@/support/Http/HttpResponseMeta'
 import type { TraceId } from '@/support/Tracing/TraceId'
 import { HttpMethod } from '@/support/Http/HttpMethod'
