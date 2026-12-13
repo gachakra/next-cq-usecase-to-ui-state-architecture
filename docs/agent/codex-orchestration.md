@@ -125,7 +125,7 @@ Consultation-only は読み取り専用であり PR Lifecycle 操作を行わな
 
 **Security Review / Audit の報告は非公開を既定とする。** [Publication Security](publication-security.md) の報告境界に従い、Coordinator は委譲先にも非公開報告を明示する。
 
-通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、Security Assessment の例外を除き、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の正式な Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
+通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、Security Assessment の例外を除き、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の正式な Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、その投稿に対する Task Authorization / Publication Authorization の再取得は不要とする。必要な個別 Execution Approval は既存の実行承認機構を通じて申請する。
 
 Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の plain COMMENT Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
 
