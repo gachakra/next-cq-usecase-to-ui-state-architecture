@@ -38,6 +38,15 @@ Remote が進んでいれば、Branch の分岐、ユーザー変更、未追跡
 
 **Checkout の更新だけでは稼働中 Agent の指示は更新されない。** `main` 取込後、`AGENTS.md`、関連 `docs/agent/`、Agent 設定、製品 Reference、Task 固有規則の変更を特定する。影響箇所を**統合後の Revision から再取得して読み**、稼働中の委譲先に関連規則の変更を伝える。各 Agent は自身の更新済み指示を確認する。無関係な Repository 全体の機械的再読や、Reviewer の固定 SHA 対象の変更は行わない。
 
+### 条件付き Execution Preflight
+
+Checkout Preflight に加え、Task に必要な実行能力と既知の制約を開始・再開時に把握する。Coordinator / Developer / Designer / Reviewer は自身が実際に使う環境について必要な項目だけ確認する。親 Coordinator や Owner の Terminal での成功は、Subagent の環境での成功を証明しない。
+
+- Runtime / Toolchain（Node / npm 等）、必要な GitHub 到達性と既存 CLI 認証、Role-specific Helper の利用条件、localhost TCP 待受、Browser の起動・操作と検証 Server への到達、必要な個別 Execution Approval の申請可否を、Task Scope に応じて確認する。
+- 同一実行条件で確かな失敗 Evidence がある場合、無意味な再現を避ける。開始時には条件・制約・承認の必要性を把握し、具体的な Operation が必要になった時点で所定の承認を申請する。全 Task の一律検査、空の承認要求、包括的な許可や恒久設定変更は要求しない。
+- 実行能力の確認は Task / Publication の新たな許可ではない。承認不能・拒否時は該当 Operation を停止し、許可済みの代替・残作業と未検証範囲を報告する。認証検査失敗を直ちに Credential 不備と断定せず、Network 制限と既存認証を確認する。無断の再ログイン・Token 更新・別 Identity による迂回を行わない。
+- 既存の Checkout Preflight 定型報告を維持し、必要な制約・未確認事項だけ補足する。配下 Agent は自分の実行条件を Coordinator に内部共有し、Coordinator が集約する。固定 SHA の独立 Review は対象不変性を維持する。実行 Session 内の情報と公開可能な Evidence を区別し、認証情報や生の診断を公開しない。
+
 ## Agent chat titles
 
 具体的な Task が判明したら `[Role] #PR番号 短いTask名` を基本とする。Role は `[Coord]`、`[Dev]`、`[Rev]`、`[Des]`、`[Ana]`、`[Arch]`。例：`[Coord] #8 Plan List UI`、`[Rev] #8 Plan List Review`。PR 番号が未定なら Role と Task 名とし、確定時に番号を追加する。
@@ -84,6 +93,8 @@ Designer は `DESIGN.md` に従う。各専門 Role は主担当外でも根拠�
 
 単なる相談・評価、対象 Task / PR 不明の実装依頼、Coordinator という Role 名だけでは公開許可は成立しない。独立 Developer / Designer への通常の実装・修正依頼のみでは Local Commit も Remote Publication も許可しない。Coordinator 配下で一括委任による許可が成立している Agent は個別の再承認を求めない。対象 PR が未定の場合は、同じ Task で最初に作成する PR の公開まで明示した一括委任を必要とする。別 PR・別 Task・Scope 外、Secret へのアクセス、Sandbox 権限拡大、Reviewer 以外による Review State の決定、Merge は含めない。同じチャット・Branch・タイトルの PR 番号だけで権限を拡張しない。
 
+**Task Authorization と Execution Approval は別の契約である。** Task の一括委任は Sandbox 外実行等の Execution Approval を代替しない。独立した承認を要する操作が一括委任に含まれないことは、その承認の申請自体を禁止するものではない。許可済み Task の遂行に必要で、ユーザーの明示的な制限に抵触しない場合、実行する Agent は具体的なコマンドについて既存の承認機構を通じて必要な Execution Approval を申請する。Execution Approval は Task Scope、Role、Publication Authorization を拡張せず、Publication Security の条件を代替しない。承認前の実行、拒否時の迂回、無断の恒久設定変更は行わない。
+
 ### Automatic Ready for review at the first reviewable deliverable
 
 通常の開発 Task では、**最初の Review 可能な成果物（実装・文書・設定・具体的な設計案）が対象 PR に公開され、Reviewer が意味のある評価を行えると Coordinator が判断した時点で、追加のユーザー承認を求めず Draft を Ready for review に変更する。** 実装前でも具体的な設計・文書案を公開済みなら Ready にできる。未決事項だけを Draft 維持の理由にしない。具体案形成前の議論には Draft が適切。**Ready は初回 Review の開始を意味し、指摘解消・最終 Review・Merge 判断の完了を意味しない。**
@@ -106,13 +117,15 @@ Consultation-only は読み取り専用であり PR Lifecycle 操作を行わな
 4. 一時出力の生成・後片付けは隔離環境内で行える。Review を容易にするため既存 Checkout / Branch を変更しない。Detached Worktree も共有 Git Metadata を変更し得るため、許可され安全な場合に限る。
 5. 隔離環境の作成不能、Tool 不足、承認拒否、不完全な検証は制約として報告する。別 Credential / Identity を使って Sandbox 等の権限を迂回しない。
 
+以下の実行承認手順は Reviewer に限らず、条件付き Execution Preflight が必要な全 Role に適用する。GitHub 到達性や Browser 操作等にも同様に適用し、実効権限の範囲を明示する。
+
 同じ Client / Sandbox / Approval / Test 設定で localhost 待受制限（例：`listen EPERM`）が既知なら、同一の失敗 Test を繰り返さない。Browser 表示だけでは Node HTTP Listener が bind できる証拠にならない。Test により広い権限が必要なら具体的な Command、環境、既知の失敗、拡張される権限を説明し、**実行前に**所定の承認を求める。Sandbox 外の Package Script 実行許可は狭い Network 許可を超えて Package Code を実行する権限を伴う。承認不能・拒否時は未検証と報告し、成功を主張しない。一環境の失敗を無関係な環境に一般化しない。
 
 ### Review publication and moving HEAD
 
 **Security Review / Audit の報告は非公開を既定とする。** [Publication Security](publication-security.md) の報告境界に従い、Coordinator は委譲先にも非公開報告を明示する。
 
-通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、Security Assessment の例外を除き、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の正式な Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、追加承認を要求しない。
+通常の対象 PR への Review 依頼（例：「PR #18 をレビューしてください」）は、Security Assessment の例外を除き、別途投稿指示がなくても、専用 Reviewer Bot Helper による最終 **1 回の正式な Review** 投稿を含む。指摘なしでも Scope と結果を記録する。Consultation-only または投稿禁止の指示がある場合は投稿しない。Helper 失敗時に別 Identity を利用しない。既に対象 PR の通常 Review 投稿が許可されていれば、その投稿に対する Task Authorization / Publication Authorization の再取得は不要とする。必要な個別 Execution Approval は既存の実行承認機構を通じて申請する。
 
 Reviewer は固定 SHA を検証し、進行中の指摘・修正は Agent Thread 内で議論する。投稿直前に最新 PR HEAD を**原則 1 回**確認し、進んでいれば途中の変更を確認する。軽微で検証可能な変更なら独立確認し、新たな検証済み SHA として報告してよい。実質的・不確実・繰り返し移動する変更の場合は有効な旧 SHA の plain COMMENT Review を投稿し、後続 Commit を明示的に対象外とする。無制限に HEAD を追わず、未検証変更を Review 済みと主張しない。
 

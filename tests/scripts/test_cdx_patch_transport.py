@@ -51,6 +51,10 @@ with open(os.environ["TEST_CALLS"], "a", encoding="utf-8") as output:
     output.write(json.dumps(recorded) + "\n")
 
 if args == ["auth", "status"]:
+    if os.environ.get("TEST_AUTH_FAILURE"):
+        print("fixture auth stdout")
+        print("fixture auth stderr", file=sys.stderr)
+        sys.exit(int(os.environ["TEST_AUTH_FAILURE"]))
     sys.exit(0)
 if args[:3] == ["api", "--method", "POST"]:
     assert args[3] == "repos/gachakra/next-cq-usecase-to-ui-state-architecture/git/blobs", args
@@ -266,6 +270,22 @@ class PatchTransportTest(unittest.TestCase):
         self.assertIn(b"original.txt", patch)
         self.assertIn(b"package-lock-like.txt", patch)
         self.assertEqual(self.run_git("write-tree"), before)
+
+    def test_authentication_check_failure_stops_before_upload_or_dispatch(self):
+        for large in (False, True):
+            self.edit(large=large)
+            for role in ROLES:
+                for status in ("1", "2"):
+                    with self.subTest(role=role, large=large, status=status):
+                        self.calls.unlink(missing_ok=True)
+                        result = self.invoke(role, extra={"TEST_AUTH_FAILURE": status})
+                        self.assertEqual(result.returncode, 77)
+                        self.assertEqual(result.stdout, "")
+                        self.assertEqual(result.stderr, "GitHub CLI authentication check failed. Verify GitHub connectivity and existing authentication.\n")
+                        self.assertEqual(self.commands(), [["auth", "status"]])
+                        self.assertFalse(self.blob.exists())
+                        self.assertFalse(self.inline_patch.exists())
+            (self.repository / ("package-lock-like.txt" if large else "note.txt")).unlink()
 
     def test_small_patch_keeps_existing_inline_workflow_input(self):
         for role in ROLES:

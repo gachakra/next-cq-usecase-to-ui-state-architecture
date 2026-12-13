@@ -44,7 +44,10 @@ else
 fi
 [[ -n "${body//[[:space:]]/}" ]] || exit 64
 command -v gh >/dev/null || exit 69
-gh auth status >/dev/null 2>&1 || exit 69
+if ! gh auth status >/dev/null 2>&1; then
+  echo "GitHub CLI authentication check failed. Verify GitHub connectivity and existing authentication." >&2
+  exit 69
+fi
 workflow_args=(
   workflow run cdx-design.yml --ref "$workflow_ref"
   -f "operation=$operation"

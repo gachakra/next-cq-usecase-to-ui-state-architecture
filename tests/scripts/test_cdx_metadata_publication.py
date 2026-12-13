@@ -48,6 +48,10 @@ class MetadataPublicationTests(unittest.TestCase):
             "    args = args[:5] + [item for key, value in fields.items() for item in (\"-f\", key + \"=\" + value)]\n"
             'with open(os.environ["TEST_CALLS"], "a") as f:\n'
             '    f.write(json.dumps(args)+"\\n")\n'
+            'if args == ["auth", "status"] and os.environ.get("TEST_AUTH_FAILURE"):\n'
+            '    print("fixture auth stdout")\n'
+            '    print("fixture auth stderr", file=sys.stderr)\n'
+            '    sys.exit(int(os.environ["TEST_AUTH_FAILURE"]))\n'
         )
         gh.chmod(0o755)
         self.env = dict(os.environ,
@@ -99,6 +103,18 @@ class MetadataPublicationTests(unittest.TestCase):
                 self.assertEqual(calls[1][:2], ["workflow", "run"])
                 self.assertEqual(len(calls), 2)
                 self.assertTrue(any(arg.endswith("=" + body) for arg in calls[1]))
+
+    def test_authentication_check_failure_is_sanitized_and_stops_all_metadata_helpers(self):
+        for helper, arguments in CASES:
+            for status in ("1", "2"):
+                with self.subTest(helper=helper, status=status):
+                    result, calls = self.invoke(helper, arguments, "body",
+                                                TEST_AUTH_FAILURE=status)
+                    expected = 69 if helper == "cdx-design-review.sh" else 77
+                    self.assertEqual(result.returncode, expected)
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual(result.stderr, "GitHub CLI authentication check failed. Verify GitHub connectivity and existing authentication.\n")
+                    self.assertEqual(calls, [["auth", "status"]])
 
     def stdin_cases(self):
         for helper, arguments in CASES[:5]:

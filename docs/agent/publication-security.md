@@ -2,7 +2,7 @@
 
 ## 責務と適用範囲
 
-Role 別 Bot Helper による GitHub Publication の機密情報保護、送信対象の固定、特権実行の境界を定義する。Application Architecture、Task / PR の操作許可、Commit Attribution の契約は変更しない。既存の Coordinator 委譲の範囲内では通常操作の追加承認は不要。独立 Agent の既存許可条件は維持する。
+Role 別 Bot Helper による GitHub Publication の機密情報保護、送信対象の固定、特権実行の境界を定義する。Application Architecture、Task / PR の操作許可、Commit Attribution の契約は変更しない。既存の Coordinator 委譲の範囲内では通常操作への Task Authorization の再取得は不要。独立 Agent の既存許可条件は維持する。必要な Execution Approval は独立して申請し、Task Authorization・Role・Publication Security を代替または拡張しない。実行承認の契約は [Codex Orchestration](codex-orchestration.md) に従う。
 
 以下は本変更が提供する実装契約であり、Repository 設定や実 Credential 移行が完了したという報告ではない。Private / GitHub Free の間は新しい特権 Workflow を実行不可とする。切替 Gate を完了して Owner が再開を許可するまで、特権送信 Helper も運用上停止する。Workflow の拒否条件は Helper による先行 Blob 作成や dispatch 自体を防ぐものではない。
 
@@ -15,6 +15,7 @@ Role 別 Bot Helper による GitHub Publication の機密情報保護、送信�
 - 全9送信 Helper は Guard の成功を要求する。Git origin が許可された Nu / Ne Repository の単一の canonical GitHub URL であることを確認し、Blob upload と dispatch の宛先を明示する。別 Repository を操作するときは、その Repository の許可済み Checkout を使用する。
 - Comment / Review / PR Body の標準入力・本文 File は `read-publication-text.py` により UTF-8 の完全な本文を取得する。本文 File は Root の読取規則と共通の Path Policy を適用し、指定 Path と解決先 Path を内容読取前に確認する。`.env.example` のみ env 系の例外とし、既知の機密 Path と非通常 File を拒否する。共通 Path Policy は秘密鍵の代表的な名前・拡張子に加え、Git / AWS / netrc / PyPI / Docker / GitHub CLI / Google Cloud / Kubernetes の標準的な認証ストア名・Path を component 単位で拒否する。任意の独自認証ストアを識別する保証はなく、Root の機密 File 読取禁止は引き続き適用する。Symlink 解決は任意の同時 File System 変更や Hardlink 等に対する強制的な Access Control ではない。末尾改行を保持し、NUL、読取不能、サイズ超過を拒否する。不正 Ref 等の入力診断には生の入力値を再掲しない。
 - 最終 dispatch の入力は JSON 標準入力で渡す。Patch の Inline / Blob route は維持し、Inline の最大55,000 Base64文字と全体60,000 UTF-8 bytesの安全上限を使用する。Blob を含む送信自体が GitHub write である。不要 Blob の削除・保存期間は保証しない。
+- `gh auth status` の失敗は認証検査の失敗を示すが、Network 制限と認証不備を区別できない。Helper は生の認証診断を出さず、定型診断と従来の終了条件で停止する。別 Identity や無断の Credential 変更で迂回しない。Blob upload / dispatch 後の失敗は Remote 側の結果を確認し、操作が成立していないと確認できるまで機械的に再実行しない。
 - Helper の成功は dispatch の受理であり、Operation 成功ではない。Run conclusion と対象 Remote HEAD / PR / Comment / Review の結果を確認する。失敗した場合は別 identity、直接 API、旧 Workflow で迂回しない。
 
 例（許可済み Task のみ）:

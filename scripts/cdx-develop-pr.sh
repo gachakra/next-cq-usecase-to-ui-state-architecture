@@ -135,7 +135,7 @@ if ! command -v gh >/dev/null 2>&1; then
   exit 127
 fi
 if ! gh auth status >/dev/null 2>&1; then
-  echo 'GitHub CLI is not authenticated.' >&2
+  echo 'GitHub CLI authentication check failed. Verify GitHub connectivity and existing authentication.' >&2
   exit 77
 fi
 
