@@ -1,0 +1,25 @@
+{
+  "loaded": {
+    "title": "瀬戸内と関西の旅",
+    "destinationRegions": [
+      "四国",
+      "関西"
+    ],
+    "startDate": "2027-04-10",
+    "endDate": "",
+    "description": "美術館と港町を巡る。\n帰着日は未定。",
+    "highlights": [
+      "美術館",
+      "港町の散策"
+    ]
+  },
+  "initialFailure": {
+    "title": "",
+    "destinationRegions": [],
+    "startDate": "",
+    "endDate": "",
+    "description": "",
+    "highlights": [],
+    "message": "現在、旅行プランを読み込めません。少し時間をおいてお試しください。"
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>旅行プランを編集 — 静的表示例</title>
+  <link rel="stylesheet" href="../styles/edit.css">
+</head>
+<body>
+<main class="page edit-page">
+  <section class="workspace" aria-labelledby="edit-title">
+    <header class="form-page-heading">
+      <div><p class="kicker">PLAN YOUR JOURNEY</p><h1 id="edit-title">旅行プランを編集</h1></div>
+      <a class="ui-nav-link" href="#edit-title">編集をやめる</a>
+    </header>
+    <div class="message message--error" role="alert"><span>現在、旅行プランを読み込めません。少し時間をおいてお試しください。</span><button class="ui-button ui-button--primary" type="button">もう一度読み込む</button></div>
+    <div class="edit-form">
+      <fieldset disabled>
+        <legend class="visually-hidden">編集可能な基本情報</legend>
+        <div class="field"><label for="edit-plan-title">プラン名</label><input id="edit-plan-title" value="" required maxlength="80"></div>
+        <div class="region-picker">
+          <div class="region-picker__search"><label for="edit-destination">行き先の地域を検索</label><input id="edit-destination" type="search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" autocomplete="off" disabled></div>
+          <div id="selected-label" class="region-picker__label">選択した地域</div>
+          <p class="region-picker__status">選択した地域はありません。</p>
+        </div>
+        <div class="edit-form__dates">
+          <div class="field"><label for="edit-start-date">出発日</label><input id="edit-start-date" type="date" value="" required></div>
+          <div class="field"><label for="edit-end-date">帰着日（任意）</label><input id="edit-end-date" type="date" value=""></div>
+        </div>
+        <div class="field"><label for="edit-description">旅程の補足説明</label><textarea id="edit-description" rows="4" aria-describedby="description-help"></textarea><p id="description-help" class="edit-form__help">空欄で保存すると、補足説明を解除します。</p></div>
+        <fieldset class="edit-form__highlights">
+          <legend>旅のハイライト</legend>
+          <p class="edit-form__help">ハイライトはありません。</p>
+          <button class="ui-button ui-button--secondary" type="button">ハイライトを追加</button>
+        </fieldset>
+      </fieldset>
+    </div>
+    <div class="edit-form__actions">
+      <a class="ui-nav-link" href="#edit-title">編集をやめる</a>
+      <button type="button" class="ui-button ui-button--primary" disabled>保存する</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>
